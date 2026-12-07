@@ -1,0 +1,167 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-display: 'Syne', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
+    --color-cream: #f5f5e9;
+    --color-cream-soft: #f7f7ed;
+    --color-ink: #242424;
+    --color-obsidian: #0d1118;
+    --color-brand: #2563eb;
+    --color-brand-dark: #1d4ed8;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        background-color: #f5f5e9;
+        color: #242424;
+        font-family: var(--font-sans);
+        letter-spacing: -0.015em;
+        overflow-x: clip;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Staggered Hero Word Reveal */
+@keyframes heroWordIn {
+    0% {
+        opacity: 0;
+        filter: blur(6px);
+        transform: translateY(10px);
+    }
+    100% {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+    }
+}
+
+.hero-word {
+    display: inline-block;
+    opacity: 0;
+    animation: heroWordIn 0.55s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
+}
+
+/* Smooth Ambient Orb Motion for Dark Hero & Pre-Footer */
+@keyframes floatOrb {
+    0%, 100% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(-24px, 18px, 0) scale(1.06);
+    }
+}
+
+.animate-orb {
+    animation: floatOrb 12s ease-in-out infinite;
+}
+
+.animate-orb-delayed {
+    animation: floatOrb 15s ease-in-out -5s infinite;
+}
+
+/* Scroll Reveal */
+[data-reveal] {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity 0.7s cubic-bezier(0.215, 0.61, 0.355, 1),
+                transform 0.7s cubic-bezier(0.215, 0.61, 0.355, 1);
+    will-change: opacity, transform;
+}
+
+[data-reveal].is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Animated Progress Bars */
+[data-bar-target] {
+    width: 0%;
+    transition: width 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Kora Phase Accordion Smooth Flex */
+.kora-phase-card {
+    transition: flex-grow 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 0.4s ease,
+                color 0.4s ease,
+                box-shadow 0.4s ease;
+}
+
+/* Article Markdown Prose */
+.article-prose h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: #0d1118;
+    margin-top: 2.25rem;
+    margin-bottom: 0.9rem;
+}
+
+.article-prose h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #0d1118;
+    margin-top: 1.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.article-prose p {
+    margin-bottom: 1.15rem;
+    line-height: 1.75;
+    color: #374151;
+}
+
+.article-prose ul,
+.article-prose ol {
+    margin-bottom: 1.25rem;
+    padding-left: 1.35rem;
+    color: #374151;
+}
+
+.article-prose ul {
+    list-style-type: disc;
+}
+
+.article-prose ol {
+    list-style-type: decimal;
+}
+
+.article-prose li {
+    margin-bottom: 0.5rem;
+    line-height: 1.7;
+}
+
+.article-prose strong {
+    color: #0d1118;
+    font-weight: 600;
+}
+
+.article-prose code {
+    background-color: rgba(13, 17, 24, 0.06);
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.4rem;
+    font-size: 0.875em;
+    color: #1d4ed8;
+}

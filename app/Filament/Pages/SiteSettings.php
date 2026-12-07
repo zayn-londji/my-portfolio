@@ -1,0 +1,256 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\SiteSetting;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use UnitEnum;
+
+class SiteSettings extends Page implements HasSchemas
+{
+    use InteractsWithSchemas;
+
+    protected string $view = 'filament.pages.site-settings';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Configuration';
+
+    protected static ?string $navigationLabel = 'Paramètres du site';
+
+    protected static ?string $title = 'Paramètres globaux du site';
+
+    protected static ?int $navigationSort = 1;
+
+    public ?array $data = [];
+
+    public function mount(): void
+    {
+        $settings = SiteSetting::allKeyed();
+
+        $this->form->fill([
+            'site_name' => $settings['site_name'],
+            'site_tagline' => $settings['site_tagline'],
+            'contact_email' => $settings['contact_email'],
+            'whatsapp_number' => $settings['whatsapp_number'],
+            'booking_url' => $settings['booking_url'],
+            'header_cta_label' => $settings['header_cta_label'],
+
+            'announcement_enabled' => filter_var($settings['announcement_enabled'], FILTER_VALIDATE_BOOLEAN),
+            'announcement_text' => $settings['announcement_text'],
+            'announcement_url' => $settings['announcement_url'],
+            'footer_headline_muted' => $settings['footer_headline_muted'],
+            'footer_headline_strong' => $settings['footer_headline_strong'],
+            'footer_role_label' => $settings['footer_role_label'],
+
+            'whatsapp_group_url' => $settings['whatsapp_group_url'],
+            'social_facebook' => $settings['social_facebook'],
+            'social_linkedin' => $settings['social_linkedin'],
+            'social_github' => $settings['social_github'],
+            'social_instagram' => $settings['social_instagram'],
+            'social_youtube' => $settings['social_youtube'],
+            'social_x' => $settings['social_x'],
+
+            'default_currency' => $settings['default_currency'],
+            'eur_to_xaf_rate' => $settings['eur_to_xaf_rate'],
+            'gateway_paypal_enabled' => filter_var($settings['gateway_paypal_enabled'], FILTER_VALIDATE_BOOLEAN),
+            'gateway_stripe_enabled' => filter_var($settings['gateway_stripe_enabled'], FILTER_VALIDATE_BOOLEAN),
+            'gateway_mobile_money_enabled' => filter_var($settings['gateway_mobile_money_enabled'], FILTER_VALIDATE_BOOLEAN),
+            'gateway_manual_enabled' => filter_var($settings['gateway_manual_enabled'], FILTER_VALIDATE_BOOLEAN),
+            'manual_payment_instructions' => $settings['manual_payment_instructions'],
+
+            'default_meta_title' => $settings['default_meta_title'],
+            'default_meta_description' => $settings['default_meta_description'],
+            'head_scripts' => $settings['head_scripts'],
+        ]);
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->statePath('data')
+            ->components([
+                Tabs::make('Configuration du site')
+                    ->tabs([
+                        Tab::make('Identité & Contact')
+                            ->icon(Heroicon::OutlinedIdentification)
+                            ->schema([
+                                Section::make('Informations publiques')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('site_name')
+                                            ->label('Nom affiché')
+                                            ->required(),
+
+                                        TextInput::make('contact_email')
+                                            ->label('Email de contact public')
+                                            ->email()
+                                            ->required(),
+
+                                        TextInput::make('site_tagline')
+                                            ->label('Signature / Bio courte (Footer)')
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('header_cta_label')
+                                            ->label('Texte du bouton CTA (Barre de navigation)'),
+
+                                        TextInput::make('booking_url')
+                                            ->label('Lien de prise de rendez-vous (Calendly / Cal.com)')
+                                            ->placeholder('Laissez vide pour renvoyer vers /contact')
+                                            ->url(),
+
+                                        TextInput::make('whatsapp_number')
+                                            ->label('Numéro WhatsApp (format international)')
+                                            ->placeholder('ex. +2376XXXXXXXX'),
+                                    ]),
+                            ]),
+
+                        Tab::make('Bannière & Footer')
+                            ->icon(Heroicon::OutlinedMegaphone)
+                            ->schema([
+                                Section::make('Bannière d’annonce en haut du site')
+                                    ->columns(2)
+                                    ->schema([
+                                        Toggle::make('announcement_enabled')
+                                            ->label('Afficher la bannière d’annonce')
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('announcement_text')
+                                            ->label('Message de la bannière')
+                                            ->placeholder('ex. Nouvelle formation SEO & IA disponible — Offre de lancement'),
+
+                                        TextInput::make('announcement_url')
+                                            ->label('Lien de redirection (optionnel)')
+                                            ->placeholder('/formations'),
+                                    ]),
+
+                                Section::make('Textes du pied de page')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('footer_headline_muted')
+                                            ->label('Accroche ligne 1 (ton doux)')
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('footer_headline_strong')
+                                            ->label('Accroche ligne 2 (ton fort)')
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('footer_role_label')
+                                            ->label('Titre / Poste affiché sous votre nom'),
+                                    ]),
+                            ]),
+
+                        Tab::make('Réseaux & Communauté')
+                            ->icon(Heroicon::OutlinedGlobeAlt)
+                            ->schema([
+                                Section::make('Groupe WhatsApp & Communauté des membres')
+                                    ->description('Ces liens sont rappelés automatiquement dans l’espace membre et à la fin de chaque formation.')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('whatsapp_group_url')
+                                            ->label('Lien du groupe WhatsApp (Communauté)')
+                                            ->placeholder('https://chat.whatsapp.com/...')
+                                            ->url()
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('social_facebook')->label('Page Facebook')->url(),
+                                        TextInput::make('social_linkedin')->label('LinkedIn')->url(),
+                                        TextInput::make('social_youtube')->label('Chaîne YouTube')->url(),
+                                        TextInput::make('social_instagram')->label('Instagram')->url(),
+                                        TextInput::make('social_github')->label('GitHub')->url(),
+                                        TextInput::make('social_x')->label('X (Twitter)')->url(),
+                                    ]),
+                            ]),
+
+                        Tab::make('Commerce & Paiements')
+                            ->icon(Heroicon::OutlinedCreditCard)
+                            ->schema([
+                                Section::make('Devises & Passerelles actives')
+                                    ->columns(2)
+                                    ->schema([
+                                        Select::make('default_currency')
+                                            ->label('Devise affichée par défaut')
+                                            ->options([
+                                                'EUR' => 'Euro (EUR)',
+                                                'XAF' => 'Franc CFA (XAF)',
+                                            ])
+                                            ->required(),
+
+                                        TextInput::make('eur_to_xaf_rate')
+                                            ->label('Taux indicatif 1 € → XAF')
+                                            ->numeric()
+                                            ->default(655),
+
+                                        Toggle::make('gateway_paypal_enabled')->label('Activer PayPal (EUR)'),
+                                        Toggle::make('gateway_stripe_enabled')->label('Activer Stripe (CB EUR)'),
+                                        Toggle::make('gateway_mobile_money_enabled')->label('Activer Mobile Money (XAF)'),
+                                        Toggle::make('gateway_manual_enabled')->label('Activer Paiement Manuel / Virement'),
+
+                                        Textarea::make('manual_payment_instructions')
+                                            ->label('Instructions de paiement manuel (virement / MoMo)')
+                                            ->rows(3)
+                                            ->columnSpanFull(),
+                                    ]),
+                            ]),
+
+                        Tab::make('SEO Global & Scripts')
+                            ->icon(Heroicon::OutlinedCodeBracket)
+                            ->schema([
+                                Section::make('Métadonnées par défaut & Tracking')
+                                    ->schema([
+                                        TextInput::make('default_meta_title')
+                                            ->label('Meta Title par défaut du site')
+                                            ->maxLength(255),
+
+                                        Textarea::make('default_meta_description')
+                                            ->label('Meta Description par défaut')
+                                            ->rows(3)
+                                            ->maxLength(320),
+
+                                        Textarea::make('head_scripts')
+                                            ->label('Scripts personnalisés dans <head> (GA4, Matomo, Pixel, Search Console)')
+                                            ->rows(5)
+                                            ->helperText('Collez ici vos balises <script> ou <meta name="google-site-verification">.'),
+                                    ]),
+                            ]),
+                    ]),
+            ]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('save')
+                ->label('Enregistrer les paramètres')
+                ->icon(Heroicon::OutlinedCheck)
+                ->action('save'),
+        ];
+    }
+
+    public function save(): void
+    {
+        $state = $this->form->getState();
+
+        SiteSetting::setMany($state, 'site');
+
+        Notification::make()
+            ->title('Paramètres du site enregistrés')
+            ->body('Les modifications sont immédiatement actives sur le site.')
+            ->success()
+            ->send();
+    }
+}

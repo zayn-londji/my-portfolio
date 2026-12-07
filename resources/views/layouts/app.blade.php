@@ -1,0 +1,238 @@
+@php
+    $site = \App\Models\SiteSetting::allKeyed();
+    $contactEmail = $site['contact_email'] ?: 'hello@zaynlondji.com';
+    $bookingUrl = filled($site['booking_url'] ?? null) ? $site['booking_url'] : route('contact');
+    $announcementOn = filter_var($site['announcement_enabled'] ?? false, FILTER_VALIDATE_BOOLEAN) && filled($site['announcement_text'] ?? null);
+@endphp
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title', $site['default_meta_title'])</title>
+    <meta name="description" content="@yield('meta_description', $site['default_meta_description'])">
+    @stack('meta_head')
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/brand/favicon-bleu.svg') }}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+    @if (filled($site['head_scripts'] ?? null))
+        {!! $site['head_scripts'] !!}
+    @endif
+</head>
+<body class="bg-[#f5f5e9] text-[#0d1118] antialiased selection:bg-[#2563eb] selection:text-white">
+    @if ($announcementOn)
+        <div class="bg-[#0d1118] text-white text-center text-xs py-2.5 px-4 border-b border-white/10">
+            @if (filled($site['announcement_url'] ?? null))
+                <a href="{{ $site['announcement_url'] }}" class="hover:text-[#60a5fa] transition-colors font-medium">
+                    {{ $site['announcement_text'] }} →
+                </a>
+            @else
+                <span class="font-medium">{{ $site['announcement_text'] }}</span>
+            @endif
+        </div>
+    @endif
+    {{-- Kora-inspired Floating Pill Header --}}
+    <header x-data="{ open: false }" class="fixed top-4 sm:top-6 inset-x-0 z-50 px-4 sm:px-6 pointer-events-none">
+        <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-4">
+            {{-- Left Floating Pill --}}
+            <div class="pointer-events-auto inline-flex items-center gap-6 lg:gap-8 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/92 backdrop-blur-md border border-[#0d1118]/[0.08] shadow-[0_4px_24px_rgba(13,17,24,0.06)]">
+                <a href="{{ route('home') }}" class="flex items-center gap-2 hover:opacity-85 transition-opacity" aria-label="Zayn LONDJI — Accueil">
+                    <span class="font-display text-xl font-extrabold tracking-tight text-[#0d1118] leading-none">
+                        ZL<span class="text-[#2563eb]">.</span>
+                    </span>
+                </a>
+
+                <nav class="hidden md:flex items-center gap-6 lg:gap-7 text-xs font-medium text-[#0d1118]/80">
+                    <a href="{{ route('case-studies.index') }}" class="hover:text-[#2563eb] transition-colors {{ request()->routeIs('case-studies.*') ? 'text-[#2563eb] font-semibold' : '' }}">
+                        Études de cas
+                    </a>
+                    <a href="{{ route('services') }}" class="hover:text-[#2563eb] transition-colors {{ request()->routeIs('services') ? 'text-[#2563eb] font-semibold' : '' }}">
+                        Services
+                    </a>
+                    <a href="{{ route('courses.index') }}" class="hover:text-[#2563eb] transition-colors {{ request()->routeIs('courses.*') ? 'text-[#2563eb] font-semibold' : '' }}">
+                        Formations
+                    </a>
+                    <a href="{{ route('blog.index') }}" class="hover:text-[#2563eb] transition-colors {{ request()->routeIs('blog.*') ? 'text-[#2563eb] font-semibold' : '' }}">
+                        Blog
+                    </a>
+                    <a href="{{ route('about') }}" class="hover:text-[#2563eb] transition-colors {{ request()->routeIs('about') ? 'text-[#2563eb] font-semibold' : '' }}">
+                        À propos
+                    </a>
+                </nav>
+            </div>
+
+            {{-- Right Floating Auth + CTA Pill --}}
+            <div class="pointer-events-auto hidden md:flex items-center gap-2.5">
+                @auth
+                    <a href="{{ route('member.dashboard') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/95 hover:bg-white border border-[#0d1118]/[0.08] text-[#0d1118] text-xs font-semibold shadow-sm transition-colors">
+                        <span class="size-2 rounded-full bg-[#2563eb]"></span>
+                        <span>Mon espace</span>
+                    </a>
+                    @if (auth()->user()->is_admin)
+                        <a href="/admin" class="inline-flex items-center px-3.5 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold shadow-sm transition-colors">
+                            Admin
+                        </a>
+                    @endif
+                @else
+                    <a href="{{ route('login') }}" class="inline-flex items-center px-4 py-2.5 rounded-full bg-white/95 hover:bg-white border border-[#0d1118]/[0.08] text-[#0d1118] text-xs font-semibold shadow-sm transition-colors">
+                        Connexion
+                    </a>
+                @endauth
+
+                <a href="{{ route('contact') }}" class="inline-flex items-center gap-2.5 pl-5 pr-2 py-2 rounded-full bg-[#0d1118] hover:bg-[#1a2230] text-white text-xs font-semibold shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all">
+                    <span>{{ $site['header_cta_label'] ?: 'Discuter d’un projet' }}</span>
+                    <span class="size-7 rounded-full bg-[#2563eb] flex items-center justify-center text-white">
+                        <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+                    </span>
+                </a>
+            </div>
+
+            {{-- Mobile Menu Toggle --}}
+            <div class="pointer-events-auto md:hidden">
+                <button @click="open = !open" type="button" class="size-11 rounded-full bg-white/95 backdrop-blur-md border border-[#0d1118]/10 flex items-center justify-center text-[#0d1118] shadow-md" aria-label="Menu">
+                    <svg x-show="!open" class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+                    <svg x-show="open" x-cloak class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        {{-- Mobile Drawer --}}
+        <div x-show="open" x-transition x-cloak @click.outside="open = false" class="pointer-events-auto md:hidden mt-3 mx-auto max-w-[calc(100vw-2rem)] rounded-[28px] bg-white/98 backdrop-blur-xl border border-[#0d1118]/10 p-6 shadow-2xl">
+            <nav class="flex flex-col gap-3 text-sm font-medium text-[#0d1118]">
+                <a href="{{ route('case-studies.index') }}" class="py-2.5 border-b border-[#0d1118]/[0.06] hover:text-[#2563eb]">Études de cas</a>
+                <a href="{{ route('services') }}" class="py-2.5 border-b border-[#0d1118]/[0.06] hover:text-[#2563eb]">Services</a>
+                <a href="{{ route('courses.index') }}" class="py-2.5 border-b border-[#0d1118]/[0.06] hover:text-[#2563eb]">Formations</a>
+                <a href="{{ route('blog.index') }}" class="py-2.5 border-b border-[#0d1118]/[0.06] hover:text-[#2563eb]">Blog</a>
+                <a href="{{ route('about') }}" class="py-2.5 border-b border-[#0d1118]/[0.06] hover:text-[#2563eb]">À propos</a>
+                @auth
+                    <a href="{{ route('member.dashboard') }}" class="py-2.5 border-b border-[#0d1118]/[0.06] font-semibold text-[#2563eb]">Mon espace membre</a>
+                    @if (auth()->user()->is_admin)
+                        <a href="/admin" class="py-2.5 border-b border-[#0d1118]/[0.06] font-semibold text-[#0d1118]">Back-office Admin</a>
+                    @endif
+                @else
+                    <a href="{{ route('login') }}" class="py-2.5 border-b border-[#0d1118]/[0.06] font-semibold text-[#2563eb]">Connexion / Inscription</a>
+                @endauth
+                <a href="{{ route('contact') }}" class="group mt-2 inline-flex items-center justify-center gap-2 py-3.5 rounded-full bg-[#0d1118] text-white font-semibold text-xs">
+                    <span>Discuter d’un projet</span>
+                    <x-icon-arrow direction="up-right" class="size-3.5" />
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        @yield('content')
+    </main>
+
+    {{-- Exact Kora Soft Rounded Footer (Newsletter + 2-Tone Headline + Pill Nav + Giant Wordmark) --}}
+    <footer class="px-3 sm:px-5 pb-6 pt-4 bg-[#f5f5e9]" x-data="{ copied: false, copy() { navigator.clipboard?.writeText(@js($contactEmail)); this.copied = true; setTimeout(() => this.copied = false, 2000); } }">
+        <div class="max-w-[1440px] mx-auto rounded-[36px] sm:rounded-[44px] bg-[#f7f7ed] text-[#242424] px-6 sm:px-12 lg:px-16 pt-16 sm:pt-20 pb-12 sm:pb-14 border border-black/[0.06] shadow-sm overflow-hidden">
+            {{-- Top Row: Newsletter Left + 2-Tone Headline & Contact Pills Right --}}
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-16 border-b border-black/[0.06]">
+                <div class="lg:col-span-5 flex flex-col justify-between gap-8">
+                    <div>
+                        <a href="{{ route('home') }}" class="inline-flex items-center gap-2">
+                            <span class="font-display text-xl font-extrabold tracking-tight text-[#0d1118]">ZL<span class="text-[#2563eb]">.</span></span>
+                            <span class="text-xs font-semibold text-[#616161]">{{ $site['site_name'] }}</span>
+                        </a>
+                        <p class="mt-2 text-xs text-[#737373]">
+                            {{ $site['site_tagline'] }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm font-semibold text-[#242424] mb-3">Recevoir mes analyses &amp; ressources.</p>
+                        <form action="{{ route('contact') }}" method="GET" class="flex items-center rounded-full bg-white border border-black/[0.08] p-1.5 max-w-sm shadow-2xs">
+                            <input type="email" name="email" placeholder="Votre email professionnel" class="flex-1 bg-transparent px-4 py-2 text-xs text-[#242424] focus:outline-none">
+                            <button type="submit" class="px-5 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors cursor-pointer">
+                                S’abonner
+                            </button>
+                        </form>
+                        <p class="mt-2 text-[11px] text-[#9c9c9c]">Zéro spam. Uniquement des retours terrain utiles.</p>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7">
+                    <h3 class="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] leading-snug max-w-xl">
+                        <span class="text-[#737373] font-medium">{{ $site['footer_headline_muted'] }}</span><br>
+                        <span class="text-[#242424]">{{ $site['footer_headline_strong'] }}</span>
+                    </h3>
+
+                    <div class="mt-6 flex items-center gap-3">
+                        <span class="size-10 rounded-full bg-[#0d1118] text-white text-xs font-bold flex items-center justify-center">ZL</span>
+                        <div>
+                            <p class="text-xs font-semibold text-[#242424]">{{ $site['site_name'] }}</p>
+                            <p class="text-[11px] text-[#737373]">{{ $site['footer_role_label'] }}</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex flex-wrap items-center gap-3">
+                        <a href="{{ $bookingUrl }}" @if(str_starts_with($bookingUrl, 'http') && !str_contains($bookingUrl, request()->getHost())) target="_blank" rel="noopener" @endif class="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border border-black/[0.06] shadow-2xs text-xs font-semibold text-[#242424] hover:border-[#2563eb] transition-colors">
+                            <span>Prendre rendez-vous</span>
+                            <x-icon-arrow direction="up-right" class="size-3.5" />
+                        </a>
+                        <button type="button" @click="copy()" class="inline-flex items-center gap-2.5 pl-2 pr-4 py-1.5 rounded-full bg-white border border-black/[0.06] shadow-2xs text-xs font-semibold text-[#242424] hover:border-[#2563eb] transition-colors cursor-pointer">
+                            <span class="size-6 rounded-full bg-[#2563eb] text-white flex items-center justify-center text-[10px]">@</span>
+                            <span x-text="copied ? 'Copié !' : @js($contactEmail)"></span>
+                            <span class="text-[10px] text-[#9c9c9c] font-normal">(cliquer pour copier)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Middle Row: Circular Socials + Pill Navigation Links --}}
+            <div class="py-10 border-b border-black/[0.06] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div>
+                    <p class="text-[10px] uppercase tracking-[0.16em] text-[#9c9c9c] font-semibold mb-3">Réseaux</p>
+                    <div class="flex items-center gap-2">
+                        @if (filled($site['social_facebook'] ?? null))
+                            <a href="{{ $site['social_facebook'] }}" target="_blank" rel="noopener" class="size-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-xs font-bold text-[#242424] hover:bg-[#2563eb] hover:text-white transition-colors" aria-label="Facebook">fb</a>
+                        @endif
+                        @if (filled($site['social_linkedin'] ?? null))
+                            <a href="{{ $site['social_linkedin'] }}" target="_blank" rel="noopener" class="size-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-xs font-bold text-[#242424] hover:bg-[#2563eb] hover:text-white transition-colors" aria-label="LinkedIn">in</a>
+                        @endif
+                        @if (filled($site['social_github'] ?? null))
+                            <a href="{{ $site['social_github'] }}" target="_blank" rel="noopener" class="size-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-xs font-bold text-[#242424] hover:bg-[#2563eb] hover:text-white transition-colors" aria-label="GitHub">GH</a>
+                        @endif
+                        @if (filled($site['social_instagram'] ?? null))
+                            <a href="{{ $site['social_instagram'] }}" target="_blank" rel="noopener" class="size-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-xs font-bold text-[#242424] hover:bg-[#2563eb] hover:text-white transition-colors" aria-label="Instagram">IG</a>
+                        @endif
+                        @if (filled($site['social_youtube'] ?? null))
+                            <a href="{{ $site['social_youtube'] }}" target="_blank" rel="noopener" class="size-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-xs font-bold text-[#242424] hover:bg-[#2563eb] hover:text-white transition-colors" aria-label="YouTube">YT</a>
+                        @endif
+                        @if (filled($site['social_x'] ?? null))
+                            <a href="{{ $site['social_x'] }}" target="_blank" rel="noopener" class="size-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-xs font-bold text-[#242424] hover:bg-[#2563eb] hover:text-white transition-colors" aria-label="X">X</a>
+                        @endif
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-[10px] uppercase tracking-[0.16em] text-[#9c9c9c] font-semibold mb-3">Navigation</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ route('case-studies.index') }}" class="px-4 py-2 rounded-full bg-white border border-black/[0.06] text-xs font-medium text-[#242424] hover:border-[#2563eb] transition-colors">• Études de cas</a>
+                        <a href="{{ route('services') }}" class="px-4 py-2 rounded-full bg-white border border-black/[0.06] text-xs font-medium text-[#242424] hover:border-[#2563eb] transition-colors">• Services</a>
+                        <a href="{{ route('courses.index') }}" class="px-4 py-2 rounded-full bg-white border border-black/[0.06] text-xs font-medium text-[#242424] hover:border-[#2563eb] transition-colors">• Formations</a>
+                        <a href="{{ route('blog.index') }}" class="px-4 py-2 rounded-full bg-white border border-black/[0.06] text-xs font-medium text-[#242424] hover:border-[#2563eb] transition-colors">• Blog</a>
+                        <a href="{{ route('about') }}" class="px-4 py-2 rounded-full bg-white border border-black/[0.06] text-xs font-medium text-[#242424] hover:border-[#2563eb] transition-colors">• À propos</a>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Giant Kora-Style Brand Wordmark (Clean Geometric Sans) --}}
+            <div class="pt-12 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+                <span class="font-sans font-bold text-[clamp(4.5rem,13vw,10.5rem)] leading-[0.84] tracking-[-0.055em] text-[#2563eb] select-none">
+                    zayn<span class="text-[#0d1118]">.</span>
+                </span>
+                <p class="pb-3 text-xs text-[#9c9c9c]">© {{ date('Y') }} Zayn LONDJI · Tous droits réservés.</p>
+            </div>
+        </div>
+    </footer>
+
+    @livewireScripts
+</body>
+</html>
