@@ -7,6 +7,16 @@ use Livewire\Component;
 
 class ContactForm extends Component
 {
+    public const SERVICE_PILLARS = [
+        'Accompagnement complet',
+        'SEO, SEA & Acquisition',
+        'Développement Web WordPress / Drupal',
+        'ERP & Outil métier Laravel',
+        'Automatisation, IA & Data',
+        'Motion Design & Vidéo IA',
+        'Formations / Atelier équipe',
+    ];
+
     public string $name = '';
     public string $email = '';
     public string $organization = '';
@@ -19,6 +29,11 @@ class ContactForm extends Component
     {
         if (request()->filled('email')) {
             $this->email = (string) request()->string('email');
+        }
+
+        $sujet = (string) request()->query('sujet', '');
+        if ($sujet !== '' && in_array($sujet, self::SERVICE_PILLARS, true)) {
+            $this->service_pillar = $sujet;
         }
     }
 

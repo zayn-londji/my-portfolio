@@ -5,24 +5,13 @@
 
 @section('content')
     @php
-        $clientQuote = match (true) {
-            str_contains(strtolower($caseStudy->client_name), 'marius') => [
-                'text' => '« Il a su capter l’essence de mon expertise juridique pour la transposer efficacement en ligne. Grâce à une stratégie de personal branding affinée, des contenus à forte valeur ajoutée et un site web moderne et professionnel, je touche aujourd’hui une clientèle hautement qualifiée et alignée avec mes exigences. »',
-                'author' => 'Marius Feudjio',
-                'role' => 'Business Lawyer · Recovery & Litigation Manager',
-            ],
-            str_contains(strtolower($caseStudy->client_name), 'drilcon') => [
-                'text' => '« Notre croissance marketing a franchi un cap décisif. Coordonner et piloter la stratégie digitale de l’ensemble de nos filiales — de DRILCON GROUP à DRILCON AQUA & DRILCON HOME — tout en maintenant une constance remarquable a été un formidable accélérateur pour notre visibilité et notre business. »',
-                'author' => 'Arole Fogue',
-                'role' => 'Founder & CEO · DRILCON GROUP',
-            ],
-            str_contains(strtolower($caseStudy->client_name), 'ogti') => [
-                'text' => '« Cette collaboration a totalement transformé notre approche opérationnelle. Entre la structuration de nos processus, la clarté de nos tableaux de données et la performance de notre nouveau site web, nos équipes gagnent un temps précieux chaque jour. »',
-                'author' => 'Zagari Gantar Kongnu',
-                'role' => 'PDG · OGTI Safety Center',
-            ],
-            default => null,
-        };
+        $clientQuote = filled($caseStudy->quote_text) ? [
+            'text' => $caseStudy->quote_text,
+            'author' => $caseStudy->quote_author ?: $caseStudy->client_name,
+            'role' => $caseStudy->quote_role ?: $caseStudy->industry,
+            'image' => $caseStudy->quote_avatar,
+            'initials' => $caseStudy->quoteInitials(),
+        ] : null;
     @endphp
 
     <div x-data="{ lightbox: false }">
@@ -56,14 +45,29 @@
                                 {{ $caseStudy->summary }}
                             </p>
 
+                            @if ($caseStudy->website_url)
+                                <a href="{{ $caseStudy->website_url }}" target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20">
+                                    <span>Visiter le site de {{ $caseStudy->client_name }}</span>
+                                    <x-icon-arrow direction="up-right" class="size-3.5" />
+                                </a>
+                            @endif
+
                             @if (!empty($caseStudy->metrics))
-                                <div class="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div class="mt-10 grid grid-cols-1 {{ count($caseStudy->metrics) > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2' }} gap-4">
                                     @foreach ($caseStudy->metrics as $metric)
                                         <div class="rounded-[22px] bg-white/[0.06] border border-white/10 p-5">
                                             <p class="text-3xl font-semibold text-white">
                                                 {{ $metric['value'] }}<span class="text-[#60a5fa]">{{ $metric['suffix'] ?? '' }}</span>
                                             </p>
-                                            <p class="mt-1.5 text-xs text-white/65 leading-snug">{{ $metric['label'] }}</p>
+                                            @php
+                                                $metricQuery = str_contains($metric['label'], '«') ? \Illuminate\Support\Str::between($metric['label'], '«', '»') : null;
+                                            @endphp
+                                            @if ($metricQuery)
+                                                <p class="mt-2 text-xs font-medium text-white/75">Position Google sur</p>
+                                                <p class="mt-2 rounded-xl border border-[#60a5fa]/20 bg-[#2563eb]/15 px-3 py-2.5 text-sm font-semibold leading-snug text-white">« {{ $metricQuery }} »</p>
+                                            @else
+                                                <p class="mt-1.5 text-sm text-white/75 leading-snug">{{ $metric['label'] }}</p>
+                                            @endif
                                         </div>
                                     @endforeach
                                 </div>
@@ -76,7 +80,7 @@
                                 <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.png') }}" alt="{{ $caseStudy->client_name }}" class="w-full h-[320px] sm:h-[380px] object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
                                 <div class="absolute bottom-4 right-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/95 text-[#0d1118] text-xs font-semibold shadow-lg group-hover:bg-[#2563eb] group-hover:text-white transition-colors">
-                                    <span>Agrandir la maquette</span>
+                                <span>Agrandir l’image</span>
                                     <x-icon-arrow direction="up-right" class="size-3.5" />
                                 </div>
                             </button>
@@ -95,7 +99,7 @@
                     <div @click="lightbox = true" class="group relative rounded-[28px] overflow-hidden bg-[#0d1118] cursor-zoom-in">
                         <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.png') }}" alt="Présentation complète — {{ $caseStudy->client_name }}" class="w-full max-h-[680px] object-cover object-top group-hover:scale-[1.01] transition-transform duration-700">
                         <div class="absolute bottom-5 right-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-xs font-semibold text-white">
-                            <span>Inspecter en plein écran</span>
+                            <span>Voir en plein écran</span>
                             <x-icon-arrow direction="up-right" class="size-3.5" />
                         </div>
                     </div>
@@ -143,9 +147,11 @@
                                     {{ $clientQuote['text'] }}
                                 </p>
                                 <div class="mt-7 pt-6 border-t border-white/10 flex items-center gap-3.5">
-                                    <span class="size-10 rounded-full bg-[#2563eb] text-white text-xs font-bold flex items-center justify-center">
-                                        {{ mb_substr($clientQuote['author'], 0, 2) }}
-                                    </span>
+                                    @if (!empty($clientQuote['image']))
+                                        <img src="{{ asset($clientQuote['image']) }}" alt="Portrait de {{ $clientQuote['author'] }}" class="size-10 rounded-full object-cover object-top border border-white/20">
+                                    @else
+                                        <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-white text-xs font-bold border border-white/20" aria-hidden="true">{{ $clientQuote['initials'] }}</span>
+                                    @endif
                                     <div>
                                         <p class="text-sm font-semibold text-white">{{ $clientQuote['author'] }}</p>
                                         <p class="text-xs text-white/60">{{ $clientQuote['role'] }}</p>

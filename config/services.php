@@ -35,4 +35,18 @@ return [
         ],
     ],
 
+    'paypal' => [
+        'mode' => env('PAYPAL_MODE', 'sandbox'),
+        'client_id' => env('PAYPAL_CLIENT_ID'),
+        'client_secret' => env('PAYPAL_CLIENT_SECRET'),
+        'currency' => env('PAYPAL_CURRENCY', 'EUR'),
+    ],
+
+    'fapshi' => [
+        'mode' => env('FAPSHI_MODE', 'sandbox'),
+        'api_user' => env('FAPSHI_API_USER'),
+        'api_key' => env('FAPSHI_API_KEY'),
+        'eur_to_xaf_rate' => (int) env('FAPSHI_EUR_TO_XAF_RATE', 655),
+    ],
+
 ];

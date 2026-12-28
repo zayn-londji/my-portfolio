@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'À propos — Zayn LONDJI')
-@section('meta_description', 'Parcours, approche et écosystème de Zayn LONDJI : stratégie digitale, SEO/SEA, développement WordPress & Laravel, automatisations IA et fondateur de Hello SEM & SEM Hosting.')
+@section('meta_description', 'Parcours, approche et collaborations de Zayn LONDJI : stratégie digitale, SEO, campagnes Google Ads & Meta Ads, sites web WordPress/Drupal, ERP métier Laravel et automatisations IA.')
 
 @section('content')
     @php
@@ -74,39 +74,39 @@
                     </div>
                 </div>
 
-                {{-- Right Entrepreneurial Footprint (Hello SEM & SEM Hosting — sober, grounded) --}}
+                {{-- Right Collaborations & Ecosystem --}}
                 <div class="lg:col-span-5 flex flex-col gap-5">
                     <div class="rounded-[24px] sm:rounded-[30px] bg-[#1c1c1c] text-white p-7 sm:p-9 flex-1 flex flex-col justify-between">
                         <div>
-                            <span class="text-[11px] uppercase tracking-[0.18em] text-[#60a5fa] font-semibold">Ancrage entrepreneurial</span>
+                            <span class="text-[11px] uppercase tracking-[0.18em] text-[#60a5fa] font-semibold">Collaborations &amp; Écosystème</span>
                             <h3 class="mt-3 text-xl sm:text-2xl font-semibold leading-snug">
-                                Deux structures complémentaires au service du terrain.
+                                Des collaborations concrètes autour de la croissance et des infrastructures web.
                             </h3>
                             <p class="mt-3 text-xs sm:text-sm text-white/70 leading-relaxed">
-                                En parallèle de mes accompagnements directs, je dirige deux entreprises qui ancrent mon approche dans la réalité opérationnelle quotidienne.
+                                En complément de mes accompagnements directs, j’interviens sur des projets structurants avec deux acteurs spécialisés.
                             </p>
                         </div>
 
                         <div class="mt-7 space-y-4">
-                            <div class="rounded-[20px] bg-white/[0.06] border border-white/10 p-4 flex items-center gap-4">
+                            <a href="{{ route('case-studies.show', 'hello-sem-sites-web-seo-campagnes-publicitaires') }}" class="rounded-[20px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 p-4 flex items-center gap-4 transition-colors">
                                 <div class="size-16 rounded-2xl overflow-hidden bg-black shrink-0 border border-white/10">
                                     <img src="{{ asset('images/mockups/hellosem.png') }}" alt="Hello SEM" class="w-full h-full object-cover object-top">
                                 </div>
                                 <div class="min-w-0">
                                     <p class="text-sm font-semibold text-white">Hello SEM</p>
-                                    <p class="text-xs text-white/65 leading-snug mt-0.5">Agence marketing digital, SEO, SEA, automatisation &amp; croissance.</p>
+                                    <p class="text-xs text-white/65 leading-snug mt-0.5">Conception de sites web clients, référencement SEO, campagnes Google Ads &amp; Meta Ads et automatisations.</p>
                                 </div>
-                            </div>
+                            </a>
 
-                            <div class="rounded-[20px] bg-white/[0.06] border border-white/10 p-4 flex items-center gap-4">
+                            <a href="{{ route('case-studies.show', 'sem-hosting-infrastructure-hebergement-web') }}" class="rounded-[20px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 p-4 flex items-center gap-4 transition-colors">
                                 <div class="size-16 rounded-2xl overflow-hidden bg-black shrink-0 border border-white/10">
                                     <img src="{{ asset('images/mockups/sem-hosting.png') }}" alt="SEM Hosting" class="w-full h-full object-cover object-top">
                                 </div>
                                 <div class="min-w-0">
                                     <p class="text-sm font-semibold text-white">SEM Hosting</p>
-                                    <p class="text-xs text-white/65 leading-snug mt-0.5">Infrastructure d’hébergement web performante &amp; accompagnement technique.</p>
+                                    <p class="text-xs text-white/65 leading-snug mt-0.5">Identité digitale, positionnement produit et plateforme dédiée à l’hébergement web.</p>
                                 </div>
-                            </div>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -132,21 +132,21 @@
                     <div class="rounded-[24px] sm:rounded-[28px] bg-white border border-black/[0.04] p-7 sm:p-10 divide-y divide-black/[0.06]">
                         <div class="pb-6">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <h3 class="text-lg sm:text-xl font-semibold text-[#242424]">CMO (Directeur Marketing) · DRILCON GROUP</h3>
-                                <span class="px-3 py-1 rounded-full bg-[#2563eb]/10 text-[#2563eb] text-[11px] font-semibold">Stratégie &amp; Multi-filiales</span>
+                                <h3 class="text-lg sm:text-xl font-semibold text-[#242424]">Stratégie Marketing &amp; Systèmes · DRILCON GROUP</h3>
+                                <span class="px-3 py-1 rounded-full bg-[#2563eb]/10 text-[#2563eb] text-[11px] font-semibold">Multi-filiales &amp; ERP</span>
                             </div>
                             <p class="mt-2.5 text-sm text-[#616161] leading-relaxed">
-                                Pilotage de la croissance digitale sur l’ensemble des filiales (DRILCON GROUP, DRILCON AQUA, DRILCON HOME) : SEO stratégique (1re page Google), campagnes Google &amp; Meta Ads, et déploiement d’un ERP métier sur mesure.
+                                Coordination de la stratégie marketing de A à Z sur les filiales (<strong class="text-[#242424]">DRILCON GROUP</strong>, <strong class="text-[#242424]">DRILCON AQUA</strong>, <strong class="text-[#242424]">DRILCON HOME</strong>) : site web corporate, référencement SEO, campagnes Google Ads &amp; Meta Ads, et développement d’un ERP/CRM métier BTP sur mesure (clients, chantiers, encaissements, dépenses, avances).
                             </p>
                         </div>
 
                         <div class="py-6">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <h3 class="text-lg sm:text-xl font-semibold text-[#242424]">Consultant Web &amp; Growth · Missions Internationales</h3>
+                                <h3 class="text-lg sm:text-xl font-semibold text-[#242424]">Missions Internationales &amp; Conseil</h3>
                                 <span class="px-3 py-1 rounded-full bg-[#f5f5e9] text-[#242424] text-[11px] font-semibold">Europe &amp; Afrique</span>
                             </div>
                             <p class="mt-2.5 text-sm text-[#616161] leading-relaxed">
-                                Accompagnement de structures comme <strong class="text-[#242424]">Mixxit (Portugal)</strong> — audit de communication web, refonte, intégration Zoho CRM &amp; tracking GTM/GA4 — ainsi qu’<strong class="text-[#242424]">OGTI Safety Center</strong> (SEO, automatisation de processus et formation interne).
+                                Accompagnement de structures comme <strong class="text-[#242424]">Mixxit (Portugal)</strong> — reprise et refonte sous WordPress / Elementor, connexion du site web aux outils Zoho et tracking GTM/GA4 — ainsi qu’<strong class="text-[#242424]">OGTI Safety Center</strong> (site web, SEO 1re position Google sur plusieurs requêtes clés, campagnes publicitaires, tableaux de bord et automatisation).
                             </p>
                         </div>
 

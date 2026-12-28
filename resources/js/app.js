@@ -7,6 +7,86 @@ function mapRange(value, inMin, inMax, outMin, outMax) {
     return outMin + t * (outMax - outMin);
 }
 
+const vantaDotsEffects = new Map();
+let vantaDotsObserver = null;
+let vantaDotsDependencies = null;
+
+function destroyVantaDots() {
+    vantaDotsObserver?.disconnect();
+    vantaDotsObserver = null;
+    vantaDotsEffects.forEach((effect) => effect.destroy());
+    vantaDotsEffects.clear();
+}
+
+async function loadVantaDotsDependencies() {
+    if (!vantaDotsDependencies) {
+        vantaDotsDependencies = (async () => {
+            const threeModule = await import('three');
+            const THREE = threeModule.default ?? threeModule;
+            window.THREE = THREE;
+            const vantaModule = await import('vanta/dist/vanta.dots.min.js');
+            const VANTA_DOTS = vantaModule.default?.default ?? vantaModule.default ?? vantaModule;
+
+            return { THREE, VANTA_DOTS };
+        })();
+    }
+
+    return vantaDotsDependencies;
+}
+
+async function createVantaDots(el) {
+    if (!el.isConnected || vantaDotsEffects.has(el)) return;
+
+    try {
+        const { THREE, VANTA_DOTS } = await loadVantaDotsDependencies();
+        if (!el.isConnected || vantaDotsEffects.has(el)) return;
+
+        const isBlueSurface = el.dataset.vantaDots === 'blue';
+        const effect = VANTA_DOTS({
+            el,
+            THREE,
+            backgroundColor: isBlueSurface ? 0x2563eb : 0x0d1118,
+            color: isBlueSurface ? 0x93c5fd : 0x2563eb,
+            color2: isBlueSurface ? 0x1d4ed8 : 0x60a5fa,
+            size: isBlueSurface ? 1.8 : 2.2,
+            spacing: isBlueSurface ? 38 : 34,
+            showLines: true,
+            mouseControls: true,
+            touchControls: false,
+            gyroControls: false,
+            minHeight: 280,
+            minWidth: 280,
+            scale: 0.9,
+            scaleMobile: 0.55,
+        });
+
+        vantaDotsEffects.set(el, effect);
+    } catch (error) {
+        vantaDotsDependencies = null;
+        console.warn('Vanta.DOTS could not start; keeping the static background.', error);
+    }
+}
+
+function initVantaDots() {
+    destroyVantaDots();
+
+    const elements = Array.from(document.querySelectorAll('[data-vanta-dots]'));
+    if (!elements.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    if ('IntersectionObserver' in window) {
+        vantaDotsObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                vantaDotsObserver.unobserve(entry.target);
+                createVantaDots(entry.target);
+            });
+        }, { rootMargin: '160px' });
+        elements.forEach((el) => vantaDotsObserver.observe(el));
+    } else {
+        elements.forEach(createVantaDots);
+    }
+}
+
 function initKoraAnimations() {
     // 1. IntersectionObserver for scroll reveals & animated bars
     const revealObserver = new IntersectionObserver(
@@ -142,5 +222,12 @@ function initKoraAnimations() {
     updateScrollAnimations();
 }
 
-document.addEventListener('DOMContentLoaded', initKoraAnimations);
-document.addEventListener('livewire:navigated', initKoraAnimations);
+document.addEventListener('DOMContentLoaded', () => {
+    initKoraAnimations();
+    initVantaDots();
+});
+document.addEventListener('livewire:navigated', () => {
+    destroyVantaDots();
+    initKoraAnimations();
+    initVantaDots();
+});

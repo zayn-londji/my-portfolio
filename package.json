@@ -15,5 +15,9 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "three": "^0.187.0",
+        "vanta": "^0.5.24"
     }
 }

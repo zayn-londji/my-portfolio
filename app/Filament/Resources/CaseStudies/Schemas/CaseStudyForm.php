@@ -87,15 +87,58 @@ class CaseStudyForm
                             ->defaultItems(0),
                     ]),
 
-                Section::make('Médias & Affichage')
+                Section::make('Médias')
                     ->columns(2)
                     ->schema([
-                        TextInput::make('cover_image')->label('Image de couverture'),
+                        TextInput::make('cover_image')
+                            ->label('Image de couverture')
+                            ->helperText('Chemin local (ex. /images/mockups/drilcon-group.png) ou URL complète.'),
                         TextInput::make('website_url')->label('Site web')->url(),
-                        TextInput::make('video_url')->label('Vidéo')->url(),
-                        TextInput::make('sort_order')->label('Ordre')->numeric()->default(0),
-                        DateTimePicker::make('published_at')->label('Publié le')->default(now()),
-                        Toggle::make('is_featured')->label('Mis en avant')->default(false),
+                        TextInput::make('video_url')->label('Vidéo')->url()->columnSpanFull(),
+                    ]),
+
+                Section::make('Témoignage client (optionnel)')
+                    ->columns(2)
+                    ->schema([
+                        Textarea::make('quote_text')
+                            ->label('Citation client')
+                            ->rows(3)
+                            ->columnSpanFull(),
+                        TextInput::make('quote_author')
+                            ->label('Auteur du témoignage'),
+                        TextInput::make('quote_role')
+                            ->label('Fonction / Entreprise'),
+                        TextInput::make('quote_avatar')
+                            ->label('Avatar (optionnel)')
+                            ->helperText('Laisser vide pour afficher un badge initiales sobre.')
+                            ->columnSpanFull(),
+                    ]),
+
+                Section::make('Affichage & Page d’accueil')
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('show_on_home')
+                            ->label('Afficher sur la page d’accueil')
+                            ->default(false),
+                        Toggle::make('is_featured')
+                            ->label('Vedette grand Bento Accueil')
+                            ->helperText('Une seule étude de cas est affichée dans le grand bloc Bento.')
+                            ->default(false),
+                        Toggle::make('is_hero_featured')
+                            ->label('Carte flottante du Hero Accueil')
+                            ->helperText('Une seule étude de cas apparaît dans le Hero.')
+                            ->default(false),
+                        TextInput::make('hero_badge')
+                            ->label('Badge carte Hero')
+                            ->placeholder('ex. Étude de cas, Nouveau projet…')
+                            ->maxLength(80),
+                        TextInput::make('sort_order')
+                            ->label('Ordre d’affichage')
+                            ->numeric()
+                            ->default(0),
+                        DateTimePicker::make('published_at')
+                            ->label('Publié le')
+                            ->default(now()),
                     ]),
             ]);
     }

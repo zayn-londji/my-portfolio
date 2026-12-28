@@ -1,0 +1,85 @@
+# Mémoire du Projet — zaynlondji.com (Laravel 13 + Livewire 4 + Filament 5)
+
+> Dernière mise à jour : 08 décembre 2026
+> Emplacement : `D:\laragon\www\zaynlondji` · URL locale Laragon : `http://zaynlondji.test`
+> Base de données : MySQL (`zaynlondji`, user `root`, password vide via Laragon)
+> Environnement Windows / Laragon :
+> - PHP 8.4 : `D:\laragon\bin\php\php-8.4.26-Win32-vs17-x64`
+> - Node 22 : `D:\laragon\bin\nodejs\node-v22` (utiliser `npm.cmd`, pas `npm` en PowerShell)
+> - Composer : `D:\laragon\bin\composer`
+
+---
+
+## 1. Positionnement & Identité de Zayn LONDJI
+
+* **Posture** : Stratège digital, bâtisseur de systèmes et entrepreneur — **jamais** de posture junior/CV ni de mot galvaudé « expert ». La crédibilité passe par la qualité des études de cas, des outils livrés et de l’exécution.
+* **Ancrage entrepreneurial (mention sobre)** : Fondateur de **Hello SEM** & **SEM Hosting**, **CMO (Directeur Marketing)** chez **DRILCON GROUP** (DRILCON GROUP, DRILCON AQUA, DRILCON HOME), missions internationales (**Mixxit Portugal**, **OGTI Safety Center**, **CUGIT Consulting**, **Marius Feudjio**).
+* **Contact réel** : `hello@zaynlondji.com` · LinkedIn `zayn-londji` · GitHub `zaynlondji` · Instagram `zaynlondji`.
+* **4 Piliers d’offre** :
+  1. **SEO, SEA & Acquisition** (référencement naturel, Google Ads / Meta Ads, Google Business Profile, branding, tracking Data léger / Looker Studio)
+  2. **Développement Web WordPress & Outils Métier** (WordPress / Drupal sur mesure + ERP & outils internes Laravel / Livewire)
+  3. **Automatisation, IA & Data** (tâches répétitives, marketing automation, workflows n8n/Make, serveurs MCP, APIs IA)
+  4. **Motion Design & Production Vidéo IA** (capsules 9:16 & 16:9, direction artistique, sound design)
+
+---
+
+## 2. Règles de Design Non-Négociables (Direction Kora + Touches Sombres)
+
+* **Base visuelle** : Inspirée fidèlement de **Kora** (`paulino237/unpaidui/unpaidui/kora`), adaptée en **multi-pages** avec des blocs sombres stratégiques (`#0d1118` / `#1c1c1c`).
+* **Palette** :
+  * Fond éditorial crème : `#f5f5e9` · Cadres doux extérieurs : `#f7f7ed` · Cartes : `#ffffff`
+  * Noir / Sombre : `#0d1118` et `#1c1c1c`
+  * Bleu signature marque (`ZL.`) : `#2563eb` (hover `#1d4ed8`)
+* **Typographie** : `Plus Jakarta Sans` (corps & titres éditoriaux, grand `zayn.` du footer en sans géométrique propre) + `Syne` pour le monogramme `ZL.`.
+* **Règles strictes demandées par Zayn** :
+  * **ZÉRO flèche texte Unicode (`→`, `↗`, `←`) dans les boutons et liens** — toujours utiliser `<x-icon-arrow direction="up-right|right|left" />` (`resources/views/components/icon-arrow.blade.php`) ou des points tactiles.
+  * **Mobile-first** systématique (cibles tactiles ≥ 40px, barres horizontales `.no-scrollbar`).
+  * **Marges verticales généreuses** (proportions Kora) et **filtres flottants** qui se transforment en dock sombre en bas d’écran au scroll sur `/etudes-de-cas`, `/formations` et `/blog`.
+  * **Logos & Assets** :
+    * Logos SVG : `public/images/brand/` (copiés depuis `d:\CLOUD\MEGA\02 - ZAYN\ASSETS\ZL SVG`)
+    * Vrais mockups clients : `public/images/mockups/` (13 mockups issus de `C:\Users\Zayn\Documents\Websites mockup`)
+    * Fonds éditoriaux : `public/images/editorial/` (`hero-backdrop.jpg`, `studio-backdrop.jpg`)
+    * Vidéo démo Motion/IA : emplacement prêt dans `public/videos/motion-showreel.mp4`
+
+---
+
+## 3. Architecture Technique Actuelle
+
+### Stack
+* **Laravel 13.x**, **Livewire 4.4**, **Filament 5.4**, **Laravel Sanctum 4.5**, **Tailwind CSS v4** (`@tailwindcss/vite`), **Alpine.js** (inclus avec Livewire).
+* Animations 60 fps dans `resources/js/app.js` (Hero scroll-scrubbing + Problem Statement mot par mot, comparaison Avant/Après empilée au scroll, barres animées, scroll reveal).
+
+### Pages Front-End Complètes (toutes au standard Kora)
+* `/` (`pages/home.blade.php` + 7 partials dans `pages/home-sections/`) : Accueil complet Kora + vrais témoignages de `hello-sem.com` (*Arole Fogue*, *Zagari Gantar Kongnu*, *Marius Feudjio*).
+* `/etudes-de-cas` & `/etudes-de-cas/{slug}` : 10 études de cas réelles en base, filtre 2 lignes à droite + dock flottant au scroll + pagination (6/page) + Lightbox plein écran sur les maquettes.
+* `/services` : 4 piliers split Kora + lecteur vidéo modal cliquable sur le pilier Motion/IA + accordéon 4 phases.
+* `/formations` & `/formations/{slug}` : Catalogue avec filtre flottant + pagination + accordéon des modules.
+* `/blog` & `/blog/{slug}` : Livewire temps réel (`BlogIndex`) avec filtre flottant + pagination, barre de progression, couverture/légende, encadré *En bref*, sommaire auto cliquable (`H2/H3`), FAQ accordéon, formation liée / CTA fin d’article, Paywall sombre EUR/XAF, et JSON-LD automatique (`BlogPosting`/`Article`/`HowTo` + `FAQPage`).
+* `/a-propos` & `/contact` : Parcours dirigeant (CMO DRILCON GROUP, Hello SEM, SEM Hosting, Mixxit Portugal, OGTI, CUGIT) + formulaire Livewire (`ContactForm` → table `inquiries`).
+
+### Back-Office Filament 5.4 (`/admin`)
+* Ressources présentes : `CaseStudies`, `Courses`, `Posts`, `Inquiries`, `Orders`, `Users`.
+* **Studio Article enrichi en 5 onglets** (`app/Filament/Resources/Posts/Schemas/PostForm.php`) :
+  1. *Rédaction* (titre, slug avec régénération, sous-titre, chapô auto-extractible, MarkdownEditor avec drag-and-drop d’images, indicateurs mots/temps/H2/liens en direct, sommaire auto)
+  2. *Points clés, FAQ & CTA* (`key_takeaways`, `faq_items`, `related_course_id`, CTA personnalisé)
+  3. *Médias & Classement* (couverture 16:9 avec éditeur, alt SEO, légende, `video_embed_url`, catégorie, tags, à la une)
+  4. *Monétisation (Premium)* (paywall EUR + XAF, paragraphes gratuits, titre & bénéfices paywall)
+  5. *SEO & Aperçu SERP* (Aperçu Google SERP en temps réel, Score & Checklist SEO live, `focus_keyword`, `seo_keywords`, `schema_type`, canonique, OpenGraph, `noindex`)
+
+### API de Publication IA 1-Clic (Sanctum)
+* Endpoints : `GET/POST/PUT/PATCH/DELETE /api/v1/posts` (`app/Http/Controllers/Api/PostApiController.php`)
+* Commande token : `php artisan zayn:api-token antigravity` (doc complète dans `API_PUBLISH.md`).
+
+### Tests
+* `php artisan test --filter=ZaynSiteTest` → **6 tests / 36 assertions passés**.
+
+---
+
+## 4. Pistes d’Amélioration Prioritaires (Prochain Chat)
+
+1. **Affichage de la vidéo associée (`video_embed_url`)** sur `/blog/{slug}` (YouTube / Vimeo / MP4) et dépôt de la vraie démo `public/videos/motion-showreel.mp4` + vrai portrait de Zayn (remplacer les avatars initiales `ZL` et les photos génériques restantes).
+2. **Aperçu en direct d’un brouillon depuis Filament** : bouton *« Prévisualiser »* sur `EditPost` ouvrant l’article en mode preview sécurisé avant publication.
+3. **Finalisation Tunnel d’achat & Paiement réel** : brancher les webhooks Stripe (EUR) et Mobile Money (CinetPay / NotchPay / PayUnit en XAF) directement sur le Paywall Blog & les Formations + e-mails transactionnels automatiques.
+4. **SEO technique complet** : génération dynamique de `/sitemap.xml`, balises OpenGraph/Twitter Card complètes dans `layouts/app.blade.php` (`og:title`, `og:description`, `og:image`, `canonical`, `robots` conditionnel sur `robots_noindex`).
+5. **Enrichissement des autres formulaires Filament** : appliquer le même niveau de studio (aperçu, onglets, SEO) à `CaseStudyForm` et `CourseForm` + widget dashboard Filament (vues, commandes, leads récents).
+6. **Newsletter fonctionnelle** : relier le champ email du footer à une vraie table `subscribers` (ou webhook Mautic/Brevo) au lieu d’une simple redirection vers `/contact`.

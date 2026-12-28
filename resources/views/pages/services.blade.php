@@ -1,98 +1,110 @@
 @extends('layouts.app')
 
 @section('title', 'Services & Accompagnement — Zayn LONDJI')
-@section('meta_description', 'Stratégie digitale, acquisition SEO/SEA, sites WordPress & Drupal, ERP sur mesure Laravel, automatisations IA & MCP, et production Motion Design & Vidéo IA.')
+@section('meta_description', 'SEO, campagnes Google Ads & Meta Ads, développement web WordPress & Drupal, ERP/CRM métier Laravel, automatisations IA & Data et production vidéo Motion Design.')
 
 @section('content')
     @php
-        $heroWords = ['Un', 'interlocuteur', 'unique,', 'de', 'la', 'stratégie', 'au', 'déploiement.'];
+        $heroWords = ['Des', 'leviers', 'concrets', 'pour', 'votre', 'croissance', 'digitale.'];
 
         $pillars = [
             [
                 'id' => 'acquisition',
                 'num' => '01',
-                'badge' => 'SEO, SEA & Acquisition',
-                'title' => 'Dominez Google durablement (SEO) et accélérez immédiatement grâce au SEA.',
-                'desc' => 'Nous combinons référencement naturel (SEO technique, éditorial & local), publicités Google Ads / Meta Ads (SEA), branding et mesure Data pour générer un flux régulier de prospects qualifiés.',
+                'badge' => 'SEO, Google Ads & Meta Ads',
+                'title' => 'Soyez visible sur Google et générez des prospects qualifiés grâce à la publicité en ligne.',
+                'desc' => 'Nous combinons référencement naturel (SEO) pour bâtir une visibilité durable sur Google et campagnes publicitaires ciblées (Google Ads, Meta Ads) pour activer rapidement des demandes qualifiées, avec un suivi transparent de chaque budget.',
                 'outcomes' => [
-                    'Audit SEO complet, architecture sémantique & maillage interne',
-                    'Campagnes SEA (Google Ads & Meta Ads) pilotées au coût par lead',
+                    'Audit SEO complet, structure sémantique & optimisation des contenus',
+                    'Campagnes Google Ads pilotées au coût par prospect qualifié',
+                    'Campagnes Meta Ads (Facebook & Instagram) orientées acquisition et notoriété',
                     'Optimisation Google Business Profile & référencement local',
-                    'Branding, rédaction éditoriale & landing pages haute conversion',
-                    'Tracking Data fiable & tableaux de bord de suivi (Looker Studio)',
+                    'Pages orientées conversion, tracking des leads & tableaux de bord',
                 ],
-                'ideal_for' => 'Cabinets, dirigeants, PME et groupes souhaitant structurer une acquisition prévisible.',
+                'ideal_for' => 'Entreprises, cabinets et groupes qui veulent un flux régulier et mesurable de prospects qualifiés.',
+                'cta_label' => 'Parler d’acquisition & publicité',
+                'cta_sujet' => 'SEO, SEA & Acquisition',
                 'image' => 'images/mockups/marius-feudjio.png',
                 'quote' => '« Il a su capter l’essence de mon expertise juridique pour la transposer efficacement en ligne. Je touche aujourd’hui une clientèle hautement qualifiée. »',
                 'author' => 'Marius Feudjio',
-                'role' => 'Business Lawyer · Recovery & Litigation',
+                'role' => 'Avocat d’affaires',
+                'avatar' => 'images/people/marius-feudjio-headshot.png',
             ],
             [
                 'id' => 'systemes',
                 'num' => '02',
                 'badge' => 'Développement Web WordPress & Outils Métier',
-                'title' => 'Des sites WordPress sur mesure et des outils métier taillés pour vos opérations.',
-                'desc' => 'Expertise poussée en développement web WordPress (vitrines, plateformes, refontes orientées SEO & conversion), Drupal, ainsi que création d’outils internes pragmatiques sous Laravel (ERP, portails clients).',
+                'title' => 'Des sites web professionnels qui convainquent et des outils métier taillés pour vos équipes.',
+                'desc' => 'Conception et refonte de sites web WordPress, Drupal ou sur mesure orientés crédibilité et conversion, ainsi que développement d’ERP/CRM internes sous Laravel pour centraliser clients, chantiers, encaissements, dépenses et pilotage.',
                 'outcomes' => [
-                    'Développement Web WordPress sur mesure (rapide, sécurisé, SEO-ready)',
-                    'Sites corporate, institutionnels & refontes WordPress / Drupal',
-                    'Applications métier & ERP légers sous Laravel / Livewire',
-                    'Optimisation Core Web Vitals, sécurité & architecture évolutive',
-                    'Propriété complète du site, du code et de vos données',
+                    'Développement Web WordPress sur mesure (rapide, sécurisé, prêt pour le SEO)',
+                    'Sites corporate, multi-filiales & refontes WordPress / Drupal',
+                    'ERP, CRM & outils métier sur mesure sous Laravel (clients, chantiers, finances)',
+                    'Plateformes web, espaces clients & optimisation des performances',
+                    'Propriété intégrale du site, du code source et de vos données',
                 ],
-                'ideal_for' => 'Organisations lassées d’empiler des SaaS ou cherchant un socle web irréprochable.',
+                'ideal_for' => 'Organisations qui veulent une vitrine à la hauteur de leur niveau ou remplacer des suivis Excel dispersés.',
+                'cta_label' => 'Discuter d’un site ou outil métier',
+                'cta_sujet' => 'Développement Web WordPress / Drupal',
                 'image' => 'images/mockups/drilcon-group.png',
                 'quote' => '« Coordonner et piloter la stratégie digitale de nos filiales — DRILCON GROUP, DRILCON AQUA & DRILCON HOME — a été un formidable accélérateur. »',
                 'author' => 'Arole Fogue',
                 'role' => 'Founder & CEO · DRILCON GROUP',
+                'avatar' => 'images/people/arole-fogue.jpeg',
             ],
             [
                 'id' => 'ia',
                 'num' => '03',
-                'badge' => 'Automatisation, IA & Data',
-                'title' => 'Automatisez vos tâches répétitives et votre marketing pour gagner des heures chaque semaine.',
-                'desc' => 'Fini les copier-coller et les relances oubliées : nous déployons vos scénarios de marketing automation, l’automatisation des tâches opérationnelles, des connecteurs IA/MCP et une lecture claire de vos données.',
+                'badge' => 'Automatisation, IA & Pilotage Data',
+                'title' => 'Supprimez les tâches répétitives et reliez vos outils pour gagner des heures chaque semaine.',
+                'desc' => 'Je connecte votre site web, vos formulaires, vos outils de suivi et votre CRM (type Zoho CRM) pour automatiser qualification, relances, reporting et workflows IA — avec une lecture claire de vos chiffres clés.',
                 'outcomes' => [
                     'Automatisation des tâches répétitives (n8n, Make, Zapier, APIs)',
-                    'Marketing automation : capture, qualification, CRM & relances',
-                    'Serveurs & connecteurs MCP branchés sur vos outils métier',
-                    'Publication éditoriale automatisée & assistants IA internes',
-                    'Centralisation légère de la Data & reporting décisionnel',
+                    'Connexion site web ↔ CRM (type Zoho CRM, WhatsApp, email)',
+                    'Marketing automation : capture, qualification des leads & relances',
+                    'Tableaux de bord décisionnels clairs pour suivre votre activité',
+                    'Workflows et assistants IA fiables adaptés à vos processus internes',
                 ],
-                'ideal_for' => 'Équipes qui veulent gagner des heures chaque semaine sur leurs opérations récurrentes.',
+                'ideal_for' => 'Dirigeants et équipes qui perdent du temps sur les saisies manuelles, relances et suivis fragmentés.',
+                'cta_label' => 'Automatiser mes processus',
+                'cta_sujet' => 'Automatisation, IA & Data',
                 'image' => 'images/mockups/ogti-safety-center.jpg',
                 'quote' => '« Entre la structuration de nos processus, la clarté de nos tableaux de données et la performance de notre nouveau site web, nos équipes gagnent un temps précieux chaque jour. »',
                 'author' => 'Zagari Gantar Kongnu',
-                'role' => 'PDG · OGTI Safety Center',
+                'role' => 'Dirigeant · OGTI Safety Center',
+                'avatar' => null,
+                'initials' => 'ZG',
             ],
             [
                 'id' => 'motion',
                 'num' => '04',
                 'badge' => 'Motion Design & Production Vidéo IA',
-                'title' => 'Des vidéos à forte finition pour capter l’attention dès la première seconde.',
-                'desc' => 'Direction artistique, capsules Motion Design (Reels 9:16 et formats 16:9) et production vidéo assistée par IA avec synchronisation rythmique, voix et sound design calibrés sur votre identité.',
+                'title' => 'Des vidéos percutantes pour valoriser vos offres et soutenir vos campagnes.',
+                'desc' => 'Direction artistique, capsules Motion Design et production vidéo assistée par IA (formats 9:16 et 16:9) calibrées sur votre identité pour expliquer vos services, animer vos réseaux sociaux et renforcer vos publicités.',
                 'outcomes' => [
                     'Écriture de script & direction artistique sur mesure',
-                    'Motion Design 9:16 (Reels, Shorts, LinkedIn) & 16:9',
-                    'Production vidéo générative IA de niveau studio',
-                    'Habillage graphique, typographie cinétique & sound design',
-                    'Déclinaisons multi-formats prêtes pour vos campagnes',
+                    'Formats verticaux 9:16 (publicités Meta, Reels, Shorts, LinkedIn)',
+                    'Formats horizontaux 16:9 (présentations d’offres, site web, YouTube)',
+                    'Habillage graphique, typographie animée & sound design',
+                    'Production vidéo assistée par IA avec rendu cohérent à votre marque',
                 ],
-                'ideal_for' => 'Marques, dirigeants et entreprises voulant élever immédiatement leur image perçue.',
+                'ideal_for' => 'Entreprises et dirigeants qui veulent présenter leurs offres clairement et se démarquer visuellement.',
+                'cta_label' => 'Produire des contenus vidéo',
+                'cta_sujet' => 'Motion Design & Vidéo IA',
                 'image' => 'images/mockups/kmertrade.png',
                 'has_video' => true,
                 'video_src' => file_exists(public_path('videos/motion-showreel.mp4')) ? asset('videos/motion-showreel.mp4') : null,
-                'quote' => '« Des contenus visuels et des vidéos Motion/IA avec une exigence de finition rare. »',
-                'author' => 'Zayn Motion Studio',
-                'role' => 'Direction Artistique & Vidéo IA',
+                'quote' => null,
+                'info_label' => 'Formats livrés · 9:16 & 16:9',
+                'info_text' => 'Campagnes publicitaires, présentations d’offres et réseaux sociaux — prêts à diffuser et alignés sur votre charte.',
             ],
         ];
 
         $phases = [
-            ['num' => '01', 'title' => 'Diagnostic', 'desc' => 'Analyse claire de votre contexte, vos priorités et les freins réels à lever en premier.'],
-            ['num' => '02', 'title' => 'Architecture', 'desc' => 'Feuille de route concrète, priorisée et alignée sur vos ressources et votre calendrier.'],
-            ['num' => '03', 'title' => 'Déploiement', 'desc' => 'Exécution directe de la marque, du web, du SEO, des outils métier ou des workflows IA.'],
-            ['num' => '04', 'title' => 'Autonomie', 'desc' => 'Documentation, transfert de compétences et pilotage continu pour pérenniser les résultats.'],
+            ['num' => '01', 'title' => 'Diagnostic', 'desc' => 'Nous analysons votre marché, votre présence actuelle, vos campagnes et vos processus internes pour identifier les leviers les plus rentables.'],
+            ['num' => '02', 'title' => 'Plan d’action', 'desc' => 'Vous validez une feuille de route claire : objectifs, livrables, calendrier et budget avant le moindre lancement.'],
+            ['num' => '03', 'title' => 'Déploiement', 'desc' => 'Je conçois et coordonne la mise en place (site, SEO, publicité, outil interne ou automatisation) avec des points d’étape réguliers.'],
+            ['num' => '04', 'title' => 'Mesure & autonomie', 'desc' => 'Nous suivons les indicateurs clés et je forme vos équipes afin que vous restiez pleinement propriétaires et autonomes.'],
         ];
     @endphp
 
@@ -117,14 +129,14 @@
                 </h1>
 
                 <p class="hero-word mt-5 sm:mt-6 text-sm sm:text-lg text-white/80 leading-relaxed max-w-2xl" style="animation-delay: 580ms">
-                    Quatre pôles complémentaires qui peuvent être activés séparément ou coordonnés ensemble dans un accompagnement clé en main.
+                    Quatre pôles complémentaires — activables indépendamment sur un besoin ciblé, ou coordonnés ensemble dans un accompagnement global.
                 </p>
 
                 {{-- Quick Jump Pills --}}
                 <div class="hero-word mt-8 flex flex-wrap items-center gap-2.5" style="animation-delay: 720ms">
-                    <a href="#acquisition" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-[#2563eb] border border-white/15 text-xs font-semibold text-white transition-colors">01 · Stratégie &amp; SEO/SEA</a>
-                    <a href="#systemes" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-[#2563eb] border border-white/15 text-xs font-semibold text-white transition-colors">02 · Web &amp; ERP Laravel</a>
-                    <a href="#ia" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-[#2563eb] border border-white/15 text-xs font-semibold text-white transition-colors">03 · IA &amp; MCP</a>
+                    <a href="#acquisition" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-[#2563eb] border border-white/15 text-xs font-semibold text-white transition-colors">01 · SEO &amp; Publicité (Ads)</a>
+                    <a href="#systemes" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-[#2563eb] border border-white/15 text-xs font-semibold text-white transition-colors">02 · Sites Web &amp; ERP</a>
+                    <a href="#ia" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-[#2563eb] border border-white/15 text-xs font-semibold text-white transition-colors">03 · Automatisation &amp; Data</a>
                     <a href="#motion" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-[#2563eb] border border-white/15 text-xs font-semibold text-white transition-colors">04 · Motion &amp; Vidéo IA</a>
                 </div>
             </div>
@@ -175,8 +187,8 @@
                         </div>
 
                         <div class="mt-8">
-                            <a href="{{ route('contact') }}" class="group inline-flex items-center justify-center gap-2.5 w-full py-3.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-[#2563eb]/20 transition-all">
-                                <span>Discuter de ce pilier</span>
+                            <a href="{{ route('contact', ['sujet' => $pillar['cta_sujet']]) }}" class="group inline-flex items-center justify-center gap-2.5 w-full py-3.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-[#2563eb]/20 transition-all">
+                                <span>{{ $pillar['cta_label'] }}</span>
                                 <x-icon-arrow direction="up-right" class="size-3.5" />
                             </a>
                         </div>
@@ -204,23 +216,35 @@
                         @endif
 
                         <div class="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 sm:w-[360px] rounded-[20px] bg-black/62 backdrop-blur-md border border-white/15 p-5 text-white shadow-2xl">
-                            <div class="flex items-center gap-1 mb-2.5">
-                                @for ($s = 0; $s < 5; $s++)
-                                    <span class="size-1.5 rounded-full bg-[#60a5fa]"></span>
-                                @endfor
-                            </div>
-                            <p class="text-xs sm:text-[13px] text-white/95 leading-relaxed font-medium">
-                                {{ $pillar['quote'] }}
-                            </p>
-                            <div class="mt-3.5 flex items-center gap-2.5">
-                                <span class="size-7 rounded-full bg-[#2563eb] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-                                    {{ mb_substr($pillar['author'], 0, 2) }}
-                                </span>
-                                <div class="min-w-0">
-                                    <p class="text-xs font-semibold text-white truncate">{{ $pillar['author'] }}</p>
-                                    <p class="text-[10px] text-white/65 truncate">{{ $pillar['role'] }}</p>
+                            @if (!empty($pillar['quote']))
+                                <div class="flex items-center gap-1 mb-2.5">
+                                    @for ($s = 0; $s < 5; $s++)
+                                        <span class="size-1.5 rounded-full bg-[#60a5fa]"></span>
+                                    @endfor
                                 </div>
-                            </div>
+                                <p class="text-xs sm:text-[13px] text-white/95 leading-relaxed font-medium">
+                                    {{ $pillar['quote'] }}
+                                </p>
+                                <div class="mt-3.5 flex items-center gap-2.5">
+                                    @if (!empty($pillar['avatar']))
+                                        <img src="{{ asset($pillar['avatar']) }}" alt="Portrait de {{ $pillar['author'] }}" class="size-8 rounded-full object-cover object-top shrink-0 border border-white/30">
+                                    @else
+                                        <span class="size-8 rounded-full bg-[#2563eb] text-white text-[10px] font-bold flex items-center justify-center shrink-0 border border-white/20" aria-hidden="true">{{ $pillar['initials'] ?? 'ZL' }}</span>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-semibold text-white truncate">{{ $pillar['author'] }}</p>
+                                        <p class="text-[10px] text-white/65 truncate">{{ $pillar['role'] }}</p>
+                                    </div>
+                                </div>
+                            @else
+                                <p class="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#93c5fd]">
+                                    <span class="size-1.5 rounded-full bg-[#60a5fa]"></span>
+                                    {{ $pillar['info_label'] }}
+                                </p>
+                                <p class="mt-2.5 text-xs sm:text-[13px] text-white/92 leading-relaxed font-medium">
+                                    {{ $pillar['info_text'] }}
+                                </p>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -244,10 +268,14 @@
                         <span class="inline-flex size-16 rounded-full bg-[#2563eb]/20 text-[#60a5fa] items-center justify-center mb-5">
                             <svg class="size-7 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.14v14l11-7-11-7z"/></svg>
                         </span>
-                        <h3 class="text-2xl font-semibold">Lecteur vidéo Motion &amp; IA prêt</h3>
+                        <h3 class="text-2xl font-semibold">Showreel en cours de mise à jour</h3>
                         <p class="mt-3 text-sm text-white/70 max-w-md mx-auto leading-relaxed">
-                            Dépose simplement ta vidéo dans <code class="px-2 py-0.5 rounded bg-white/10 text-[#93c5fd]">public/videos/motion-showreel.mp4</code> et elle se lancera automatiquement ici au clic.
+                            Demandez des extraits récents adaptés à votre secteur lors de notre échange.
                         </p>
+                        <a href="{{ route('contact', ['sujet' => 'Motion Design & Vidéo IA']) }}" class="group mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs sm:text-sm font-semibold transition-colors">
+                            <span>Demander des extraits vidéo</span>
+                            <x-icon-arrow direction="up-right" class="size-3.5" />
+                        </a>
                     </div>
                 @endif
             </div>

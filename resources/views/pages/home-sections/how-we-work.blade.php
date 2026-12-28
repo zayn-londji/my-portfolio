@@ -6,25 +6,25 @@
         [
             'num' => '01',
             'title' => 'Diagnostic',
-            'desc' => 'Immersion dans votre activité, vos objectifs, votre positionnement et vos blocages réels. On identifie les leviers prioritaires avant d’agir.',
+            'desc' => 'Nous analysons votre marché, votre présence actuelle, vos campagnes et vos processus internes pour identifier les leviers les plus rentables.',
             'icon' => 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z',
         ],
         [
             'num' => '02',
-            'title' => 'Architecture',
-            'desc' => 'Feuille de route claire : identité, structure web, plan SEO/SEA, maquettes d’outils métier ou workflows IA. Des priorités nettes et réalistes.',
+            'title' => 'Plan d’action',
+            'desc' => 'Vous validez une feuille de route claire : objectifs, livrables, calendrier et budget avant le moindre lancement.',
             'icon' => 'M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z',
         ],
         [
             'num' => '03',
             'title' => 'Déploiement',
-            'desc' => 'Exécution concrète : développement, référencement, automatisations MCP et contenus vidéo. Pas de slides interminables — des livrables en production.',
+            'desc' => 'Je conçois et coordonne la mise en place (site, SEO, publicité, outil interne ou automatisation) avec des points d’étape réguliers.',
             'icon' => 'M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63',
         ],
         [
             'num' => '04',
-            'title' => 'Transfert',
-            'desc' => 'Documentation, formation de vos équipes et transfert de compétences pour que votre autonomie dure bien au-delà de notre mission.',
+            'title' => 'Mesure & autonomie',
+            'desc' => 'Nous suivons les indicateurs clés et je forme vos équipes afin que vous restiez pleinement propriétaires et autonomes.',
             'icon' => 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25',
         ],
     ];
@@ -34,7 +34,7 @@
     <div class="max-w-[1440px] mx-auto">
         {{-- PART 1: Kora Photographic Showreel / Method Card --}}
         <div data-reveal class="relative rounded-[34px] sm:rounded-[44px] bg-[#0d1118] text-white overflow-hidden h-[420px] sm:h-[520px] lg:h-[580px] p-8 sm:p-12 lg:p-14 flex flex-col justify-between shadow-2xl group border border-black/10">
-            <img src="{{ asset('images/editorial/studio-backdrop.jpg') }}" alt="Méthode de travail Zayn LONDJI" class="absolute inset-0 w-full h-full object-cover brightness-[0.72] group-hover:scale-[1.03] transition-transform duration-700">
+            <img src="{{ asset('images/editorial/method-workspace.png') }}" alt="Espace de travail stratégique minimaliste et architectural" class="absolute inset-0 w-full h-full object-cover brightness-[0.72] group-hover:scale-[1.03] transition-transform duration-700">
             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/40 pointer-events-none"></div>
 
             <div class="relative z-10 flex items-center justify-between">
@@ -49,10 +49,10 @@
 
             <div class="relative z-10">
                 <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full backdrop-blur-md bg-white/20 border border-white/30 text-white text-xs font-medium mb-3">
-                    Méthode A → Z
+                    Méthode d’intervention
                 </span>
-                <h3 class="text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-tight leading-tight">Comment nous travaillons</h3>
-                <p class="mt-1.5 text-sm sm:text-base text-white/85">De la réflexion stratégique jusqu’au déploiement opérationnel.</p>
+                <h3 class="text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-tight leading-tight">Une exécution structurée, du diagnostic aux résultats</h3>
+                <p class="mt-1.5 text-sm sm:text-base text-white/85">Un interlocuteur unique pour aligner stratégie, acquisition, site web et outils internes.</p>
             </div>
         </div>
 
@@ -60,10 +60,10 @@
         <div class="mt-20 sm:mt-28" x-data="{ active: 3 }">
             <div data-reveal class="max-w-[820px]">
                 <h2 class="text-3xl sm:text-4xl lg:text-[2.85rem] font-semibold text-[#242424] tracking-[-0.035em] leading-[1.16]">
-                    La plupart des prestataires vous ralentissent avec de la lourdeur et du jargon.
+                    Un accompagnement simple, étape par étape.
                 </h2>
                 <p class="mt-4 text-base sm:text-lg text-[#616161]">
-                    Notre méthode est conçue pour créer un impact mesurable en semaines, pas en trimestres.
+                    Nous commençons par comprendre votre activité, puis nous avançons sur les priorités définies ensemble.
                 </p>
             </div>
 
@@ -115,30 +115,30 @@
             {{-- PART 3: Dark 3-Column Execution Strip --}}
             <div data-reveal class="mt-16">
                 <h3 class="text-2xl sm:text-3xl lg:text-[2.2rem] font-semibold tracking-[-0.03em] text-[#242424] max-w-2xl mb-6 leading-tight">
-                    Nous avançons au rythme de vos objectifs,
-                    <span class="text-[#8a8a82] font-normal">pas d’un cahier des charges figé.</span>
+                    Un pilotage orienté résultats,
+                    <span class="text-[#8a8a82] font-normal">adapté aux réalités de votre organisation.</span>
                 </h3>
 
                 <div class="rounded-[30px] bg-[#1c1c1c] text-white p-7 sm:p-10 grid grid-cols-1 md:grid-cols-3 gap-8 shadow-xl">
                     <div>
                         <span class="inline-flex size-9 rounded-xl bg-white/10 text-[#60a5fa] items-center justify-center text-xs font-bold mb-4">01</span>
-                        <h4 class="text-base font-semibold">Pilotage par la donnée</h4>
+                        <h4 class="text-base font-semibold">Suivi transparent</h4>
                         <p class="mt-2 text-xs text-white/65 leading-relaxed">
-                            Suivi clair des indicateurs qui comptent : positions SEO, demandes qualifiées, performances des outils.
+                            Visibilité claire sur vos positions Google, vos budgets Google Ads / Meta Ads, vos demandes entrantes et l’usage de vos outils.
                         </p>
                     </div>
                     <div>
                         <span class="inline-flex size-9 rounded-xl bg-white/10 text-[#60a5fa] items-center justify-center text-xs font-bold mb-4">02</span>
                         <h4 class="text-base font-semibold">Optimisation continue</h4>
                         <p class="mt-2 text-xs text-white/65 leading-relaxed">
-                            Ajustements réguliers des contenus, campagnes et automatisations à partir des retours réels du terrain.
+                            Ajustements réguliers des pages, campagnes et automatisations à partir des données réelles et des retours de vos équipes.
                         </p>
                     </div>
                     <div>
                         <span class="inline-flex size-9 rounded-xl bg-white/10 text-[#60a5fa] items-center justify-center text-xs font-bold mb-4">03</span>
-                        <h4 class="text-base font-semibold">Transfert &amp; Support</h4>
+                        <h4 class="text-base font-semibold">Propriété &amp; prise en main</h4>
                         <p class="mt-2 text-xs text-white/65 leading-relaxed">
-                            Accompagnement de vos équipes, documentation claire et accès à mes formations vidéo pour rester autonome.
+                            Vous restez propriétaire à 100 % de votre site, de vos comptes publicitaires, de votre code et de vos données, documentation incluse.
                         </p>
                     </div>
                 </div>

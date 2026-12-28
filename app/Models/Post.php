@@ -12,16 +12,29 @@ class Post extends Model
     protected $fillable = [
         'slug',
         'title',
+        'subtitle',
         'excerpt',
         'content_markdown',
         'category',
         'tags',
         'cover_image',
         'cover_image_alt',
+        'cover_image_caption',
+        'video_embed_url',
         'reading_time_minutes',
+        'show_toc',
+        'key_takeaways',
+        'faq_items',
+        'related_course_id',
+        'cta_title',
+        'cta_description',
+        'cta_button_label',
+        'cta_button_url',
         'is_premium',
         'is_featured',
         'preview_paragraphs',
+        'paywall_title',
+        'paywall_benefits',
         'price_cents',
         'price_xaf',
         'currency',
@@ -32,6 +45,7 @@ class Post extends Model
         'canonical_url',
         'og_image',
         'robots_noindex',
+        'schema_type',
         'status',
         'published_via',
         'published_at',
@@ -43,6 +57,10 @@ class Post extends Model
         return [
             'tags' => 'array',
             'seo_keywords' => 'array',
+            'key_takeaways' => 'array',
+            'faq_items' => 'array',
+            'paywall_benefits' => 'array',
+            'show_toc' => 'boolean',
             'is_premium' => 'boolean',
             'is_featured' => 'boolean',
             'robots_noindex' => 'boolean',
@@ -58,6 +76,11 @@ class Post extends Model
         return $this->belongsTo(User::class, 'author_id');
     }
 
+    public function relatedCourse(): BelongsTo
+    {
+        return $this->belongsTo(Course::class, 'related_course_id');
+    }
+
     public function scopePublished(Builder $query): Builder
     {
         return $query
@@ -68,10 +91,64 @@ class Post extends Model
 
     public function renderedHtml(): string
     {
-        return Str::markdown($this->content_markdown ?? '', [
+        $html = Str::markdown($this->content_markdown ?? '', [
             'html_input' => 'strip',
             'allow_unsafe_links' => false,
         ]);
+
+        // Inject deterministic anchor IDs on h2 / h3 for Table of Contents navigation
+        $seen = [];
+
+        return preg_replace_callback('/<(h[23])>(.*?)<\/\1>/is', function (array $m) use (&$seen): string {
+            $tag = $m[1];
+            $text = trim(strip_tags($m[2]));
+            $base = Str::slug($text) ?: 'section';
+            $id = $base;
+            $i = 2;
+            while (in_array($id, $seen, true)) {
+                $id = $base.'-'.$i++;
+            }
+            $seen[] = $id;
+
+            return "<{$tag} id=\"{$id}\" class=\"scroll-mt-28\">{$m[2]}</{$tag}>";
+        }, $html) ?? $html;
+    }
+
+    /**
+     * @return array<int, array{level: int, id: string, text: string}>
+     */
+    public function tableOfContents(): array
+    {
+        $items = [];
+        $seen = [];
+        $html = Str::markdown($this->content_markdown ?? '', [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
+
+        if (preg_match_all('/<h([23])>(.*?)<\/h\1>/is', $html, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $m) {
+                $text = trim(strip_tags($m[2]));
+                if ($text === '') {
+                    continue;
+                }
+                $base = Str::slug($text) ?: 'section';
+                $id = $base;
+                $i = 2;
+                while (in_array($id, $seen, true)) {
+                    $id = $base.'-'.$i++;
+                }
+                $seen[] = $id;
+
+                $items[] = [
+                    'level' => (int) $m[1],
+                    'id' => $id,
+                    'text' => $text,
+                ];
+            }
+        }
+
+        return $items;
     }
 
     public function previewHtml(): string
@@ -115,6 +192,93 @@ class Post extends Model
         }
 
         return number_format($this->price_xaf, 0, ',', ' ').' FCFA';
+    }
+
+    public function articleJsonLd(): array
+    {
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => $this->schema_type ?: 'BlogPosting',
+            'headline' => $this->meta_title ?: $this->title,
+            'description' => $this->meta_description ?: $this->excerpt,
+            'image' => $this->coverImageUrl(),
+            'datePublished' => $this->published_at?->toIso8601String(),
+            'dateModified' => $this->updated_at?->toIso8601String(),
+            'author' => [
+                '@type' => 'Person',
+                'name' => $this->author?->name ?? 'Zayn LONDJI',
+                'url' => url('/a-propos'),
+            ],
+            'mainEntityOfPage' => [
+                '@type' => 'WebPage',
+                '@id' => $this->canonical_url ?: route('blog.show', $this),
+            ],
+        ]);
+    }
+
+    public function faqJsonLd(): ?array
+    {
+        $items = collect($this->faq_items ?? [])
+            ->filter(fn ($row) => filled($row['question'] ?? null) && filled($row['answer'] ?? null))
+            ->values();
+
+        if ($items->isEmpty()) {
+            return null;
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'FAQPage',
+            'mainEntity' => $items->map(fn ($row) => [
+                '@type' => 'Question',
+                'name' => $row['question'],
+                'acceptedAnswer' => [
+                    '@type' => 'Answer',
+                    'text' => $row['answer'],
+                ],
+            ])->all(),
+        ];
+    }
+
+    /**
+     * @return array{type: 'youtube'|'vimeo'|'mp4', url: string}|null
+     */
+    public function videoEmbed(): ?array
+    {
+        $url = trim((string) $this->video_embed_url);
+
+        if ($url === '') {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?.*v=|youtu\.be\/)([A-Za-z0-9_-]+)/', $url, $matches) === 1) {
+            return [
+                'type' => 'youtube',
+                'url' => 'https://www.youtube.com/embed/'.$matches[1].'?rel=0',
+            ];
+        }
+
+        if (preg_match('/^https?:\/\/(?:www\.)?vimeo\.com\/(\d+)/', $url, $matches) === 1) {
+            return [
+                'type' => 'vimeo',
+                'url' => 'https://player.vimeo.com/video/'.$matches[1],
+            ];
+        }
+
+        $parts = parse_url($url);
+        $path = mb_strtolower((string) ($parts['path'] ?? ''));
+
+        if (
+            in_array($parts['scheme'] ?? '', ['http', 'https'], true)
+            && str_ends_with($path, '.mp4')
+        ) {
+            return [
+                'type' => 'mp4',
+                'url' => $url,
+            ];
+        }
+
+        return null;
     }
 
     public function getRouteKeyName(): string

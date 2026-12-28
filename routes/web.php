@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\MemberAreaController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,19 @@ Route::get('/blog/{post}', [SiteController::class, 'showPost'])->name('blog.show
 
 Route::get('/a-propos', [SiteController::class, 'about'])->name('about');
 Route::get('/contact', [SiteController::class, 'contact'])->name('contact');
+
+// Tunnel de commande & Paiements (PayPal Business + Fapshi Mobile Money)
+Route::prefix('commander')->name('checkout.')->group(function () {
+    Route::get('/{type}/{slug}', [CheckoutController::class, 'show'])
+        ->whereIn('type', ['course', 'post'])
+        ->name('show');
+    Route::post('/paypal/creer', [CheckoutController::class, 'createPayPal'])->name('paypal.create');
+    Route::get('/paypal/retour', [CheckoutController::class, 'handlePayPalReturn'])->name('paypal.return');
+    Route::get('/paypal/annulation', [CheckoutController::class, 'handlePayPalCancel'])->name('paypal.cancel');
+
+    Route::post('/fapshi/creer', [CheckoutController::class, 'createFapshi'])->name('fapshi.create');
+    Route::get('/fapshi/retour', [CheckoutController::class, 'handleFapshiReturn'])->name('fapshi.return');
+});
 
 // Authentification Membres
 Route::middleware('guest')->group(function () {

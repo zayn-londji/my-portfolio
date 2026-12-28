@@ -4,6 +4,20 @@
 @section('meta_description', $post->meta_description ?: $post->excerpt)
 
 @section('content')
+    @php
+        $toc = $post->show_toc ? $post->tableOfContents() : [];
+        $takeaways = collect($post->key_takeaways ?? [])->filter()->values();
+        $faqItems = collect($post->faq_items ?? [])->filter(fn ($f) => filled($f['question'] ?? null) && filled($f['answer'] ?? null))->values();
+        $paywallBenefits = collect($post->paywall_benefits ?? [])->filter()->values();
+        $coverUrl = $post->coverImageUrl();
+    @endphp
+
+    {{-- Automatic Schema.org JSON-LD (Article/BlogPosting + FAQPage) --}}
+    <script type="application/ld+json">{!! json_encode($post->articleJsonLd(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    @if ($faqSchema = $post->faqJsonLd())
+        <script type="application/ld+json">{!! json_encode($faqSchema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    @endif
+
     {{-- Reading Progress Bar --}}
     <div x-data="{ progress: 0 }"
          x-init="window.addEventListener('scroll', () => { const h = document.documentElement.scrollHeight - window.innerHeight; progress = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0; }, { passive: true })"
@@ -27,7 +41,9 @@
                 <div class="mt-7 flex flex-wrap items-center gap-2.5 text-xs">
                     <span class="px-3.5 py-1 rounded-full bg-[#2563eb] text-white font-semibold">{{ $post->category }}</span>
                     @if ($post->is_premium)
-                        <span class="px-3.5 py-1 rounded-full bg-white text-[#0d1118] font-bold">Dossier Premium · {{ $post->formattedPrice() }}</span>
+                        <span class="px-3.5 py-1 rounded-full bg-white text-[#0d1118] font-bold">
+                            Dossier Premium · {{ $post->formattedPrice() }}@if($post->price_xaf > 0) · {{ $post->formattedPriceXaf() }}@endif
+                        </span>
                     @else
                         <span class="px-3.5 py-1 rounded-full bg-white/10 text-white/85 font-medium">Accès libre</span>
                     @endif
@@ -38,17 +54,41 @@
                     {{ $post->title }}
                 </h1>
 
+                @if ($post->subtitle)
+                    <p class="mt-3 text-lg sm:text-xl text-[#93c5fd] font-medium leading-snug max-w-3xl">
+                        {{ $post->subtitle }}
+                    </p>
+                @endif
+
                 @if ($post->excerpt)
                     <p class="mt-5 text-base sm:text-lg text-white/75 leading-relaxed max-w-3xl">
                         {{ $post->excerpt }}
                     </p>
+                @endif
+                @php
+                    $videoEmbed = $post->videoEmbed();
+                @endphp
+                @if ($videoEmbed)
+                    <div class="mt-8 aspect-video rounded-[22px] overflow-hidden bg-black/40 border border-white/10">
+                        @if ($videoEmbed['type'] === 'mp4')
+                            <video controls preload="metadata" class="w-full h-full" src="{{ $videoEmbed['url'] }}"></video>
+                        @else
+                            <iframe
+                                src="{{ $videoEmbed['url'] }}"
+                                title="Vidéo associée à l’article"
+                                class="w-full h-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen
+                            ></iframe>
+                        @endif
+                    </div>
                 @endif
 
                 <div class="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
                     <div class="flex items-center gap-3">
                         <span class="size-9 rounded-full bg-[#2563eb] text-white text-xs font-bold flex items-center justify-center">ZL</span>
                         <div>
-                            <p class="text-xs font-semibold text-white">Zayn LONDJI</p>
+                            <p class="text-xs font-semibold text-white">{{ $post->author?->name ?? 'Zayn LONDJI' }}</p>
                             <p class="text-[11px] text-white/60">Stratégie · Systèmes · IA &amp; Motion</p>
                         </div>
                     </div>
@@ -66,16 +106,109 @@
     </section>
 
     {{-- ========================================================
-         2. EDITORIAL READING SURFACE + PREMIUM PAYWALL
+         2. EDITORIAL READING SURFACE (COVER, TAKEAWAYS, TOC, CONTENT, FAQ, CTA)
         ======================================================== --}}
     <article class="py-12 sm:py-16 px-3 sm:px-6 lg:px-8 bg-[#f5f5e9]">
-        <div class="max-w-[920px] mx-auto">
+        <div class="max-w-[960px] mx-auto space-y-8">
+            {{-- Cover Image & Caption --}}
+            @if ($coverUrl)
+                <figure class="rounded-[30px] sm:rounded-[36px] bg-[#f7f7ed] border border-black/[0.06] p-3 sm:p-4 shadow-sm">
+                    <img src="{{ $coverUrl }}" alt="{{ $post->cover_image_alt ?: $post->title }}" class="w-full max-h-[520px] object-cover rounded-[22px] sm:rounded-[26px]">
+                    @if ($post->cover_image_caption)
+                        <figcaption class="mt-3 px-3 text-xs text-[#737373] text-center">{{ $post->cover_image_caption }}</figcaption>
+                    @endif
+                </figure>
+            @endif
+
             <div class="rounded-[30px] sm:rounded-[38px] bg-[#f7f7ed] border border-black/[0.06] p-3 sm:p-4 shadow-sm">
                 <div class="rounded-[24px] sm:rounded-[30px] bg-white border border-black/[0.04] p-6 sm:p-12 lg:p-14">
+                    {{-- Key Takeaways (« En bref ») --}}
+                    @if ($takeaways->isNotEmpty())
+                        <div class="mb-9 rounded-[24px] bg-[#f7f7ed] border border-black/[0.06] p-6 sm:p-7">
+                            <p class="text-[11px] uppercase tracking-[0.16em] text-[#2563eb] font-bold mb-3.5">En bref · L’essentiel à retenir</p>
+                            <ul class="space-y-2.5 text-sm text-[#242424]">
+                                @foreach ($takeaways as $point)
+                                    <li class="flex items-start gap-2.5">
+                                        <span class="size-5 rounded-full bg-[#2563eb]/15 text-[#2563eb] flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">✓</span>
+                                        <span>{{ is_array($point) ? ($point['point'] ?? '') : $point }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    {{-- Automatic Clickable Table of Contents --}}
+                    @if ($hasAccess && count($toc) >= 2)
+                        <nav aria-label="Sommaire de l’article" class="mb-10 rounded-[24px] bg-[#f5f5e9]/70 border border-black/[0.06] p-6">
+                            <p class="text-[11px] uppercase tracking-[0.16em] text-[#737373] font-semibold mb-3">Sommaire</p>
+                            <ol class="space-y-2 text-sm">
+                                @foreach ($toc as $item)
+                                    <li class="{{ $item['level'] === 3 ? 'pl-5 text-xs text-[#616161]' : 'font-medium text-[#242424]' }}">
+                                        <a href="#{{ $item['id'] }}" class="hover:text-[#2563eb] transition-colors">
+                                            {{ $item['text'] }}
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ol>
+                        </nav>
+                    @endif
+
+                    {{-- Article Body or Premium Paywall --}}
                     @if ($hasAccess)
                         <div class="article-prose">
                             {!! $post->renderedHtml() !!}
                         </div>
+
+                        {{-- Integrated FAQ Accordion --}}
+                        @if ($faqItems->isNotEmpty())
+                            <div class="mt-14 pt-10 border-t border-black/[0.07]" x-data="{ openFaq: 0 }">
+                                <span class="text-xs font-semibold uppercase tracking-[0.16em] text-[#2563eb]">Questions fréquentes</span>
+                                <h2 class="mt-2 text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[#242424]">
+                                    Pour aller plus loin
+                                </h2>
+                                <div class="mt-6 space-y-3">
+                                    @foreach ($faqItems as $idx => $faq)
+                                        <div class="rounded-[20px] bg-[#f7f7ed] border border-black/[0.05] overflow-hidden">
+                                            <button type="button" @click="openFaq = openFaq === {{ $idx }} ? -1 : {{ $idx }}" class="w-full px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 cursor-pointer">
+                                                <span class="text-sm sm:text-base font-semibold text-[#242424]">{{ $faq['question'] }}</span>
+                                                <span class="size-7 rounded-full bg-white text-[#242424] flex items-center justify-center text-sm font-bold shrink-0" x-text="openFaq === {{ $idx }} ? '−' : '+'"></span>
+                                            </button>
+                                            <div x-show="openFaq === {{ $idx }}" x-transition class="px-5 sm:px-6 pb-5 text-sm text-[#525252] leading-relaxed">
+                                                {{ $faq['answer'] }}
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
+                        {{-- Related Course or Custom End-of-Article CTA --}}
+                        @if ($post->relatedCourse)
+                            <div class="mt-12 rounded-[26px] bg-[#0d1118] text-white p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                                <div>
+                                    <span class="text-[11px] uppercase tracking-[0.16em] text-[#60a5fa] font-semibold">Formation recommandée</span>
+                                    <h3 class="mt-2 text-xl sm:text-2xl font-semibold">{{ $post->relatedCourse->title }}</h3>
+                                    <p class="mt-1.5 text-xs sm:text-sm text-white/70">{{ $post->relatedCourse->subtitle }}</p>
+                                </div>
+                                <a href="{{ route('courses.show', $post->relatedCourse) }}" class="group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold shrink-0 transition-colors">
+                                    <span>Découvrir</span>
+                                    <x-icon-arrow direction="up-right" class="size-3.5" />
+                                </a>
+                            </div>
+                        @elseif ($post->cta_title)
+                            <div class="mt-12 rounded-[26px] bg-[#0d1118] text-white p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                                <div>
+                                    <h3 class="text-xl sm:text-2xl font-semibold">{{ $post->cta_title }}</h3>
+                                    @if ($post->cta_description)
+                                        <p class="mt-1.5 text-xs sm:text-sm text-white/70">{{ $post->cta_description }}</p>
+                                    @endif
+                                </div>
+                                <a href="{{ $post->cta_button_url ?: route('contact') }}" class="group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold shrink-0 transition-colors">
+                                    <span>{{ $post->cta_button_label ?: 'En discuter' }}</span>
+                                    <x-icon-arrow direction="up-right" class="size-3.5" />
+                                </a>
+                            </div>
+                        @endif
                     @else
                         {{-- Free Preview + Dark Editorial Paywall --}}
                         <div class="article-prose relative">
@@ -90,24 +223,40 @@
                                     Dossier Premium · Contenu réservé
                                 </span>
                                 <h2 class="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight">
-                                    Débloquez l’intégralité de ce dossier ({{ $post->formattedPrice() }}@if($post->price_xaf > 0) · {{ $post->formattedPriceXaf() }}@endif)
+                                    {{ $post->paywall_title ?: 'Débloquez l’intégralité de ce dossier' }} ({{ $post->formattedPrice() }}@if($post->price_xaf > 0) · {{ $post->formattedPriceXaf() }}@endif)
                                 </h2>
                                 <p class="mt-3 text-sm text-white/70 leading-relaxed">
                                     Accédez à l’architecture complète, aux extraits techniques, aux checklists et aux retours d’expérience détaillés.
                                 </p>
+
+                                @if ($paywallBenefits->isNotEmpty())
+                                    <ul class="mt-6 space-y-2 text-left max-w-sm mx-auto text-xs sm:text-sm text-white/85">
+                                        @foreach ($paywallBenefits as $b)
+                                            <li class="flex items-start gap-2.5">
+                                                <span class="text-[#60a5fa] font-bold">✓</span>
+                                                <span>{{ is_array($b) ? ($b['benefit'] ?? '') : $b }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+
                                 <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
-                                    <a href="{{ route('contact') }}" class="group inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors">
+                                    <a href="{{ route('checkout.show', ['type' => 'post', 'slug' => $post->slug]) }}" class="group inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors">
                                         <span>Débloquer cet article</span>
                                         <x-icon-arrow direction="up-right" class="size-3.5" />
                                     </a>
                                     @guest
-                                        <a href="{{ route('login') }}" class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors">
-                                            Déjà membre ? Se connecter
-                                        </a>
+                                        @if (Route::has('login'))
+                                            <a href="{{ route('login') }}" class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors">
+                                                Déjà membre ? Se connecter
+                                            </a>
+                                        @endif
                                     @else
-                                        <a href="{{ route('member.dashboard') }}" class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors">
-                                            Mon espace membre
-                                        </a>
+                                        @if (Route::has('member.dashboard'))
+                                            <a href="{{ route('member.dashboard') }}" class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors">
+                                                Mon espace membre
+                                            </a>
+                                        @endif
                                     @endguest
                                 </div>
                             </div>

@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
 @section('title', 'Études de cas & Réalisations — Zayn LONDJI')
-@section('meta_description', 'Découvrez nos accompagnements A→Z, ERP sur mesure Laravel, refontes SEO, plateformes web et productions Motion Design & IA.')
+@section('meta_description', 'Découvrez mes réalisations : sites web, référencement Google (SEO), campagnes Google Ads & Meta Ads, plateformes Laravel et ERP métier sur mesure.')
 
 @section('content')
     @php
-        $heroWords = ['Des', 'réalisations', 'conçues', 'pour', 'créer', 'un', 'impact', 'durable.'];
-        $featured = $caseStudies->first();
+        $heroWords = ['Des', 'réalisations', 'conçues', 'pour', 'créer', 'un', 'impact', 'concret.'];
+        $featured = $caseStudies->firstWhere('is_featured', true) ?? $caseStudies->first();
     @endphp
 
     {{-- ========================================================
@@ -30,27 +30,27 @@
                 </h1>
 
                 <p class="hero-word mt-5 sm:mt-6 text-sm sm:text-lg text-white/80 leading-relaxed max-w-2xl" style="animation-delay: 580ms">
-                    De la création complète d’une identité digitale (branding, site, SEO local, SEA) jusqu’au déploiement d’ERP métier Laravel et de plateformes multi-filiales.
+                    Sites web professionnels, référencement Google (SEO), campagnes Google Ads &amp; Meta Ads, plateformes Laravel et ERP métier sur mesure : des projets réels, menés au Cameroun, en Afrique francophone et en Europe.
                 </p>
             </div>
 
             {{-- Bottom Proof Strip --}}
             <div class="relative z-10 mt-10 sm:mt-14 pt-7 sm:pt-8 border-t border-white/15 grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
                 <div>
-                    <p class="text-2xl sm:text-4xl font-semibold text-white">{{ $caseStudies->count() }}<span class="text-[#60a5fa]">+</span></p>
-                    <p class="mt-1 text-[11px] sm:text-xs text-white/65">Études de cas détaillées</p>
+                    <p class="text-2xl sm:text-4xl font-semibold text-white">{{ $caseStudies->count() }}</p>
+                    <p class="mt-1 text-[11px] sm:text-xs text-white/65">Études de cas publiées</p>
                 </div>
                 <div>
-                    <p class="text-2xl sm:text-4xl font-semibold text-white">360<span class="text-[#60a5fa]">°</span></p>
-                    <p class="mt-1 text-[11px] sm:text-xs text-white/65">Stratégie, design, web &amp; acquisition</p>
+                    <p class="text-2xl sm:text-4xl font-semibold text-white">SEO <span class="text-[#60a5fa]">&amp; Ads</span></p>
+                    <p class="mt-1 text-[11px] sm:text-xs text-white/65">Google Ads, Meta Ads &amp; 1res positions</p>
                 </div>
                 <div>
-                    <p class="text-2xl sm:text-4xl font-semibold text-white">+210<span class="text-[#60a5fa]">%</span></p>
-                    <p class="mt-1 text-[11px] sm:text-xs text-white/65">Croissance SEO observée</p>
+                    <p class="text-2xl sm:text-4xl font-semibold text-white">Web <span class="text-[#60a5fa]">&amp; ERP</span></p>
+                    <p class="mt-1 text-[11px] sm:text-xs text-white/65">WordPress, Laravel &amp; outils métier</p>
                 </div>
                 <div>
-                    <p class="text-2xl sm:text-4xl font-semibold text-white">4.9<span class="text-[#60a5fa]">/5</span></p>
-                    <p class="mt-1 text-[11px] sm:text-xs text-white/65">Satisfaction clients &amp; dirigeants</p>
+                    <p class="text-2xl sm:text-4xl font-semibold text-white">Afrique <span class="text-[#60a5fa]">&amp; Europe</span></p>
+                    <p class="mt-1 text-[11px] sm:text-xs text-white/65">Missions locales &amp; internationales</p>
                 </div>
             </div>
         </div>
@@ -106,7 +106,15 @@
                                             <span class="text-3xl sm:text-4xl font-semibold text-[#242424] tracking-tight">{{ $metric['value'] }}</span>
                                             <span class="text-xl sm:text-2xl font-semibold text-[#2563eb] ml-0.5">{{ $metric['suffix'] ?? '' }}</span>
                                         </div>
-                                        <p class="mt-2.5 text-[11px] sm:text-xs text-[#616161] leading-relaxed">{{ $metric['label'] }}</p>
+                                        @php
+                                            $metricQuery = str_contains($metric['label'], '«') ? \Illuminate\Support\Str::between($metric['label'], '«', '»') : null;
+                                        @endphp
+                                        @if ($metricQuery)
+                                            <p class="mt-2 text-xs font-medium text-[#525252]">Position Google sur</p>
+                                            <p class="mt-2 rounded-xl bg-[#eff4ff] px-3 py-2 text-xs sm:text-sm font-semibold leading-snug text-[#1d4ed8]">« {{ $metricQuery }} »</p>
+                                        @else
+                                            <p class="mt-2.5 text-xs text-[#525252] leading-relaxed">{{ $metric['label'] }}</p>
+                                        @endif
                                     </div>
                                 @endforeach
                             </div>

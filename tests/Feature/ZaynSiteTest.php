@@ -150,5 +150,114 @@ class ZaynSiteTest extends TestCase
         $this->getJson('/api/v1/posts/api-draft-post')->assertNotFound();
         $this->getJson('/api/v1/posts/api-scheduled-post')->assertNotFound();
         $this->getJson('/api/v1/posts?per_page=101')->assertUnprocessable();
+
+        $this->get('/blog/api-scheduled-post')->assertNotFound();
+    }
+
+    public function test_admin_api_update_handles_editorial_fields_and_draft_transition(): void
+    {
+        $post = Post::create([
+            'slug' => 'api-editorial-post',
+            'title' => 'Article éditorial',
+            'content_markdown' => 'Contenu initial',
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+        ]);
+
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+        Sanctum::actingAs($admin, ['posts:publish']);
+
+        $this->freezeTime();
+
+        $this->patchJson('/api/v1/posts/'.$post->slug, [
+            'subtitle' => 'Sous-titre mis à jour',
+            'video_embed_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'show_toc' => false,
+            'key_takeaways' => [['point' => 'Point essentiel']],
+            'faq_items' => [['question' => 'Question ?', 'answer' => 'Réponse détaillée']],
+            'status' => 'draft',
+        ])->assertOk();
+
+        $post->refresh();
+        $this->assertSame('Sous-titre mis à jour', $post->subtitle);
+        $this->assertFalse($post->show_toc);
+        $this->assertNull($post->published_at);
+        $this->assertSame('draft', $post->status);
+
+        $this->patchJson('/api/v1/posts/'.$post->slug, [
+            'status' => 'published',
+        ])->assertOk();
+
+        $post->refresh();
+        $this->assertSame('published', $post->status);
+        $this->assertNotNull($post->published_at);
+        $this->assertTrue($post->published_at->lte(now()));
+    }
+
+    public function test_post_video_embed_accepts_only_supported_secure_sources(): void
+    {
+        $post = new Post(['video_embed_url' => 'https://youtu.be/dQw4w9WgXcQ']);
+        $this->assertSame([
+            'type' => 'youtube',
+            'url' => 'https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0',
+        ], $post->videoEmbed());
+
+        $post->video_embed_url = 'https://example.com/video.mp4';
+        $this->assertSame([
+            'type' => 'mp4',
+            'url' => 'https://example.com/video.mp4',
+        ], $post->videoEmbed());
+
+        $post->video_embed_url = 'javascript:alert(1)';
+        $this->assertNull($post->videoEmbed());
+    }
+
+    public function test_phase2_homepage_flexibility_and_curated_case_studies(): void
+    {
+        \App\Models\SiteSetting::setMany([
+            'home_hero_title' => 'Titre Hero Pilotable.',
+            'home_hero_card_badge' => 'Projet phare',
+        ], 'site');
+
+        $home = $this->get('/')->assertOk();
+        $home->assertSee('Titre');
+        $home->assertSee('Hero');
+        $home->assertSee('Pilotable.');
+        $home->assertDontSee('Fondateur de Hello SEM');
+
+        $this->get('/services')->assertOk()->assertDontSee('Fondateur de Hello SEM');
+        $this->get('/a-propos')->assertOk()->assertSee('Hello SEM')->assertDontSee('Fondateur de Hello SEM');
+
+        $index = $this->get('/etudes-de-cas')->assertOk();
+        $index->assertSee('Ma’în al-’Ilm');
+        $index->assertSee('Hello SEM');
+        $index->assertSee('Mixxit');
+        $index->assertDontSee('Zayn Motion Studio');
+
+        $this->get(route('case-studies.show', 'main-al-ilm-plateforme-educative-et-carte-mosquees'))->assertOk()->assertSee('Ma’în al-’Ilm');
+        $this->get(route('case-studies.show', 'hello-sem-sites-web-seo-campagnes-publicitaires'))->assertOk()->assertSee('Hello SEM');
+        $this->get(route('case-studies.show', 'mixxit-refonte-wordpress-elementor-et-zoho-crm'))->assertOk()->assertSee('Elementor')->assertSee('Zoho')->assertDontSee('Divi');
+
+        $drilcon = CaseStudy::where('slug', 'drilcon-group-erp-metier-et-seo')->firstOrFail();
+        $drilcon->update(['is_hero_featured' => true, 'hero_badge' => 'À la une Hero']);
+        $this->get('/')->assertOk()->assertSee('À la une Hero')->assertSee('Drilcon Group');
+    }
+
+    public function test_homepage_hides_video_copy_when_disabled_and_public_images_exist(): void
+    {
+        \App\Models\SiteSetting::setMany([
+            'home_show_video_service' => '0',
+        ], 'site');
+
+        $response = $this->get('/')->assertOk();
+        $response->assertDontSee('Motion Design');
+        $response->assertDontSee('montage vidéo');
+        $response->assertSee('Trop de tâches manuelles');
+
+        $html = $response->getContent();
+        preg_match_all('/images\/[a-zA-Z0-9_\-\/\.]+/', $html, $matches);
+        foreach (array_unique($matches[0]) as $relPath) {
+            $this->assertFileExists(public_path($relPath), "Missing public image: {$relPath}");
+        }
     }
 }

@@ -28,8 +28,8 @@
     @if ($announcementOn)
         <div class="bg-[#0d1118] text-white text-center text-xs py-2.5 px-4 border-b border-white/10">
             @if (filled($site['announcement_url'] ?? null))
-                <a href="{{ $site['announcement_url'] }}" class="hover:text-[#60a5fa] transition-colors font-medium">
-                    {{ $site['announcement_text'] }} →
+                <a href="{{ $site['announcement_url'] }}" class="inline-flex items-center hover:text-[#60a5fa] transition-colors font-medium">
+                    {{ $site['announcement_text'] }}<x-icon-arrow direction="right" class="inline size-3 ml-1" />
                 </a>
             @else
                 <span class="font-medium">{{ $site['announcement_text'] }}</span>
@@ -37,10 +37,10 @@
         </div>
     @endif
     {{-- Kora-inspired Floating Pill Header --}}
-    <header x-data="{ open: false }" class="fixed top-4 sm:top-6 inset-x-0 z-50 px-4 sm:px-6 pointer-events-none">
-        <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-4">
+    <header x-data="{ open: false }" class="fixed top-4 sm:top-6 inset-x-0 z-50 px-3 sm:px-5 pointer-events-none">
+        <div class="max-w-[1560px] mx-auto flex items-center justify-between gap-4">
             {{-- Left Floating Pill --}}
-            <div class="pointer-events-auto inline-flex items-center gap-6 lg:gap-8 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/92 backdrop-blur-md border border-[#0d1118]/[0.08] shadow-[0_4px_24px_rgba(13,17,24,0.06)]">
+            <div class="pointer-events-auto inline-flex items-center gap-6 lg:gap-8 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full bg-[#f7f7ed]/95 backdrop-blur-md border border-white/80 shadow-[0_6px_24px_rgba(13,17,24,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
                 <a href="{{ route('home') }}" class="flex items-center gap-2 hover:opacity-85 transition-opacity" aria-label="Zayn LONDJI — Accueil">
                     <span class="font-display text-xl font-extrabold tracking-tight text-[#0d1118] leading-none">
                         ZL<span class="text-[#2563eb]">.</span>
@@ -164,7 +164,7 @@
                     </h3>
 
                     <div class="mt-6 flex items-center gap-3">
-                        <span class="size-10 rounded-full bg-[#0d1118] text-white text-xs font-bold flex items-center justify-center">ZL</span>
+                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" class="size-10 rounded-full object-cover object-[center_38%] border border-black/10">
                         <div>
                             <p class="text-xs font-semibold text-[#242424]">{{ $site['site_name'] }}</p>
                             <p class="text-[11px] text-[#737373]">{{ $site['footer_role_label'] }}</p>

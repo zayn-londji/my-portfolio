@@ -50,6 +50,30 @@ class SiteSettings extends Page implements HasSchemas
             'booking_url' => $settings['booking_url'],
             'header_cta_label' => $settings['header_cta_label'],
 
+            'home_hero_title' => $settings['home_hero_title'],
+            'home_hero_subtitle' => $settings['home_hero_subtitle'],
+            'home_hero_primary_cta' => $settings['home_hero_primary_cta'],
+            'home_hero_secondary_cta' => $settings['home_hero_secondary_cta'],
+            'home_problem_statement' => $settings['home_problem_statement'],
+            'home_proof_label' => $settings['home_proof_label'],
+            'home_client_logos' => $settings['home_client_logos'],
+            'home_show_hero_card' => filter_var($settings['home_show_hero_card'], FILTER_VALIDATE_BOOLEAN),
+            'home_hero_card_badge' => $settings['home_hero_card_badge'],
+            'home_services_title' => $settings['home_services_title'],
+            'home_services_lead' => $settings['home_services_lead'],
+            'home_zayn_quote' => $settings['home_zayn_quote'],
+            'home_cta_badge' => $settings['home_cta_badge'],
+            'home_cta_title' => $settings['home_cta_title'],
+            'home_cta_text' => $settings['home_cta_text'],
+            'home_show_comparison' => filter_var($settings['home_show_comparison'], FILTER_VALIDATE_BOOLEAN),
+            'home_show_formations' => filter_var($settings['home_show_formations'], FILTER_VALIDATE_BOOLEAN),
+            'home_show_testimonials' => filter_var($settings['home_show_testimonials'], FILTER_VALIDATE_BOOLEAN),
+            'home_show_case_studies' => filter_var($settings['home_show_case_studies'], FILTER_VALIDATE_BOOLEAN),
+            'home_show_pricing' => filter_var($settings['home_show_pricing'], FILTER_VALIDATE_BOOLEAN),
+            'home_show_faq' => filter_var($settings['home_show_faq'], FILTER_VALIDATE_BOOLEAN),
+            'home_show_blog' => filter_var($settings['home_show_blog'], FILTER_VALIDATE_BOOLEAN),
+            'home_show_video_service' => filter_var($settings['home_show_video_service'], FILTER_VALIDATE_BOOLEAN),
+
             'announcement_enabled' => filter_var($settings['announcement_enabled'], FILTER_VALIDATE_BOOLEAN),
             'announcement_text' => $settings['announcement_text'],
             'announcement_url' => $settings['announcement_url'],
@@ -116,6 +140,96 @@ class SiteSettings extends Page implements HasSchemas
                                         TextInput::make('whatsapp_number')
                                             ->label('Numéro WhatsApp (format international)')
                                             ->placeholder('ex. +2376XXXXXXXX'),
+                                    ]),
+                            ]),
+
+                        Tab::make('Page d’accueil')
+                            ->icon(Heroicon::OutlinedHome)
+                            ->schema([
+                                Section::make('Section Hero & Carte vedette')
+                                    ->description('Modifiez librement les textes d’accroche, les boutons et le badge de la carte flottante sans toucher au code.')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('home_hero_title')
+                                            ->label('Titre principal du Hero')
+                                            ->required()
+                                            ->columnSpanFull(),
+
+                                        Textarea::make('home_hero_subtitle')
+                                            ->label('Sous-titre du Hero')
+                                            ->rows(3)
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('home_hero_primary_cta')
+                                            ->label('Bouton principal (bleu)'),
+
+                                        TextInput::make('home_hero_secondary_cta')
+                                            ->label('Lien secondaire'),
+
+                                        Textarea::make('home_problem_statement')
+                                            ->label('Phrase de transition au scroll')
+                                            ->rows(2)
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('home_proof_label')
+                                            ->label('Libellé preuve sociale (bas gauche)'),
+
+                                        TextInput::make('home_hero_card_badge')
+                                            ->label('Badge par défaut de la carte Hero')
+                                            ->placeholder('ex. Étude de cas'),
+
+                                        TextInput::make('home_client_logos')
+                                            ->label('Noms / marques affichés (séparés par des virgules)')
+                                            ->columnSpanFull(),
+
+                                        Toggle::make('home_show_hero_card')
+                                            ->label('Afficher la carte flottante d’étude de cas dans le Hero')
+                                            ->columnSpanFull(),
+                                    ]),
+
+                                Section::make('Affichage des blocs de l’accueil')
+                                    ->description('Activez ou masquez chaque section selon vos priorités du moment.')
+                                    ->columns(3)
+                                    ->schema([
+                                        Toggle::make('home_show_comparison')->label('Bloc Avant / Après'),
+                                        Toggle::make('home_show_formations')->label('Bloc Formations'),
+                                        Toggle::make('home_show_testimonials')->label('Retours clients'),
+                                        Toggle::make('home_show_case_studies')->label('Études de cas'),
+                                        Toggle::make('home_show_pricing')->label('Formats d’accompagnement'),
+                                        Toggle::make('home_show_faq')->label('FAQ'),
+                                        Toggle::make('home_show_blog')->label('Conseils & analyses (Blog)'),
+                                        Toggle::make('home_show_video_service')->label('Pilier Vidéo / Motion (Accueil)'),
+                                    ]),
+
+                                Section::make('Textes clés de l’accueil')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('home_services_title')
+                                            ->label('Titre section Services')
+                                            ->columnSpanFull(),
+
+                                        Textarea::make('home_services_lead')
+                                            ->label('Introduction section Services')
+                                            ->rows(3)
+                                            ->columnSpanFull(),
+
+                                        Textarea::make('home_zayn_quote')
+                                            ->label('Citation bandeau Zayn LONDJI')
+                                            ->rows(3)
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('home_cta_badge')
+                                            ->label('Badge CTA final')
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('home_cta_title')
+                                            ->label('Titre CTA final')
+                                            ->columnSpanFull(),
+
+                                        Textarea::make('home_cta_text')
+                                            ->label('Texte encart droit CTA final')
+                                            ->rows(3)
+                                            ->columnSpanFull(),
                                     ]),
                             ]),
 

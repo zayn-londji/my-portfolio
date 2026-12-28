@@ -3,17 +3,17 @@
     ======================================================== --}}
 @php
     $beforeItems = [
-        'Multiplier les prestataires sans vision globale ni cohérence.',
-        'Investir en visibilité sur un site qui ne convertit pas.',
-        'Empiler des outils dispersés qui ralentissent vos équipes.',
-        'Repartir de zéro à chaque nouvelle campagne ou projet.',
+        'Vos futurs clients cherchent vos services sur Google et trouvent vos concurrents.',
+        'Vos campagnes publicitaires manquent de ciblage, de suivi ou de retour mesurable.',
+        'Votre site présente mal votre valeur et déclenche trop peu de prises de contact.',
+        'Vos équipes suivent encore clients, chantiers ou relances entre Excel, WhatsApp et notes dispersées.',
     ];
 
     $afterItems = [
-        'Un interlocuteur unique qui relie stratégie, marque et tech.',
-        'Un écosystème SEO, SEA et contenu calibré pour durer.',
-        'Des outils métier et workflows IA taillés pour votre réalité.',
-        'Une dynamique composée qui se renforce mois après mois.',
+        'Une visibilité durable sur Google (SEO) et des campagnes Google Ads & Meta Ads pilotées au résultat.',
+        'Un site web professionnel et rassurant, conçu pour transformer vos visiteurs en demandes qualifiées.',
+        'Des outils métier sur mesure (ERP, CRM, espaces clients) et des tâches répétitives automatisées.',
+        'Des tableaux de bord lisibles pour suivre vos budgets, vos leads et votre activité en un coup d’œil.',
     ];
 @endphp
 
@@ -22,7 +22,7 @@
         <div data-reveal class="text-center mb-8 sm:mb-10 max-w-[680px]">
             <h2 class="text-3xl sm:text-4xl lg:text-[2.85rem] font-semibold tracking-[-0.035em] text-[#242424] leading-tight">
                 Ce qui change
-                <span class="text-[#737373] font-normal">quand on travaille ensemble.</span>
+                <span class="text-[#737373] font-normal">quand votre digital devient un vrai levier.</span>
             </h2>
         </div>
 
@@ -36,7 +36,7 @@
                     </div>
 
                     <h3 class="mt-5 text-[22px] sm:text-2xl font-semibold text-[#242424] tracking-[-0.025em] leading-snug">
-                        Avancer à l’intuition avec des pièces dispersées.
+                        Une présence en ligne qui coûte du temps sans générer de résultats réguliers.
                     </h3>
 
                     <div class="mt-6 flex flex-col divide-y divide-black/[0.06]">
@@ -59,7 +59,7 @@
                     </div>
 
                     <h3 class="mt-5 text-[22px] sm:text-2xl font-semibold text-white tracking-[-0.025em] leading-snug">
-                        Piloter un système clair qui produit des résultats.
+                        Un dispositif cohérent, pensé pour acquérir des clients et fluidifier vos opérations.
                     </h3>
 
                     <div class="mt-6 flex flex-col divide-y divide-white/15">

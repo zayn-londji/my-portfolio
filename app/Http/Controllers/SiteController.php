@@ -12,12 +12,31 @@ class SiteController extends Controller
 {
     public function home(): View
     {
-        $featuredCase = CaseStudy::published()->where('is_featured', true)->orderBy('sort_order')->first();
-        $caseStudies = CaseStudy::published()->orderBy('sort_order')->take(4)->get();
+        $featuredCase = CaseStudy::published()
+            ->where('is_featured', true)
+            ->orderBy('sort_order')
+            ->first()
+            ?? CaseStudy::published()->where('show_on_home', true)->orderBy('sort_order')->first();
+
+        $heroCase = CaseStudy::published()
+            ->where('is_hero_featured', true)
+            ->orderBy('sort_order')
+            ->first()
+            ?? $featuredCase;
+
+        $homeCaseStudies = CaseStudy::published()
+            ->where('show_on_home', true)
+            ->when($featuredCase, fn ($q) => $q->whereKeyNot($featuredCase->getKey()))
+            ->orderBy('sort_order')
+            ->get();
+
         $latestPosts = Post::published()->latest('published_at')->take(3)->get();
         $featuredCourses = Course::published()->where('is_featured', true)->take(3)->get();
+        if ($featuredCourses->isEmpty()) {
+            $featuredCourses = Course::published()->latest('id')->take(3)->get();
+        }
 
-        return view('pages.home', compact('featuredCase', 'caseStudies', 'latestPosts', 'featuredCourses'));
+        return view('pages.home', compact('heroCase', 'featuredCase', 'homeCaseStudies', 'latestPosts', 'featuredCourses'));
     }
 
     public function caseStudies(Request $request): View
@@ -76,7 +95,12 @@ class SiteController extends Controller
 
     public function showPost(Post $post): View
     {
-        abort_unless($post->status === 'published', 404);
+        abort_unless(
+            $post->status === 'published'
+            && $post->published_at !== null
+            && $post->published_at->lte(now()),
+            404
+        );
 
         $hasAccess = ! $post->is_premium
             || (auth()->check() && auth()->user()->hasAccessTo('post', $post->id));

@@ -3,10 +3,11 @@
 namespace App\Filament\Resources\CaseStudies\Tables;
 
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 
 class CaseStudiesTable
@@ -35,9 +36,14 @@ class CaseStudiesTable
                     ->label('Catégorie')
                     ->badge(),
 
-                IconColumn::make('is_featured')
-                    ->label('Une')
-                    ->boolean(),
+                ToggleColumn::make('show_on_home')
+                    ->label('Accueil'),
+
+                ToggleColumn::make('is_featured')
+                    ->label('Vedette'),
+
+                ToggleColumn::make('is_hero_featured')
+                    ->label('Hero'),
 
                 TextColumn::make('published_at')
                     ->label('Publié le')
@@ -46,6 +52,7 @@ class CaseStudiesTable
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

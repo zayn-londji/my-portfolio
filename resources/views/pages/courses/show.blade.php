@@ -156,13 +156,13 @@
                                 </p>
                             @endauth
                         @else
-                            <a href="{{ route('contact') }}" class="group mt-7 inline-flex items-center justify-center gap-2 w-full py-4 rounded-full bg-[#0d1118] hover:bg-[#2563eb] text-white text-sm font-semibold transition-colors">
+                            <a href="{{ route('checkout.show', ['type' => 'course', 'slug' => $course->slug]) }}" class="group mt-7 inline-flex items-center justify-center gap-2 w-full py-4 rounded-full bg-[#0d1118] hover:bg-[#2563eb] text-white text-sm font-semibold transition-colors">
                                 <span>Rejoindre la formation</span>
                                 <x-icon-arrow direction="up-right" class="size-3.5" />
                             </a>
 
                             <p class="mt-3.5 text-[11px] text-center text-[#737373]">
-                                Paiement en ligne PayPal / Stripe / Mobile Money bientôt activé (Sprint 3).
+                                Paiement sécurisé PayPal Business &amp; Carte bancaire · Accès instantané.
                             </p>
                         @endif
                     </div>
