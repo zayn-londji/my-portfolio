@@ -260,4 +260,79 @@ class ZaynSiteTest extends TestCase
             $this->assertFileExists(public_path($relPath), "Missing public image: {$relPath}");
         }
     }
+
+    public function test_import_post_command_imports_markdown_draft_and_can_publish(): void
+    {
+        $slug = 'test-import-studio-markdown';
+        $tmpFile = tempnam(sys_get_temp_dir(), 'zayn_post_').'.md';
+
+        $content = <<<'MD'
+---json
+{
+  "title": "Guide test import studio Markdown",
+  "slug": "test-import-studio-markdown",
+  "subtitle": "Validation automatisée du workflow MEGA vers Filament.",
+  "excerpt": "Un test vérifiant l’import complet d’un brouillon premium avec paywall EUR/XAF.",
+  "category": "IA & Automatisation",
+  "tags": ["Laravel", "MEGA", "Workflow"],
+  "is_premium": true,
+  "price_cents": 200,
+  "price_xaf": 1500,
+  "preview_paragraphs": 2,
+  "paywall_title": "Débloquez le guide complet",
+  "paywall_benefits": ["Checklist complète", "Architecture détaillée"],
+  "key_takeaways": ["Un fichier Markdown par article", "Import en brouillon par défaut"],
+  "faq_items": [
+    {"question": "Est-ce synchronisé via MEGA ?", "answer": "Oui, chaque brouillon vit dans 02_BROUILLONS."}
+  ],
+  "focus_keyword": "import studio markdown",
+  "meta_title": "Guide test import studio | Zayn LONDJI",
+  "meta_description": "Test complet de la commande Artisan zayn:import-post."
+}
+---
+
+Premier paragraphe d’introduction gratuit qui pose clairement le contexte.
+
+Deuxième paragraphe gratuit avant la coupure du paywall.
+
+## Section réservée aux acheteurs
+
+Contenu détaillé de la section premium avec la méthode complète.
+MD;
+
+        file_put_contents($tmpFile, $content);
+
+        try {
+            $this->artisan('zayn:import-post', ['file' => $tmpFile])
+                ->assertSuccessful();
+
+            $post = Post::where('slug', $slug)->firstOrFail();
+            $this->assertSame('draft', $post->status);
+            $this->assertNull($post->published_at);
+            $this->assertTrue($post->is_premium);
+            $this->assertSame(200, $post->price_cents);
+            $this->assertSame(1500, $post->price_xaf);
+            $this->assertSame(['Checklist complète', 'Architecture détaillée'], $post->paywall_benefits);
+            $this->assertSame(['Un fichier Markdown par article', 'Import en brouillon par défaut'], $post->key_takeaways);
+            $this->assertCount(1, $post->faq_items);
+            $this->assertSame('import studio markdown', $post->focus_keyword);
+            $this->assertGreaterThanOrEqual(1, $post->reading_time_minutes);
+
+            $this->artisan('zayn:import-post', ['file' => $tmpFile, '--publish' => true])
+                ->assertSuccessful();
+
+            $post->refresh();
+            $this->assertSame('published', $post->status);
+            $this->assertNotNull($post->published_at);
+
+            $this->get(route('blog.show', $post))
+                ->assertOk()
+                ->assertSee('Guide test import studio Markdown')
+                ->assertSee('Débloquez le guide complet');
+        } finally {
+            if (is_file($tmpFile)) {
+                unlink($tmpFile);
+            }
+        }
+    }
 }
