@@ -85,6 +85,16 @@ class Resume extends Model
         return $this->hasMany(ResumeCoverLetter::class)->latest('updated_at');
     }
 
+    public function shareLinks(): HasMany
+    {
+        return $this->hasMany(ResumeShareLink::class)->latest('created_at')->latest('id');
+    }
+
+    public function shareEvents(): HasMany
+    {
+        return $this->hasMany(ResumeShareEvent::class)->latest('created_at')->latest('id');
+    }
+
     public function createSnapshot(string $label): ResumeSnapshot
     {
         return $this->snapshots()->create([

@@ -107,5 +107,8 @@ Route::prefix('cv/partage')->name('cv.share.')->group(function () {
         ->middleware('throttle:10,1')
         ->name('unlock');
     Route::get('/{token}/pdf', [CvPublicShareController::class, 'pdf'])->name('pdf');
+    Route::get('/{token}/pack-pdf', [CvPublicShareController::class, 'packPdf'])->name('pack-pdf');
+    Route::get('/{token}/lettre-pdf', [CvPublicShareController::class, 'letterPdf'])->name('letter-pdf');
     Route::get('/{token}/photo', [CvPublicShareController::class, 'photo'])->name('photo');
+    Route::get('/{token}/aller', [CvPublicShareController::class, 'go'])->name('go');
 });

@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\CaseStudy;
 use App\Models\Resume;
 use App\Models\ResumeCoverLetter;
+use App\Models\ResumeShareLink;
 use App\Models\ResumeSnapshot;
 use App\Services\Cv\CvAtsAnalyzerService;
 use App\Services\Cv\CvPdfExportService;
@@ -69,6 +70,20 @@ class CvStudioEditor extends Component
     public ?string $shareExpiresAt = null;
     public string $sharePasswordInput = '';
 
+    // Named Recruiter Share Links & Journey Tracking
+    public string $newLinkLabel = '';
+    public string $newLinkRecipientName = '';
+    public string $newLinkRecipientCompany = '';
+    public string $newLinkExpiryPreset = '14'; // 7 | 14 | 30 | custom | never
+    public ?string $newLinkCustomExpiry = null;
+    public string $newLinkPassword = '';
+    public string $newLinkWelcomeNote = '';
+    public bool $newLinkAllowDownload = true;
+    public bool $newLinkIncludeCoverLetter = false;
+    public bool $newLinkShowPortfolioBridge = true;
+    public bool $newLinkNotifyOnOpen = false;
+    public ?int $expandedShareLinkId = null;
+
     public function mount(Resume $resume, CvSchemaService $schema, CvPdfExportService $pdfService): void
     {
         Gate::authorize('update', $resume);
@@ -130,6 +145,9 @@ class CvStudioEditor extends Component
             'activeTab', 'proSubTab', 'previewMode', 'openSectionId', 'photoUpload',
             'showCaseStudyPicker', 'selectedCaseStudyIds', 'photoVersion',
             'snapshotLabel', 'selectedMasterResumeId', 'proFlash', 'sharePasswordInput', 'activeLetterId',
+            'newLinkLabel', 'newLinkRecipientName', 'newLinkRecipientCompany', 'newLinkExpiryPreset',
+            'newLinkCustomExpiry', 'newLinkPassword', 'newLinkWelcomeNote', 'newLinkAllowDownload',
+            'newLinkIncludeCoverLetter', 'newLinkShowPortfolioBridge', 'newLinkNotifyOnOpen', 'expandedShareLinkId',
         ];
         foreach ($uiOnly as $prefix) {
             if ($property === $prefix || str_starts_with($property, $prefix.'.')) {
@@ -933,6 +951,91 @@ class CvStudioEditor extends Component
         $this->savedAt = now()->format('H:i:s');
     }
 
+    public function createShareLink(): void
+    {
+        Gate::authorize('update', $this->resume);
+
+        $this->validate([
+            'newLinkLabel' => ['required', 'string', 'min:2', 'max:160'],
+            'newLinkRecipientName' => ['nullable', 'string', 'max:120'],
+            'newLinkRecipientCompany' => ['nullable', 'string', 'max:160'],
+            'newLinkWelcomeNote' => ['nullable', 'string', 'max:1000'],
+            'newLinkPassword' => ['nullable', 'string', 'min:4', 'max:120'],
+        ]);
+
+        $expiresAt = match ($this->newLinkExpiryPreset) {
+            '7' => now()->addDays(7),
+            '14' => now()->addDays(14),
+            '30' => now()->addDays(30),
+            'custom' => filled($this->newLinkCustomExpiry) ? \Illuminate\Support\Carbon::parse($this->newLinkCustomExpiry) : null,
+            default => null,
+        };
+
+        $link = $this->resume->shareLinks()->create([
+            'user_id' => $this->resume->user_id,
+            'label' => trim($this->newLinkLabel),
+            'recipient_name' => trim($this->newLinkRecipientName) ?: null,
+            'recipient_company' => trim($this->newLinkRecipientCompany) ?: null,
+            'welcome_note' => trim($this->newLinkWelcomeNote) ?: null,
+            'allow_download' => $this->newLinkAllowDownload,
+            'include_cover_letter' => $this->newLinkIncludeCoverLetter,
+            'show_portfolio_bridge' => $this->newLinkShowPortfolioBridge,
+            'notify_on_open' => $this->newLinkNotifyOnOpen,
+            'password_hash' => filled($this->newLinkPassword) ? Hash::make($this->newLinkPassword) : null,
+            'is_active' => true,
+            'expires_at' => $expiresAt,
+        ]);
+
+        $this->reset([
+            'newLinkLabel',
+            'newLinkRecipientName',
+            'newLinkRecipientCompany',
+            'newLinkCustomExpiry',
+            'newLinkPassword',
+            'newLinkWelcomeNote',
+        ]);
+        $this->newLinkExpiryPreset = '14';
+        $this->newLinkAllowDownload = true;
+        $this->newLinkIncludeCoverLetter = false;
+        $this->newLinkShowPortfolioBridge = true;
+        $this->newLinkNotifyOnOpen = false;
+        $this->expandedShareLinkId = $link->id;
+        $this->proFlash = 'Lien recruteur créé et prêt à être copié.';
+        $this->savedAt = now()->format('H:i:s');
+    }
+
+    public function toggleShareLinkActive(int $linkId): void
+    {
+        Gate::authorize('update', $this->resume);
+        $link = ResumeShareLink::where('resume_id', $this->resume->id)->find($linkId);
+        if (! $link) {
+            return;
+        }
+
+        $link->forceFill(['is_active' => ! $link->is_active])->save();
+        $this->proFlash = $link->is_active ? 'Lien réactivé.' : 'Lien révoqué.';
+    }
+
+    public function deleteShareLink(int $linkId): void
+    {
+        Gate::authorize('update', $this->resume);
+        $link = ResumeShareLink::where('resume_id', $this->resume->id)->find($linkId);
+        if (! $link) {
+            return;
+        }
+
+        $link->delete();
+        if ($this->expandedShareLinkId === $linkId) {
+            $this->expandedShareLinkId = null;
+        }
+        $this->proFlash = 'Lien recruteur supprimé.';
+    }
+
+    public function toggleShareLinkTimeline(int $linkId): void
+    {
+        $this->expandedShareLinkId = $this->expandedShareLinkId === $linkId ? null : $linkId;
+    }
+
     private function findSectionIndex(string $sectionId): ?int
     {
         foreach ($this->sections as $i => $section) {
@@ -966,6 +1069,9 @@ class CvStudioEditor extends Component
         $selectedMaster = $this->selectedMasterResumeId
             ? $masterResumes->firstWhere('id', $this->selectedMasterResumeId)
             : $masterResumes->first();
+        $shareLinks = $this->resume->shareLinks()
+            ->with(['events' => fn ($q) => $q->limit(25)])
+            ->get();
 
         return view('livewire.cv-studio-editor', [
             'schema' => $schema,
@@ -985,6 +1091,7 @@ class CvStudioEditor extends Component
             'snapshots' => $snapshots,
             'masterResumes' => $masterResumes,
             'selectedMaster' => $selectedMaster,
+            'shareLinks' => $shareLinks,
         ]);
     }
 }

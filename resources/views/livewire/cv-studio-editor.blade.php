@@ -984,69 +984,200 @@
                         </div>
                     @endif
 
-                    {{-- 4. PRIVATE SHARE LINK --}}
+                    {{-- 4. PRIVATE SHARE LINKS & RECRUITER JOURNEY TRACKING --}}
                     @if ($proSubTab === 'share')
-                        <div class="rounded-2xl bg-white border border-black/[0.06] p-4 space-y-4">
-                            <div class="flex items-center justify-between gap-3">
-                                <div>
-                                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#2563eb]">Lien de partage privé</h3>
-                                    <p class="text-[10.5px] text-[#616161]">Désactivé par défaut · Strictement noindex</p>
-                                </div>
-                                <input type="checkbox" wire:model.live="shareEnabled" class="size-4 rounded border-black/20 text-[#2563eb] cursor-pointer">
+                        {{-- Create named expiring recruiter link --}}
+                        <div class="rounded-2xl bg-white border border-black/[0.06] p-4 space-y-3">
+                            <div>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-[#2563eb]">Nouveau lien recruteur traqué</h3>
+                                <p class="text-[10.5px] text-[#616161]">Expire automatiquement · Suivi des ouvertures, PDF et pages visitées sur zaynlondji.com</p>
                             </div>
 
-                            @if ($shareEnabled && $resume->share_token)
-                                @php $shareUrl = route('cv.share.show', ['token' => $resume->share_token]); @endphp
-                                <div class="space-y-2" x-data="{ copied: false }">
-                                    <div class="flex gap-1.5">
-                                        <input type="text" readonly value="{{ $shareUrl }}" class="flex-1 rounded-xl bg-[#f5f5e9] border border-black/10 px-3 py-2 text-[11px] font-mono">
-                                        <button type="button" @click="navigator.clipboard?.writeText(@js($shareUrl)); copied = true; setTimeout(() => copied = false, 2000)" class="px-3 py-2 rounded-xl bg-[#0d1118] text-white text-[11px] font-semibold cursor-pointer shrink-0" x-text="copied ? 'Copié' : 'Copier'"></button>
-                                    </div>
-                                    <div class="flex items-center justify-between text-[11px]">
-                                        <a href="{{ $shareUrl }}" target="_blank" rel="noopener" class="text-[#2563eb] font-semibold hover:underline">Ouvrir le lien</a>
-                                        <button type="button" wire:click="regenerateShareToken" wire:confirm="Régénérer le lien invalidera l’ancienne URL. Continuer ?" class="text-[#616161] hover:text-rose-600 cursor-pointer">Régénérer le token</button>
-                                    </div>
-                                </div>
+                            <input type="text" wire:model="newLinkLabel" placeholder="Nom du lien (ex. Mixxit — Head of Growth)" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs font-semibold">
+                            @error('newLinkLabel') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
 
-                                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-black/[0.06]">
-                                    <div class="rounded-xl bg-[#f7f7ed] p-3 text-center">
-                                        <div class="text-lg font-extrabold text-[#0d1118]">{{ $resume->share_views_count }}</div>
-                                        <div class="text-[10px] font-semibold text-[#616161]">Consultations</div>
-                                    </div>
-                                    <div class="rounded-xl bg-[#f7f7ed] p-3 text-center">
-                                        <div class="text-lg font-extrabold text-[#0d1118]">{{ $resume->share_downloads_count }}</div>
-                                        <div class="text-[10px] font-semibold text-[#616161]">Téléchargements PDF</div>
-                                    </div>
-                                </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="text" wire:model="newLinkRecipientName" placeholder="Destinataire (opt.)" class="rounded-xl border border-black/15 px-3 py-1.5 text-xs">
+                                <input type="text" wire:model="newLinkRecipientCompany" placeholder="Entreprise (opt.)" class="rounded-xl border border-black/15 px-3 py-1.5 text-xs">
+                            </div>
 
-                                <label class="inline-flex items-center gap-2 text-xs text-[#374151] cursor-pointer">
-                                    <input type="checkbox" wire:model.live="shareAllowDownload" class="rounded border-black/20 text-[#2563eb]">
-                                    <span>Autoriser le téléchargement PDF</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <select wire:model.live="newLinkExpiryPreset" class="rounded-xl border border-black/15 px-3 py-1.5 text-xs">
+                                    <option value="7">Expire dans 7 jours</option>
+                                    <option value="14">Expire dans 14 jours</option>
+                                    <option value="30">Expire dans 30 jours</option>
+                                    <option value="custom">Date personnalisée</option>
+                                    <option value="never">Sans expiration</option>
+                                </select>
+                                <input type="password" wire:model="newLinkPassword" placeholder="Mot de passe (opt.)" class="rounded-xl border border-black/15 px-3 py-1.5 text-xs">
+                            </div>
+                            @if ($newLinkExpiryPreset === 'custom')
+                                <input type="datetime-local" wire:model="newLinkCustomExpiry" class="w-full rounded-xl border border-black/15 px-3 py-1.5 text-xs">
+                            @endif
+                            @error('newLinkPassword') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+
+                            <textarea wire:model="newLinkWelcomeNote" rows="2" placeholder="Message d’accueil personnalisé affiché au-dessus du CV (opt.)" class="w-full rounded-xl border border-black/15 px-3 py-1.5 text-xs"></textarea>
+
+                            <div class="grid grid-cols-2 gap-2 text-[11px] text-[#374151]">
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="checkbox" wire:model="newLinkAllowDownload" class="rounded border-black/20 text-[#2563eb]">
+                                    <span>Téléchargement PDF</span>
                                 </label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="checkbox" wire:model="newLinkIncludeCoverLetter" class="rounded border-black/20 text-[#2563eb]">
+                                    <span>Inclure Pack Lettre</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="checkbox" wire:model="newLinkShowPortfolioBridge" class="rounded border-black/20 text-[#2563eb]">
+                                    <span>Passerelle portfolio</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="checkbox" wire:model="newLinkNotifyOnOpen" class="rounded border-black/20 text-[#2563eb]">
+                                    <span>Alerte email</span>
+                                </label>
+                            </div>
 
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-[#374151] mb-1">Expiration (optionnel)</label>
-                                    <input type="datetime-local" wire:model.live="shareExpiresAt" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs">
-                                </div>
+                            <button type="button" wire:click="createShareLink" class="w-full py-2.5 rounded-xl bg-[#0d1118] hover:bg-[#2563eb] text-white text-xs font-bold transition-colors cursor-pointer">
+                                + Générer le lien recruteur
+                            </button>
+                        </div>
 
-                                <div class="pt-2 border-t border-black/[0.06] space-y-2">
-                                    <div class="flex items-center justify-between text-[11px]">
-                                        <span class="font-semibold text-[#374151]">Mot de passe</span>
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ filled($resume->share_password_hash) ? 'bg-emerald-100 text-emerald-800' : 'bg-black/5 text-[#616161]' }}">
-                                            {{ filled($resume->share_password_hash) ? 'Actif' : 'Aucun' }}
-                                        </span>
+                        {{-- Existing named links & journeys --}}
+                        <div class="space-y-2.5">
+                            @forelse ($shareLinks as $sl)
+                                @php
+                                    $slUrl = $sl->publicUrl();
+                                    $slStatus = $sl->statusLabel();
+                                    $slBadge = $slStatus === 'Actif' ? 'bg-emerald-100 text-emerald-800' : ($slStatus === 'Expiré' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800');
+                                    $isExpanded = $expandedShareLinkId === $sl->id;
+                                @endphp
+                                <div wire:key="sl-{{ $sl->id }}" class="rounded-2xl bg-white border border-black/[0.06] p-3.5 space-y-2.5">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-[#0d1118] truncate">{{ $sl->label }}</div>
+                                            <div class="text-[10.5px] text-[#616161]">
+                                                @if ($sl->recipient_name || $sl->recipient_company)
+                                                    {{ implode(' · ', array_filter([$sl->recipient_name, $sl->recipient_company])) }} ·
+                                                @endif
+                                                {{ $sl->expires_at ? 'Exp. '.$sl->expires_at->format('d/m/Y') : 'Sans expiration' }}
+                                            </div>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ $slBadge }}">{{ $slStatus }}</span>
                                     </div>
-                                    <div class="flex gap-1.5">
-                                        <input type="password" wire:model="sharePasswordInput" placeholder="Nouveau mot de passe (min 4)" class="flex-1 rounded-xl border border-black/15 px-3 py-1.5 text-xs">
-                                        <button type="button" wire:click="setSharePassword" class="px-3 py-1.5 rounded-xl bg-[#2563eb] text-white text-[11px] font-semibold cursor-pointer">Définir</button>
+
+                                    <div class="flex gap-1.5" x-data="{ copied: false }">
+                                        <input type="text" readonly value="{{ $slUrl }}" class="flex-1 rounded-lg bg-[#f5f5e9] border border-black/10 px-2.5 py-1.5 text-[10.5px] font-mono">
+                                        <button type="button" @click="navigator.clipboard?.writeText(@js($slUrl)); copied = true; setTimeout(() => copied = false, 1800)" class="px-2.5 py-1.5 rounded-lg bg-[#0d1118] text-white text-[10.5px] font-semibold cursor-pointer shrink-0" x-text="copied ? 'Copié' : 'Copier'"></button>
                                     </div>
-                                    @error('sharePasswordInput') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
-                                    @if (filled($resume->share_password_hash))
-                                        <button type="button" wire:click="clearSharePassword" class="text-[11px] text-rose-600 font-semibold hover:underline cursor-pointer">Retirer le mot de passe</button>
+
+                                    <div class="grid grid-cols-3 gap-1.5 text-center">
+                                        <div class="rounded-lg bg-[#f7f7ed] py-1.5">
+                                            <div class="text-sm font-extrabold text-[#0d1118]">{{ $sl->views_count }}</div>
+                                            <div class="text-[9.5px] font-semibold text-[#616161]">Vues CV</div>
+                                        </div>
+                                        <div class="rounded-lg bg-[#f7f7ed] py-1.5">
+                                            <div class="text-sm font-extrabold text-[#0d1118]">{{ $sl->downloads_count }}</div>
+                                            <div class="text-[9.5px] font-semibold text-[#616161]">PDF</div>
+                                        </div>
+                                        <div class="rounded-lg bg-[#f7f7ed] py-1.5">
+                                            <div class="text-sm font-extrabold text-[#2563eb]">{{ $sl->site_visits_count }}</div>
+                                            <div class="text-[9.5px] font-semibold text-[#616161]">Pages site</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10.5px]">
+                                        <button type="button" wire:click="toggleShareLinkTimeline({{ $sl->id }})" class="font-semibold text-[#2563eb] hover:underline cursor-pointer">
+                                            {{ $isExpanded ? 'Masquer' : 'Voir' }} le parcours ({{ $sl->events->count() }})
+                                        </button>
+                                        <div class="flex items-center gap-2">
+                                            <a href="{{ $slUrl }}" target="_blank" rel="noopener" class="text-[#374151] hover:text-[#0d1118] font-semibold">Ouvrir</a>
+                                            <button type="button" wire:click="toggleShareLinkActive({{ $sl->id }})" class="font-semibold {{ $sl->is_active ? 'text-amber-700' : 'text-emerald-700' }} cursor-pointer">
+                                                {{ $sl->is_active ? 'Révoquer' : 'Réactiver' }}
+                                            </button>
+                                            <button type="button" wire:click="deleteShareLink({{ $sl->id }})" wire:confirm="Supprimer ce lien et son historique ?" class="text-rose-600 font-semibold cursor-pointer">Suppr.</button>
+                                        </div>
+                                    </div>
+
+                                    @if ($isExpanded)
+                                        <div class="pt-2 border-t border-black/[0.06] space-y-1.5 max-h-56 overflow-y-auto">
+                                            @forelse ($sl->events as $ev)
+                                                <div class="rounded-lg bg-[#f7f7ed] px-2.5 py-1.5 text-[10.5px] flex items-start justify-between gap-2">
+                                                    <div class="min-w-0">
+                                                        <span class="inline-block px-1.5 py-0.5 rounded font-bold text-[9.5px] {{ $ev->badgeClass() }}">{{ $ev->eventLabel() }}</span>
+                                                        @if ($ev->page_title)
+                                                            <div class="text-[#1f2937] font-medium mt-0.5 truncate">{{ $ev->page_title }}</div>
+                                                        @endif
+                                                        <div class="text-[#737373] text-[9.5px]">{{ $ev->device_type }} · {{ $ev->browser }}</div>
+                                                    </div>
+                                                    <span class="text-[9.5px] text-[#616161] whitespace-nowrap shrink-0">{{ $ev->created_at?->format('d/m H:i') }}</span>
+                                                </div>
+                                            @empty
+                                                <p class="text-[10.5px] text-[#737373]">Aucune activité enregistrée sur ce lien pour le moment.</p>
+                                            @endforelse
+                                        </div>
                                     @endif
                                 </div>
-                            @endif
+                            @empty
+                                <div class="rounded-2xl bg-[#f7f7ed] border border-dashed border-black/15 p-4 text-center text-[11px] text-[#616161]">
+                                    Créez un lien nominatif pour savoir exactement quand un recruteur ouvre votre CV, télécharge le PDF et visite vos études de cas.
+                                </div>
+                            @endforelse
                         </div>
+
+                        {{-- Legacy quick generic link --}}
+                        <details class="rounded-2xl bg-white border border-black/[0.06] p-4">
+                            <summary class="text-[11px] font-bold uppercase tracking-wider text-[#616161] cursor-pointer">Lien rapide générique (unique)</summary>
+                            <div class="mt-3 space-y-3">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div>
+                                        <div class="text-xs font-semibold text-[#0d1118]">Activer le lien générique</div>
+                                        <p class="text-[10.5px] text-[#616161]">Désactivé par défaut · Strictement noindex</p>
+                                    </div>
+                                    <input type="checkbox" wire:model.live="shareEnabled" class="size-4 rounded border-black/20 text-[#2563eb] cursor-pointer">
+                                </div>
+
+                                @if ($shareEnabled && $resume->share_token)
+                                    @php $shareUrl = route('cv.share.show', ['token' => $resume->share_token]); @endphp
+                                    <div class="space-y-2" x-data="{ copied: false }">
+                                        <div class="flex gap-1.5">
+                                            <input type="text" readonly value="{{ $shareUrl }}" class="flex-1 rounded-xl bg-[#f5f5e9] border border-black/10 px-3 py-2 text-[11px] font-mono">
+                                            <button type="button" @click="navigator.clipboard?.writeText(@js($shareUrl)); copied = true; setTimeout(() => copied = false, 2000)" class="px-3 py-2 rounded-xl bg-[#0d1118] text-white text-[11px] font-semibold cursor-pointer shrink-0" x-text="copied ? 'Copié' : 'Copier'"></button>
+                                        </div>
+                                        <div class="flex items-center justify-between text-[11px]">
+                                            <a href="{{ $shareUrl }}" target="_blank" rel="noopener" class="text-[#2563eb] font-semibold hover:underline">Ouvrir le lien</a>
+                                            <button type="button" wire:click="regenerateShareToken" wire:confirm="Régénérer le lien invalidera l’ancienne URL. Continuer ?" class="text-[#616161] hover:text-rose-600 cursor-pointer">Régénérer le token</button>
+                                        </div>
+                                    </div>
+
+                                    <label class="inline-flex items-center gap-2 text-xs text-[#374151] cursor-pointer">
+                                        <input type="checkbox" wire:model.live="shareAllowDownload" class="rounded border-black/20 text-[#2563eb]">
+                                        <span>Autoriser le téléchargement PDF</span>
+                                    </label>
+
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-[#374151] mb-1">Expiration (optionnel)</label>
+                                        <input type="datetime-local" wire:model.live="shareExpiresAt" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs">
+                                    </div>
+
+                                    <div class="pt-2 border-t border-black/[0.06] space-y-2">
+                                        <div class="flex items-center justify-between text-[11px]">
+                                            <span class="font-semibold text-[#374151]">Mot de passe</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ filled($resume->share_password_hash) ? 'bg-emerald-100 text-emerald-800' : 'bg-black/5 text-[#616161]' }}">
+                                                {{ filled($resume->share_password_hash) ? 'Actif' : 'Aucun' }}
+                                            </span>
+                                        </div>
+                                        <div class="flex gap-1.5">
+                                            <input type="password" wire:model="sharePasswordInput" placeholder="Nouveau mot de passe (min 4)" class="flex-1 rounded-xl border border-black/15 px-3 py-1.5 text-xs">
+                                            <button type="button" wire:click="setSharePassword" class="px-3 py-1.5 rounded-xl bg-[#2563eb] text-white text-[11px] font-semibold cursor-pointer">Définir</button>
+                                        </div>
+                                        @error('sharePasswordInput') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                                        @if (filled($resume->share_password_hash))
+                                            <button type="button" wire:click="clearSharePassword" class="text-[11px] text-rose-600 font-semibold hover:underline cursor-pointer">Retirer le mot de passe</button>
+                                        @endif
+                                    </div>
+                                @endif
+                            </div>
+                        </details>
                     @endif
                 @endif
             </div>

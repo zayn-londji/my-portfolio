@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\Inquiry;
+use App\Services\Cv\CvShareTrackingService;
 use Livewire\Component;
 
 class ContactForm extends Component
@@ -51,6 +52,22 @@ class ContactForm extends Component
         $validated = $this->validate();
 
         Inquiry::create($validated);
+
+        $tracker = app(CvShareTrackingService::class);
+        $shareLink = $tracker->resolveLinkFromCookie(request());
+        if ($shareLink) {
+            $tracker->recordEvent(
+                $shareLink,
+                request(),
+                'contact_submitted',
+                '/contact',
+                'Formulaire de contact envoyé',
+                [
+                    'organization' => $validated['organization'] ?? null,
+                    'service_pillar' => $validated['service_pillar'] ?? null,
+                ]
+            );
+        }
 
         $this->reset(['name', 'email', 'organization', 'message']);
         $this->submitted = true;
