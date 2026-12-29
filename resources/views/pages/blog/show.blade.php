@@ -63,8 +63,8 @@
     {{-- ========================================================
          1. DARK ROUNDED ARTICLE HERO
         ======================================================== --}}
-    <section class="pt-3 sm:pt-5 px-3 sm:px-5 bg-[#f5f5e9]">
-        <div class="relative max-w-[1320px] mx-auto rounded-[28px] sm:rounded-[44px] bg-[#0d1118] text-white overflow-hidden px-5 sm:px-12 lg:px-16 pt-24 sm:pt-34 pb-12 sm:pb-16 shadow-2xl">
+    <section class="pt-2.5 sm:pt-5 px-2 sm:px-5 bg-[#f5f5e9]">
+        <div class="relative max-w-[1320px] mx-auto rounded-[26px] sm:rounded-[44px] bg-[#0d1118] text-white overflow-hidden px-4 sm:px-12 lg:px-16 pt-22 sm:pt-34 pb-10 sm:pb-16 shadow-2xl">
             <div class="pointer-events-none absolute -top-24 right-0 w-[480px] h-[480px] rounded-full bg-[#2563eb]/20 blur-[120px]"></div>
 
             <div class="relative z-10 max-w-4xl">
@@ -143,11 +143,11 @@
     {{-- ========================================================
          2. EDITORIAL READING SURFACE (COVER, TAKEAWAYS, TOC, CONTENT, FAQ, CTA)
         ======================================================== --}}
-    <article class="py-12 sm:py-16 px-3 sm:px-6 lg:px-8 bg-[#f5f5e9]">
+    <article class="py-10 sm:py-16 px-2 sm:px-6 lg:px-8 bg-[#f5f5e9]">
         <div class="max-w-[960px] mx-auto space-y-8">
             {{-- Cover Image & Caption --}}
             @if ($coverUrl)
-                <figure class="rounded-[30px] sm:rounded-[36px] bg-[#f7f7ed] border border-black/[0.06] p-3 sm:p-4 shadow-sm">
+                <figure class="rounded-[24px] sm:rounded-[36px] bg-[#f7f7ed] border border-black/[0.06] p-2 sm:p-4 shadow-sm">
                     @php $postCoverDims = app(\App\Services\SeoService::class)->imageDimensions($coverUrl); @endphp
                     <img src="{{ $coverUrl }}" alt="{{ $post->cover_image_alt ?: $post->title }}" @if(!empty($postCoverDims['width'])) width="{{ $postCoverDims['width'] }}" height="{{ $postCoverDims['height'] }}" @endif fetchpriority="high" decoding="async" class="w-full max-h-[520px] object-cover rounded-[22px] sm:rounded-[26px]">
                     @if ($post->cover_image_caption)
@@ -156,11 +156,11 @@
                 </figure>
             @endif
 
-            <div class="rounded-[30px] sm:rounded-[38px] bg-[#f7f7ed] border border-black/[0.06] p-3 sm:p-4 shadow-sm">
-                <div class="rounded-[24px] sm:rounded-[30px] bg-white border border-black/[0.04] p-6 sm:p-12 lg:p-14">
+            <div class="rounded-[24px] sm:rounded-[38px] bg-[#f7f7ed] border border-black/[0.06] p-2 sm:p-4 shadow-sm">
+                <div class="rounded-[20px] sm:rounded-[30px] bg-white border border-black/[0.04] p-4 sm:p-12 lg:p-14">
                     {{-- Key Takeaways (« En bref ») --}}
                     @if ($takeaways->isNotEmpty())
-                        <div class="mb-9 rounded-[24px] bg-[#f7f7ed] border border-black/[0.06] p-6 sm:p-7">
+                        <div class="mb-9 rounded-[24px] bg-[#f7f7ed] border border-black/[0.06] p-4 sm:p-7">
                             <p class="text-[11px] uppercase tracking-[0.16em] text-[#2563eb] font-bold mb-3.5">En bref · L’essentiel à retenir</p>
                             <ul class="space-y-2.5 text-sm text-[#242424]">
                                 @foreach ($takeaways as $point)
@@ -175,7 +175,7 @@
 
                     {{-- Automatic Clickable Table of Contents (Full or Premium Teaser) --}}
                     @if (count($toc) >= 2)
-                        <nav aria-label="Sommaire de l’article" class="mb-10 rounded-[24px] bg-[#f5f5e9]/70 border border-black/[0.06] p-6">
+                        <nav aria-label="Sommaire de l’article" class="mb-10 rounded-[24px] bg-[#f5f5e9]/70 border border-black/[0.06] p-4 sm:p-6">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                                 <p class="text-[11px] uppercase tracking-[0.16em] text-[#737373] font-semibold">
                                     @if ($hasAccess)
@@ -286,7 +286,7 @@
                             <div class="h-28 -mt-20 bg-gradient-to-t from-white via-white/95 to-transparent relative z-10"></div>
                         </div>
 
-                        <div id="debloquer-article" class="paywall-content scroll-mt-28 mt-2 rounded-[28px] bg-[#0d1118] text-white p-8 sm:p-12 text-center relative overflow-hidden shadow-xl">
+                        <div id="debloquer-article" class="paywall-content scroll-mt-28 mt-2 rounded-[28px] bg-[#0d1118] text-white p-5 sm:p-12 text-center relative overflow-hidden shadow-xl">
                             <div class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-44 rounded-full bg-[#2563eb]/30 blur-[90px]"></div>
                             <div class="relative z-10 max-w-xl mx-auto">
                                 <span class="inline-block px-3.5 py-1 rounded-full bg-white/10 text-[#60a5fa] text-[11px] font-semibold uppercase tracking-wider">

@@ -30,10 +30,10 @@
     ];
 @endphp
 
-<section id="methode" class="relative bg-[#f5f5e9] py-20 sm:py-28 px-4 sm:px-6 lg:px-8">
+<section id="methode" class="relative bg-[#f5f5e9] py-20 sm:py-28 px-2.5 sm:px-6 lg:px-8">
     <div class="max-w-[1440px] mx-auto">
         {{-- PART 1: Kora Photographic Showreel / Method Card --}}
-        <div data-reveal class="relative rounded-[34px] sm:rounded-[44px] bg-[#0d1118] text-white overflow-hidden h-[420px] sm:h-[520px] lg:h-[580px] p-8 sm:p-12 lg:p-14 flex flex-col justify-between shadow-2xl group border border-black/10">
+        <div data-reveal class="relative rounded-[28px] sm:rounded-[44px] bg-[#0d1118] text-white overflow-hidden h-[420px] sm:h-[520px] lg:h-[580px] p-5 sm:p-12 lg:p-14 flex flex-col justify-between shadow-2xl group border border-black/10">
             <img src="{{ asset('images/editorial/method-workspace.webp') }}" alt="Espace de travail stratégique minimaliste et architectural" width="1344" height="756" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover brightness-[0.72] group-hover:scale-[1.03] transition-transform duration-700">
             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/40 pointer-events-none"></div>
 
@@ -68,7 +68,7 @@
             </div>
 
             {{-- Kora Signature Soft Outer Container --}}
-            <div data-reveal class="mt-10 rounded-[34px] bg-[#f7f7ed] border border-black/[0.05] p-3 shadow-xs">
+            <div data-reveal class="mt-10 rounded-[28px] sm:rounded-[34px] bg-[#f7f7ed] border border-black/[0.05] p-2.5 sm:p-3 shadow-xs">
                 <div class="flex flex-col lg:flex-row gap-3">
                     @foreach ($phases as $index => $phase)
                         <div
@@ -77,7 +77,7 @@
                             :class="active === {{ $index }}
                                 ? 'lg:flex-[2.5] bg-[#1c1c1c] text-white shadow-xl border-transparent'
                                 : 'lg:flex-1 bg-white text-[#242424] border-black/[0.04] hover:border-black/10'"
-                            class="kora-phase-card cursor-pointer rounded-[26px] border p-7 flex flex-col justify-between min-h-[270px] lg:min-h-[360px]"
+                            class="kora-phase-card cursor-pointer rounded-[22px] sm:rounded-[26px] border p-5 sm:p-7 flex flex-col justify-between min-h-[270px] lg:min-h-[360px]"
                         >
                             {{-- Top Row: Phase 0X + 4-dot indicator --}}
                             <div class="flex items-center justify-between">
@@ -119,7 +119,7 @@
                     <span class="text-[#8a8a82] font-normal">adapté aux réalités de votre organisation.</span>
                 </h3>
 
-                <div class="rounded-[30px] bg-[#1c1c1c] text-white p-7 sm:p-10 grid grid-cols-1 md:grid-cols-3 gap-8 shadow-xl">
+                <div class="rounded-[26px] sm:rounded-[30px] bg-[#1c1c1c] text-white p-5 sm:p-10 grid grid-cols-1 md:grid-cols-3 gap-8 shadow-xl">
                     <div>
                         <span class="inline-flex size-9 rounded-xl bg-white/10 text-[#60a5fa] items-center justify-center text-xs font-bold mb-4">01</span>
                         <h4 class="text-base font-semibold">Suivi transparent</h4>

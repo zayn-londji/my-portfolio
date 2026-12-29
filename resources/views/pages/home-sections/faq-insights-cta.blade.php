@@ -10,7 +10,7 @@
     $ctaText = $site['home_cta_text'] ?? 'Besoin d’attirer plus de clients qualifiés, refondre votre site, lancer des campagnes Google/Meta Ads ou structurer vos outils internes ? Parlons-en directement.';
 @endphp
 @if ($showFaq)
-<section id="faq" class="relative bg-[#f5f5e9] py-20 sm:py-24 px-4 sm:px-6 lg:px-8"
+<section id="faq" class="relative bg-[#f5f5e9] py-20 sm:py-24 px-2.5 sm:px-6 lg:px-8"
          x-data="{
             tab: 'general',
             openIdx: 0,
@@ -28,7 +28,7 @@
         </h2>
 
         {{-- Exact Kora Soft Rounded FAQ Container --}}
-        <div data-reveal class="mt-10 rounded-[34px] bg-[#f7f7ed] border border-black/[0.06] p-5 sm:p-8 shadow-sm">
+        <div data-reveal class="mt-10 rounded-[26px] sm:rounded-[34px] bg-[#f7f7ed] border border-black/[0.06] p-3.5 sm:p-8 shadow-sm">
             {{-- Clean Tabs (Active = Solid Pill, Inactive = Plain Muted Text!) --}}
             <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 mb-7">
                 @foreach (['general' => 'Général', 'accompagnement' => 'Accompagnement', 'automatisation' => 'Automatisation', 'formations' => 'Formations'] as $key => $label)
@@ -44,18 +44,18 @@
             <div class="space-y-3">
                 <template x-for="(item, i) in faqs[tab]" :key="item.q">
                     <div class="rounded-[22px] bg-white border border-black/[0.04] shadow-2xs overflow-hidden">
-                        <button type="button" @click="openIdx = openIdx === i ? -1 : i" class="w-full px-6 py-5 text-left flex items-center justify-between gap-4 cursor-pointer">
+                        <button type="button" @click="openIdx = openIdx === i ? -1 : i" class="w-full px-4 sm:px-6 py-4 sm:py-5 text-left flex items-center justify-between gap-4 cursor-pointer">
                             <span class="text-sm sm:text-base font-semibold text-[#242424]" x-text="item.q"></span>
                             <span class="size-7 rounded-full bg-[#f5f5e9] text-[#242424] flex items-center justify-center text-sm font-bold shrink-0" x-text="openIdx === i ? '−' : '+'"></span>
                         </button>
-                        <div x-show="openIdx === i" x-transition class="px-6 pb-5 text-sm text-[#616161] leading-relaxed" x-text="item.a"></div>
+                        <div x-show="openIdx === i" x-transition class="px-4 sm:px-6 pb-4 sm:pb-5 text-sm text-[#616161] leading-relaxed" x-text="item.a"></div>
                     </div>
                 </template>
             </div>
         </div>
 
         {{-- Exact Kora Separate Bottom Contact Strip --}}
-        <div data-reveal class="mt-5 rounded-[24px] bg-[#f7f7ed] border border-black/[0.06] px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div data-reveal class="mt-5 rounded-[24px] bg-[#f7f7ed] border border-black/[0.06] px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center">
                 <x-author-avatar size="size-8" border="border-2 border-[#f7f7ed]" :site="$site" />
             </div>
@@ -77,7 +77,7 @@
 @endphp
 
 @if ($showBlog)
-<section id="insights" class="relative bg-[#f5f5e9] py-20 sm:py-28 px-4 sm:px-6 lg:px-8">
+<section id="insights" class="relative bg-[#f5f5e9] py-20 sm:py-28 px-2.5 sm:px-6 lg:px-8">
     <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <div data-reveal class="lg:col-span-4 lg:sticky lg:top-28">
                 <h2 class="text-4xl sm:text-5xl font-semibold tracking-[-0.035em] text-[#242424]">
@@ -95,7 +95,7 @@
         <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
             @foreach ($latestPosts->take(2) as $i => $post)
                 <a href="{{ route('blog.show', $post) }}" data-reveal data-reveal-delay="{{ $i * 100 }}"
-                   class="group relative rounded-[30px] bg-[#0d1118] text-white min-h-[520px] sm:min-h-[560px] p-7 sm:p-8 flex flex-col justify-between overflow-hidden shadow-xl">
+                   class="group relative rounded-[30px] bg-[#0d1118] text-white min-h-[520px] sm:min-h-[560px] p-5 sm:p-8 flex flex-col justify-between overflow-hidden shadow-xl">
                     @php
                         $customInsightCover = $post->coverImageUrl();
                         $insightImgUrl = $customInsightCover ?: asset($insightCovers[$i] ?? 'images/editorial/hero-backdrop.webp');
@@ -131,8 +131,8 @@
 {{-- ========================================================
      10. KORA EXACT PRE-FOOTER CINEMATIC CTA
     ======================================================== --}}
-<section class="relative bg-[#f5f5e9] px-4 sm:px-6 lg:px-8 pb-12">
-    <div data-reveal class="max-w-[1440px] mx-auto rounded-[36px] sm:rounded-[44px] bg-[#0d1118] text-white px-8 sm:px-14 lg:px-18 py-12 sm:py-16 lg:py-20 relative overflow-hidden shadow-2xl min-h-[480px] sm:min-h-[540px] flex flex-col justify-between">
+<section class="relative bg-[#f5f5e9] px-2.5 sm:px-6 lg:px-8 pb-12">
+    <div data-reveal class="max-w-[1440px] mx-auto rounded-[28px] sm:rounded-[44px] bg-[#0d1118] text-white px-5 sm:px-14 lg:px-18 py-10 sm:py-16 lg:py-20 relative overflow-hidden shadow-2xl min-h-[480px] sm:min-h-[540px] flex flex-col justify-between">
         <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Passer à l'action" width="1400" height="788" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center">
         <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/80 via-[#0d1118]/35 to-[#0d1118]/50 pointer-events-none"></div>
 

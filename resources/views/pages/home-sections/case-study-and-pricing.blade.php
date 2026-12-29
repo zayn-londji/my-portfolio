@@ -8,14 +8,14 @@
     $extraHomeCases = $homeCaseStudies ?? collect();
 @endphp
 @if ($showCaseStudies && $featuredCase)
-    <section id="case-study" class="relative bg-[#f5f5e9] py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+    <section id="case-study" class="relative bg-[#f5f5e9] py-16 sm:py-24 px-2.5 sm:px-6 lg:px-8">
         <div class="max-w-[1440px] mx-auto">
             {{-- Exact Kora Case Study Bento Outer Frame --}}
-            <div data-reveal class="rounded-[36px] sm:rounded-[44px] bg-[#f7f7ed] border border-black/[0.06] p-4 sm:p-6 lg:p-8 shadow-xl">
+            <div data-reveal class="rounded-[28px] sm:rounded-[44px] bg-[#f7f7ed] border border-black/[0.06] p-2.5 sm:p-6 lg:p-8 shadow-xl">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
                     {{-- LEFT BENTO COLUMN (6 cols) --}}
                     <div class="lg:col-span-6 flex flex-col gap-5 justify-between">
-                        <div class="bg-white rounded-[30px] p-8 sm:p-11 border border-black/[0.05] shadow-xs flex-1 min-h-[430px] flex flex-col justify-between">
+                        <div class="bg-white rounded-[22px] sm:rounded-[30px] p-5 sm:p-11 border border-black/[0.05] shadow-xs flex-1 min-h-0 sm:min-h-[430px] flex flex-col justify-between">
                             <div>
                                 <span class="text-xs text-[#737373] font-medium">{{ $featuredCase->published_at?->format('d M Y') }}</span>
                                 <h3 class="mt-4 text-2xl sm:text-3xl font-semibold text-[#242424] tracking-[-0.03em] leading-[1.2]">
@@ -34,31 +34,31 @@
                             </div>
 
                             <div class="mt-10 space-y-3.5 pt-6 border-t border-black/[0.06] text-xs sm:text-sm">
-                                <div class="flex items-center justify-between">
-                                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f5e9] text-[#616161]">
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f5e9] text-[#616161] shrink-0">
                                         <span class="size-1.5 rounded-full bg-[#2563eb]"></span>Client
                                     </span>
-                                    <span class="font-semibold text-[#242424]">{{ $featuredCase->client_name }}</span>
+                                    <span class="font-semibold text-[#242424] text-right">{{ $featuredCase->client_name }}</span>
                                 </div>
-                                <div class="flex items-center justify-between">
-                                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f5e9] text-[#616161]">
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f5e9] text-[#616161] shrink-0">
                                         <span class="size-1.5 rounded-full bg-[#2563eb]"></span>Secteur
                                     </span>
-                                    <span class="font-semibold text-[#242424]">{{ $featuredCase->industry }}</span>
+                                    <span class="font-semibold text-[#242424] text-right">{{ $featuredCase->industry }}</span>
                                 </div>
-                                <div class="flex items-center justify-between">
-                                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f5e9] text-[#616161]">
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f5e9] text-[#616161] shrink-0">
                                         <span class="size-1.5 rounded-full bg-[#2563eb]"></span>Format
                                     </span>
-                                    <span class="font-semibold text-[#242424]">{{ $featuredCase->timeline }}</span>
+                                    <span class="font-semibold text-[#242424] text-right">{{ $featuredCase->timeline }}</span>
                                 </div>
                             </div>
                         </div>
 
                         {{-- Bottom 2 Metric Cards --}}
-                        <div class="grid grid-cols-2 gap-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
                             @foreach (array_slice($featuredCase->metrics ?? [], 0, 2) as $metric)
-                                <div class="bg-white rounded-[26px] p-6 border border-black/[0.05] shadow-xs flex flex-col justify-between">
+                                <div class="bg-white rounded-[22px] sm:rounded-[26px] p-5 sm:p-6 border border-black/[0.05] shadow-xs flex flex-col justify-between">
                                     <div class="flex items-start justify-between">
                                         <div class="flex items-baseline">
                                             <span class="text-4xl sm:text-5xl font-semibold text-[#242424] tracking-tight">{{ $metric['value'] }}</span>
@@ -87,7 +87,7 @@
                     {{-- RIGHT BENTO COLUMN (6 cols) --}}
                     <div class="lg:col-span-6 flex flex-col gap-5">
                         {{-- Services deployed and a concrete summary of the OGTI work --}}
-                        <div class="bg-white rounded-[28px] p-6 sm:p-7 border border-black/[0.05] shadow-xs grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+                        <div class="bg-white rounded-[22px] sm:rounded-[28px] p-5 sm:p-7 border border-black/[0.05] shadow-xs grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
                             <div>
                                 <p class="text-[11px] font-medium text-[#737373] mb-3">Services déployés</p>
                                 <div class="flex flex-wrap gap-1.5">
@@ -151,7 +151,7 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
                         @foreach ($extraHomeCases as $cs)
-                            <a href="{{ route('case-studies.show', $cs) }}" data-reveal class="group rounded-[30px] sm:rounded-[34px] bg-[#f7f7ed] border border-black/[0.06] p-3 sm:p-4 flex flex-col gap-3.5 shadow-sm hover:shadow-xl transition-all duration-300">
+                            <a href="{{ route('case-studies.show', $cs) }}" data-reveal class="group rounded-[26px] sm:rounded-[34px] bg-[#f7f7ed] border border-black/[0.06] p-2.5 sm:p-4 flex flex-col gap-3.5 shadow-sm hover:shadow-xl transition-all duration-300">
                                 <div class="relative rounded-[22px] sm:rounded-[26px] overflow-hidden h-[230px] sm:h-[270px] bg-[#0d1118]">
                                     @php $csImgDims = app(\App\Services\SeoService::class)->imageDimensions($cs->cover_image ?: 'images/mockups/drilcon-group.webp'); @endphp
                                     <img src="{{ asset($cs->cover_image ?: 'images/mockups/drilcon-group.webp') }}" alt="{{ $cs->client_name }}" @if(!empty($csImgDims['width'])) width="{{ $csImgDims['width'] }}" height="{{ $csImgDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-700">
@@ -162,7 +162,7 @@
                                     </div>
                                 </div>
 
-                                <div class="rounded-[22px] sm:rounded-[26px] bg-white border border-black/[0.04] p-6 sm:p-7 flex-1 flex flex-col justify-between">
+                                <div class="rounded-[20px] sm:rounded-[26px] bg-white border border-black/[0.04] p-5 sm:p-7 flex-1 flex flex-col justify-between">
                                     <div>
                                         <h4 class="text-lg sm:text-xl font-semibold text-[#242424] group-hover:text-[#2563eb] transition-colors leading-snug tracking-[-0.02em]">
                                             {{ $cs->title }}
@@ -199,7 +199,7 @@
      7. KORA EXACT DARK INTERACTIVE ENGAGEMENT / PRICING SWITCHER
     ======================================================== --}}
 @if ($showPricing)
-<section id="accompagnement" class="relative bg-[#f5f5e9] py-16 sm:py-24 px-4 sm:px-6 lg:px-8"
+<section id="accompagnement" class="relative bg-[#f5f5e9] py-16 sm:py-24 px-2.5 sm:px-6 lg:px-8"
          x-data="{
             selected: 'az',
             plans: {
@@ -251,7 +251,7 @@
             }
          }">
     <div class="max-w-[1440px] mx-auto">
-        <div data-reveal class="relative rounded-[36px] sm:rounded-[44px] bg-[#1c1c1c] text-white px-7 sm:px-14 lg:px-16 py-14 sm:py-20 lg:py-24 shadow-2xl border border-white/[0.06] overflow-hidden">
+        <div data-reveal class="relative rounded-[28px] sm:rounded-[44px] bg-[#1c1c1c] text-white px-4 sm:px-12 lg:px-16 py-10 sm:py-20 lg:py-24 shadow-2xl border border-white/[0.06] overflow-hidden">
             {{-- Top Row --}}
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-12 border-b border-white/10">
                 <h2 class="text-3xl sm:text-4xl lg:text-[2.85rem] font-semibold tracking-[-0.035em] leading-tight">
@@ -273,7 +273,7 @@
                     <div class="space-y-3.5">
                         <button type="button" @click="selected = 'sprint'"
                                 :class="selected === 'sprint' ? 'bg-white text-[#1c1c1c] shadow-xl scale-[1.01]' : 'bg-[#c9c9c4] text-[#1c1c1c]/85 hover:bg-[#d8d8d3]'"
-                                class="w-full text-left rounded-[20px] px-6 py-5 transition-all duration-300 flex items-center justify-between cursor-pointer">
+                                class="w-full text-left rounded-[20px] px-4 sm:px-6 py-4 sm:py-5 transition-all duration-300 flex items-center justify-between cursor-pointer">
                             <div>
                                     <p class="text-sm font-semibold">Audit &amp; plan d’action</p>
                                 <p class="text-xs text-[#525252] mt-0.5">Diagnostic, priorités &amp; feuille de route · 4 semaines</p>
@@ -285,7 +285,7 @@
 
                         <button type="button" @click="selected = 'az'"
                                 :class="selected === 'az' ? 'bg-white text-[#1c1c1c] shadow-xl scale-[1.01]' : 'bg-[#c9c9c4] text-[#1c1c1c]/85 hover:bg-[#d8d8d3]'"
-                                class="w-full text-left rounded-[20px] px-6 py-5 transition-all duration-300 flex items-center justify-between cursor-pointer">
+                                class="w-full text-left rounded-[20px] px-4 sm:px-6 py-4 sm:py-5 transition-all duration-300 flex items-center justify-between cursor-pointer">
                             <div>
                                 <div class="flex items-center gap-2">
                                     <p class="text-sm font-semibold">Accompagnement croissance</p>
@@ -300,7 +300,7 @@
 
                         <button type="button" @click="selected = 'custom'"
                                 :class="selected === 'custom' ? 'bg-white text-[#1c1c1c] shadow-xl scale-[1.01]' : 'bg-[#c9c9c4] text-[#1c1c1c]/85 hover:bg-[#d8d8d3]'"
-                                class="w-full text-left rounded-[20px] px-6 py-5 transition-all duration-300 flex items-center justify-between cursor-pointer">
+                                class="w-full text-left rounded-[20px] px-4 sm:px-6 py-4 sm:py-5 transition-all duration-300 flex items-center justify-between cursor-pointer">
                             <div>
                                 <p class="text-sm font-semibold">Systèmes, ERP &amp; Sur mesure</p>
                                 <p class="text-xs text-[#525252] mt-0.5">ERP Laravel, plateforme web ou automatisations</p>
@@ -327,7 +327,7 @@
                 </div>
 
                 {{-- Right Dynamic Details Panel --}}
-                <div class="lg:col-span-7 rounded-[28px] bg-white/[0.04] border border-white/10 p-8 sm:p-12">
+                <div class="lg:col-span-7 rounded-[22px] sm:rounded-[28px] bg-white/[0.04] border border-white/10 p-5 sm:p-10 lg:p-12">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-7 border-b border-white/10">
                         <div>
                             <p class="text-xs text-white/55" x-text="plans[selected].prefix"></p>

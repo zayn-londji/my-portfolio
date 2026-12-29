@@ -72,7 +72,7 @@
     }
 @endphp
 
-<section id="services" class="relative bg-[#f5f5e9] py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+<section id="services" class="relative bg-[#f5f5e9] py-24 sm:py-32 px-2.5 sm:px-6 lg:px-8">
     <div class="max-w-[1440px] mx-auto">
         {{-- Kora Editorial Services Header --}}
         <div data-reveal class="max-w-[820px]">
@@ -98,10 +98,10 @@
         {{-- Kora Exact Sticky Stacking Split Service Cards (Soft Outer Cream Frame!) --}}
         <div class="mt-14 space-y-8">
             @foreach ($serviceCards as $idx => $card)
-                <div class="lg:sticky rounded-[36px] sm:rounded-[42px] bg-[#f7f7ed] border border-black/[0.05] shadow-[0_14px_42px_rgba(13,17,24,0.06)] p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"
+                <div class="lg:sticky rounded-[28px] sm:rounded-[42px] bg-[#f7f7ed] border border-black/[0.05] shadow-[0_14px_42px_rgba(13,17,24,0.06)] p-2.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"
                      style="top: {{ 88 + ($idx * 18) }}px">
                     {{-- Left Pure White Card --}}
-                    <div class="lg:col-span-6 rounded-[28px] sm:rounded-[32px] bg-white border border-black/[0.04] p-8 sm:p-11 flex flex-col justify-between">
+                    <div class="lg:col-span-6 rounded-[22px] sm:rounded-[32px] bg-white border border-black/[0.04] p-5 sm:p-10 lg:p-11 flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between">
                                 <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f5f5e9] text-xs font-medium text-[#242424]">
