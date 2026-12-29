@@ -31,7 +31,9 @@ class CvDocxExportService
         $mutedHex = ltrim($design['muted_color'] ?? '#5b6472', '#');
         $fontName = ($design['font_pairing'] ?? '') === 'merriweather-inter' ? 'Georgia' : 'Calibri';
 
-        $marginTwip = (int) round(max(8, min(22, (int) ($design['margin_mm'] ?? 13))) * 56.6929);
+        $marginTwip = (int) round(max(6, min(24, (int) ($design['margin_mm'] ?? 13))) * 56.6929);
+        $marginTopTwip = (int) round(max(8, min(28, (int) ($design['margin_top_mm'] ?? 16))) * 56.6929);
+        $marginBottomTwip = (int) round(max(8, min(28, (int) ($design['margin_bottom_mm'] ?? 14))) * 56.6929);
         $isLetter = ($design['page_format'] ?? 'A4') === 'letter';
 
         $phpWord = new PhpWord();
@@ -43,8 +45,8 @@ class CvDocxExportService
         $props->setTitle((string) ($basics['full_name'] ?: $resume->title));
 
         $sectionStyle = [
-            'marginTop' => $marginTwip,
-            'marginBottom' => $marginTwip,
+            'marginTop' => $marginTopTwip,
+            'marginBottom' => $marginBottomTwip,
             'marginLeft' => $marginTwip,
             'marginRight' => $marginTwip,
             'pageSizeW' => $isLetter ? 12240 : 11906,

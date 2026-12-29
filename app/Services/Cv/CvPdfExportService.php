@@ -165,7 +165,9 @@ class CvPdfExportService
             ])->render();
 
             $fullBleed = in_array($template, ['timeline-ribbon', 'modern-left', 'modern-right', 'executive', 'tech-compact', 'organic-timeline'], true);
-            $padMm = $fullBleed ? 0 : max(6, min(22, (int) ($design['margin_mm'] ?? 13)));
+            $padSideMm = $fullBleed ? 0 : max(6, min(24, (int) ($design['margin_mm'] ?? 13)));
+            $padTopMm = $fullBleed ? 0 : max(8, min(28, (int) ($design['margin_top_mm'] ?? 16)));
+            $padBottomMm = $fullBleed ? 0 : max(8, min(28, (int) ($design['margin_bottom_mm'] ?? 14)));
 
             $mpdf = new Mpdf([
                 'mode' => 'utf-8',
@@ -173,10 +175,10 @@ class CvPdfExportService
                 'orientation' => 'P',
                 'tempDir' => $tempDir,
                 'default_font' => ($design['font_pairing'] ?? '') === 'merriweather-inter' ? 'dejavuserif' : 'dejavusans',
-                'margin_left' => $padMm,
-                'margin_right' => $padMm,
-                'margin_top' => $padMm,
-                'margin_bottom' => $padMm,
+                'margin_left' => $padSideMm,
+                'margin_right' => $padSideMm,
+                'margin_top' => $padTopMm,
+                'margin_bottom' => $padBottomMm,
                 'margin_header' => 0,
                 'margin_footer' => 0,
                 'autoScriptToLang' => true,

@@ -252,6 +252,8 @@ class CvSchemaService
                     'font_size_scale' => 94,
                     'line_height' => 1.34,
                     'margin_mm' => 10,
+                    'margin_top_mm' => 13,
+                    'margin_bottom_mm' => 11,
                     'skills_style' => 'pills',
                 ],
             ],
@@ -668,6 +670,8 @@ class CvSchemaService
             'font_size_scale' => 100,
             'line_height' => 1.45,
             'margin_mm' => 13,
+            'margin_top_mm' => 16,
+            'margin_bottom_mm' => 14,
             'sidebar_width' => 32,
             'section_gap' => 20,
             'item_gap' => 12,
@@ -932,7 +936,9 @@ class CvSchemaService
 
         $merged['font_size_scale'] = max(85, min(115, (int) ($merged['font_size_scale'] ?? 100)));
         $merged['line_height'] = round(max(1.15, min(1.7, (float) ($merged['line_height'] ?? 1.45))), 2);
-        $merged['margin_mm'] = max(6, min(22, (int) ($merged['margin_mm'] ?? 13)));
+        $merged['margin_mm'] = max(6, min(24, (int) ($merged['margin_mm'] ?? 13)));
+        $merged['margin_top_mm'] = max(8, min(28, (int) ($merged['margin_top_mm'] ?? 16)));
+        $merged['margin_bottom_mm'] = max(8, min(28, (int) ($merged['margin_bottom_mm'] ?? 14)));
         $merged['sidebar_width'] = max(24, min(40, (int) ($merged['sidebar_width'] ?? 32)));
         $merged['section_gap'] = max(10, min(34, (int) ($merged['section_gap'] ?? 20)));
         $merged['item_gap'] = max(6, min(24, (int) ($merged['item_gap'] ?? 12)));

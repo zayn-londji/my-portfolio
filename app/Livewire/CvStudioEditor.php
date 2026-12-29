@@ -780,6 +780,7 @@ class CvStudioEditor extends Component
                 'primary_color', 'accent_color', 'sidebar_bg', 'font_pairing',
                 'skills_style', 'photo_shape', 'sidebar_width',
                 'divider_style', 'section_gap', 'item_gap', 'show_photo', 'show_icons',
+                'margin_top_mm', 'margin_bottom_mm',
             ], true)) {
                 $this->design[$k] = $v;
             }
@@ -814,18 +815,24 @@ class CvStudioEditor extends Component
             $this->design['font_size_scale'] = 93;
             $this->design['line_height'] = 1.32;
             $this->design['margin_mm'] = 10;
+            $this->design['margin_top_mm'] = 12;
+            $this->design['margin_bottom_mm'] = 11;
             $this->design['section_gap'] = 14;
             $this->design['item_gap'] = 8;
         } elseif ($density === 'airy') {
             $this->design['font_size_scale'] = 104;
             $this->design['line_height'] = 1.54;
             $this->design['margin_mm'] = 16;
+            $this->design['margin_top_mm'] = 20;
+            $this->design['margin_bottom_mm'] = 18;
             $this->design['section_gap'] = 26;
             $this->design['item_gap'] = 15;
         } else {
             $this->design['font_size_scale'] = 100;
             $this->design['line_height'] = 1.45;
             $this->design['margin_mm'] = 13;
+            $this->design['margin_top_mm'] = 16;
+            $this->design['margin_bottom_mm'] = 14;
             $this->design['section_gap'] = 20;
             $this->design['item_gap'] = 12;
         }

@@ -15,6 +15,8 @@
         --cv-scale: {{ ((int) ($design['font_size_scale'] ?? 100)) / 100 }};
         --cv-lh: {{ (float) ($design['line_height'] ?? 1.45) }};
         --cv-margin: {{ (int) ($design['margin_mm'] ?? 13) }}mm;
+        --cv-margin-top: {{ (int) ($design['margin_top_mm'] ?? 16) }}mm;
+        --cv-margin-bottom: {{ (int) ($design['margin_bottom_mm'] ?? 14) }}mm;
         --cv-sidebar-w: {{ (int) ($design['sidebar_width'] ?? 32) }}%;
         --cv-section-gap: {{ (int) ($design['section_gap'] ?? 20) }}px;
         --cv-item-gap: {{ (int) ($design['item_gap'] ?? 12) }}px;
@@ -501,13 +503,13 @@
     .cv-tpl-timeline-ribbon .cv-tr-intro {
         flex: 1;
         min-width: 0;
-        padding: 20px var(--cv-margin) 18px 22px;
+        padding: var(--cv-margin-top) var(--cv-margin) 18px 22px;
         display: flex;
         flex-direction: column;
         justify-content: center;
     }
     .cv-tpl-timeline-ribbon.cv-no-photo .cv-tr-intro {
-        padding: 22px var(--cv-margin) 18px var(--cv-margin);
+        padding: var(--cv-margin-top) var(--cv-margin) 18px var(--cv-margin);
     }
     .cv-tpl-timeline-ribbon .cv-name {
         font-size: 1.9em;
@@ -553,12 +555,12 @@
     .cv-tpl-timeline-ribbon .cv-sidebar {
         width: var(--cv-sidebar-w);
         flex-shrink: 0;
-        padding: 18px 16px var(--cv-margin) var(--cv-margin);
+        padding: 18px 16px var(--cv-margin-bottom) var(--cv-margin);
     }
     .cv-tpl-timeline-ribbon .cv-main {
         flex: 1;
         min-width: 0;
-        padding: 18px var(--cv-margin) var(--cv-margin) 22px;
+        padding: 18px var(--cv-margin) var(--cv-margin-bottom) 22px;
     }
 
     /* =====================================================================
@@ -571,7 +573,7 @@
     .cv-tpl-organic-timeline .cv-ot-header {
         position: relative;
         overflow: hidden;
-        padding: 20px var(--cv-margin) 18px var(--cv-margin);
+        padding: var(--cv-margin-top) var(--cv-margin) 18px var(--cv-margin);
         display: flex;
         align-items: center;
         gap: 22px;
@@ -611,20 +613,20 @@
     .cv-tpl-organic-timeline .cv-sidebar {
         width: var(--cv-sidebar-w);
         flex-shrink: 0;
-        padding: 0 18px var(--cv-margin) var(--cv-margin);
+        padding: 0 18px var(--cv-margin-bottom) var(--cv-margin);
         border-right: 1px solid rgba(15, 23, 42, 0.08);
     }
     .cv-tpl-organic-timeline .cv-main {
         flex: 1;
         min-width: 0;
-        padding: 0 var(--cv-margin) var(--cv-margin) 22px;
+        padding: 0 var(--cv-margin) var(--cv-margin-bottom) 22px;
     }
 
     /* =====================================================================
        TEMPLATE 3 — HARVARD / ATS PURE
        ===================================================================== */
     .cv-tpl-harvard-ats {
-        padding: var(--cv-margin);
+        padding: var(--cv-margin-top) var(--cv-margin) var(--cv-margin-bottom) var(--cv-margin);
     }
     .cv-tpl-harvard-ats .cv-header {
         display: flex;
@@ -669,7 +671,7 @@
         border-top: 5px solid var(--cv-accent);
     }
     .cv-tpl-executive .cv-exec-header {
-        padding: 20px var(--cv-margin) 14px var(--cv-margin);
+        padding: var(--cv-margin-top) var(--cv-margin) 14px var(--cv-margin);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -725,7 +727,7 @@
         margin-top: 2px;
     }
     .cv-tpl-executive .cv-body {
-        padding: 18px var(--cv-margin) var(--cv-margin) var(--cv-margin);
+        padding: 18px var(--cv-margin) var(--cv-margin-bottom) var(--cv-margin);
     }
 
     /* =====================================================================
@@ -740,12 +742,12 @@
     .cv-tpl-modern-left .cv-sidebar {
         width: var(--cv-sidebar-w);
         flex-shrink: 0;
-        padding: var(--cv-margin) 16px var(--cv-margin) var(--cv-margin);
+        padding: var(--cv-margin-top) 16px var(--cv-margin-bottom) var(--cv-margin);
     }
     .cv-tpl-modern-left .cv-main {
         flex: 1;
         min-width: 0;
-        padding: var(--cv-margin) var(--cv-margin) var(--cv-margin) 22px;
+        padding: var(--cv-margin-top) var(--cv-margin) var(--cv-margin-bottom) 22px;
     }
     .cv-tpl-modern-left .cv-name {
         font-size: 1.85em;
@@ -772,13 +774,13 @@
     .cv-tpl-modern-right .cv-main {
         flex: 1;
         min-width: 0;
-        padding: var(--cv-margin) 22px var(--cv-margin) var(--cv-margin);
+        padding: var(--cv-margin-top) 22px var(--cv-margin-bottom) var(--cv-margin);
     }
     .cv-tpl-modern-right .cv-sidebar {
         width: var(--cv-sidebar-w);
         flex-shrink: 0;
         border-left: 1px solid rgba(15, 23, 42, 0.08);
-        padding: var(--cv-margin) var(--cv-margin) var(--cv-margin) 16px;
+        padding: var(--cv-margin-top) var(--cv-margin) var(--cv-margin-bottom) 16px;
     }
     .cv-tpl-modern-right .cv-name {
         font-size: 1.95em;
@@ -797,7 +799,7 @@
        TEMPLATE 7 — SWISS GRID MINIMAL (air généreux sous chaque filet)
        ===================================================================== */
     .cv-tpl-swiss-grid {
-        padding: var(--cv-margin);
+        padding: var(--cv-margin-top) var(--cv-margin) var(--cv-margin-bottom) var(--cv-margin);
     }
     .cv-tpl-swiss-grid .cv-swiss-header {
         display: grid;
@@ -853,7 +855,7 @@
        TEMPLATE 8 — KORA EDITORIAL
        ===================================================================== */
     .cv-tpl-kora-editorial {
-        padding: calc(var(--cv-margin) * 0.72);
+        padding: var(--cv-margin-top) var(--cv-margin) var(--cv-margin-bottom) var(--cv-margin);
         background: #f5f5e9;
     }
     .cv-tpl-kora-editorial .cv-kora-header {
@@ -910,7 +912,7 @@
         background: linear-gradient(to right, var(--cv-sidebar-bg) 0%, var(--cv-sidebar-bg) var(--cv-sidebar-w), #ffffff var(--cv-sidebar-w), #ffffff 100%);
     }
     .cv-tpl-tech-compact .cv-tech-header {
-        padding: 16px var(--cv-margin);
+        padding: var(--cv-margin-top) var(--cv-margin) 16px var(--cv-margin);
         border-bottom: 3px solid var(--cv-accent);
         background: var(--cv-primary);
         color: #ffffff;
@@ -939,12 +941,12 @@
         width: var(--cv-sidebar-w);
         flex-shrink: 0;
         border-right: 1px solid rgba(15, 23, 42, 0.08);
-        padding: 15px 14px var(--cv-margin) var(--cv-margin);
+        padding: 15px 14px var(--cv-margin-bottom) var(--cv-margin);
     }
     .cv-tpl-tech-compact .cv-main {
         flex: 1;
         min-width: 0;
-        padding: 15px var(--cv-margin) var(--cv-margin) 18px;
+        padding: 15px var(--cv-margin) var(--cv-margin-bottom) 18px;
     }
 
     @media print {
@@ -967,7 +969,7 @@
             border-radius: 0 !important;
         }
         .cv-page-break {
-            padding-top: 14mm !important;
+            padding-top: var(--cv-margin-top) !important;
             margin-top: 0 !important;
         }
         .cv-tpl-timeline-ribbon .cv-tr-body {

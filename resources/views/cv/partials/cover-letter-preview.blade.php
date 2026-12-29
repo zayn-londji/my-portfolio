@@ -16,7 +16,7 @@
 @endphp
 
 <div class="cv-sheet" style="border-top: 5px solid {{ $accent }}; padding: 0;">
-    <div style="padding: 15mm 16mm 18mm 16mm;">
+    <div style="padding: {{ (int) ($design['margin_top_mm'] ?? 16) }}mm {{ (int) ($design['margin_mm'] ?? 16) }}mm {{ (int) ($design['margin_bottom_mm'] ?? 14) }}mm {{ (int) ($design['margin_mm'] ?? 16) }}mm;">
         {{-- Matching Sender Header --}}
         <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:18px; padding-bottom:14px; border-bottom:1px solid rgba(15,23,42,0.14);">
             <div>

@@ -12,7 +12,9 @@
     $sidebarBg = $design['sidebar_bg'] ?? '#f5f5e9';
     $sidebarW = max(24, min(40, (int) ($design['sidebar_width'] ?? 32)));
     $mainW = 100 - $sidebarW;
-    $marginMm = max(6, min(22, (int) ($design['margin_mm'] ?? 13)));
+    $marginMm = max(6, min(24, (int) ($design['margin_mm'] ?? 13)));
+    $marginTopMm = max(8, min(28, (int) ($design['margin_top_mm'] ?? 16)));
+    $marginBottomMm = max(8, min(28, (int) ($design['margin_bottom_mm'] ?? 14)));
     $sectionGap = (int) ($design['section_gap'] ?? 20);
     $isDarkSidebar = $schema->isDarkColor($sidebarBg);
     $ruleColor = $pdfService->mixHex($primary, '#ffffff', 0.84);
@@ -96,6 +98,9 @@
     };
     $twoColMainPages = $splitByPageBreak($mainSections);
     $twoColBodyPages = $splitByPageBreak($bodyMainSections);
+    $twoColSidePages = $splitByPageBreak($sidebarSections);
+    $twoColBodyPageCount = max(count($twoColBodyPages), count($twoColSidePages));
+    $twoColMainPageCount = max(count($twoColMainPages), count($twoColSidePages));
 
     // Continuous full-page SVG background for 2-column templates (repeats cleanly on Page 2+)
     $hasFullBg = in_array($templateKey, ['timeline-ribbon', 'modern-left', 'modern-right', 'tech-compact'], true);
@@ -111,9 +116,11 @@
 
     $pageFormat = ($design['page_format'] ?? 'A4') === 'letter' ? 'Letter' : 'A4';
     $pMm = $marginMm * 2.83465;
-    $topPad = in_array($templateKey, ['timeline-ribbon', 'modern-left', 'modern-right', 'executive', 'tech-compact', 'organic-timeline'], true) ? 0 : $marginMm;
+    $topPad = in_array($templateKey, ['timeline-ribbon', 'modern-left', 'modern-right', 'executive', 'tech-compact', 'organic-timeline'], true) ? 0 : $marginTopMm;
     $sidePad = in_array($templateKey, ['timeline-ribbon', 'modern-left', 'modern-right', 'executive', 'tech-compact', 'organic-timeline'], true) ? 0 : $marginMm;
     $mPt = round($marginMm * 2.83465, 1);
+    $topPt = round($marginTopMm * 2.83465, 1);
+    $bottomPt = round($marginBottomMm * 2.83465, 1);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale ?? 'fr' }}">
@@ -154,7 +161,7 @@
                     <img src="{{ $photoPath }}" style="width: 100%; display: block;" alt="">
                 </td>
             @endif
-            <td style="width: {{ $showPhoto ? $mainW : 100 }}%; padding: 34pt {{ $mPt }}pt 22pt {{ $showPhoto ? '14pt' : $mPt.'pt' }}; vertical-align: middle;">
+            <td style="width: {{ $showPhoto ? $mainW : 100 }}%; padding: {{ $topPt }}pt {{ $mPt }}pt 18pt {{ $showPhoto ? '14pt' : $mPt.'pt' }}; vertical-align: middle;">
                 <div style="font-size: 20pt; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
                 @if (filled($basics['headline'] ?? ''))
                     <div style="font-size: 10.5pt; font-weight: bold; color: {{ $accent }}; margin-top: 3pt;">{{ $basics['headline'] }}</div>
@@ -173,46 +180,54 @@
             <td align="center" style="padding: 5.5pt {{ $marginMm }}mm; font-size: 6.9pt; color: {{ $primary }};">
                 @foreach ($contactItems as $ci => $ct)
                     @if ($ci > 0) <span style="color: {{ $accent }};">&nbsp;&middot;&nbsp;</span> @endif
-                    @if ($ct['url']) <a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a> @else {{ $ct['label'] }} @endif
+                    <span style="white-space: nowrap;">@if ($ct['url']) <a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a> @else {{ $ct['label'] }} @endif</span>
                 @endforeach
             </td>
         </tr>
     </table>
 
-    @foreach ($twoColBodyPages as $pIdx => $pageSections)
+    @for ($pIdx = 0; $pIdx < $twoColBodyPageCount; $pIdx++)
+        @php
+            $pageSections = $twoColBodyPages[$pIdx] ?? [];
+            $sidePageSections = $twoColSidePages[$pIdx] ?? [];
+        @endphp
         @if ($pIdx > 0)
             <pagebreak />
         @endif
         <table width="100%" cellpadding="0" cellspacing="0">
             <tr>
-                <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $pIdx > 0 ? '12mm' : '13pt' }} 12pt {{ $marginMm }}mm {{ $marginMm }}mm;">
-                    @if ($pIdx === 0)
-                        @foreach ($sidebarSections as $sIdx => $section)
+                <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $pIdx > 0 ? $topPt.'pt' : '13pt' }} 12pt {{ $bottomPt }}pt {{ $marginMm }}mm;">
+                    @if (count($sidePageSections) > 0)
+                        @foreach ($sidePageSections as $sIdx => $section)
                             @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $sIdx === 0, 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false])
                         @endforeach
                     @else
                         &nbsp;
                     @endif
                 </td>
-                <td width="{{ $mainW }}%" valign="top" style="padding: {{ $pIdx > 0 ? '12mm' : '13pt' }} {{ $marginMm }}mm {{ $marginMm }}mm 16pt;">
-                    @foreach ($pageSections as $mIdx => $section)
-                        @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'useTimeline' => true, 'timelineVariant' => 'hollow', 'allowInlinePageBreak' => false])
-                    @endforeach
+                <td width="{{ $mainW }}%" valign="top" style="padding: {{ $pIdx > 0 ? $topPt.'pt' : '13pt' }} {{ $marginMm }}mm {{ $bottomPt }}pt 16pt;">
+                    @if (count($pageSections) > 0)
+                        @foreach ($pageSections as $mIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'useTimeline' => true, 'timelineVariant' => 'hollow', 'allowInlinePageBreak' => false])
+                        @endforeach
+                    @else
+                        &nbsp;
+                    @endif
                 </td>
             </tr>
         </table>
-    @endforeach
+    @endfor
 
 @elseif ($templateKey === 'organic-timeline')
     {{-- 2. ÉDITORIAL TIMELINE (Soft light header + clean 2 columns + solid timeline) --}}
     <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom: 0.75pt solid {{ $ruleColor }}; background-color: #fbfcfd;">
         <tr>
             @if ($showPhoto)
-                <td width="110" valign="middle" style="padding: 12mm 0 10mm {{ $marginMm }}mm;">
+                <td width="110" valign="middle" style="padding: {{ $marginTopMm }}mm 0 10mm {{ $marginMm }}mm;">
                     <img src="{{ $photoPath }}" style="width: 28mm; height: 32mm; border-radius: {{ $photoRadius }}; border: 1pt solid #cbd5e1;" alt="">
                 </td>
             @endif
-            <td valign="middle" style="padding: 12mm {{ $marginMm }}mm 10mm {{ $showPhoto ? '14pt' : $marginMm.'mm' }};">
+            <td valign="middle" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm 10mm {{ $showPhoto ? '14pt' : $marginMm.'mm' }};">
                 <div style="font-size: 21pt; font-weight: bold; color: {{ $primary }}; line-height: 1.06;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
                 @if (filled($basics['headline'] ?? ''))
                     <div style="font-size: 8.8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1.3pt; color: {{ $mutedColor }}; margin-top: 4pt;">{{ $basics['headline'] }}</div>
@@ -224,13 +239,17 @@
         </tr>
     </table>
 
-    @foreach ($twoColBodyPages as $pIdx => $pageSections)
+    @for ($pIdx = 0; $pIdx < $twoColBodyPageCount; $pIdx++)
+        @php
+            $pageSections = $twoColBodyPages[$pIdx] ?? [];
+            $sidePageSections = $twoColSidePages[$pIdx] ?? [];
+        @endphp
         @if ($pIdx > 0)
             <pagebreak />
         @endif
         <table width="100%" cellpadding="0" cellspacing="0">
             <tr>
-                <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $pIdx > 0 ? '12mm' : '14pt' }} 13pt {{ $marginMm }}mm {{ $marginMm }}mm; border-right: 0.75pt solid {{ $ruleColor }};">
+                <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $pIdx > 0 ? $topPt.'pt' : '14pt' }} 13pt {{ $bottomPt }}pt {{ $marginMm }}mm; border-right: 0.75pt solid {{ $ruleColor }};">
                     @if ($pIdx === 0)
                         <div style="font-size: 9.5pt; font-weight: bold; color: {{ $primary }}; margin-bottom: 6pt;">{{ $ui['contact'] }}</div>
                         @foreach ($contactItems as $ct)
@@ -238,22 +257,28 @@
                                 @if ($ct['url']) <a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a> @else {{ $ct['label'] }} @endif
                             </div>
                         @endforeach
+                    @endif
 
-                        @foreach ($sidebarSections as $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => false, 'inSidebar' => true, 'isDark' => false, 'allowInlinePageBreak' => false])
+                    @if (count($sidePageSections) > 0)
+                        @foreach ($sidePageSections as $sIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => false, 'allowInlinePageBreak' => false])
+                        @endforeach
+                    @elseif ($pIdx > 0)
+                        &nbsp;
+                    @endif
+                </td>
+                <td width="{{ $mainW }}%" valign="top" style="padding: {{ $pIdx > 0 ? $topPt.'pt' : '14pt' }} {{ $marginMm }}mm {{ $bottomPt }}pt 16pt;">
+                    @if (count($pageSections) > 0)
+                        @foreach ($pageSections as $mIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'useTimeline' => true, 'timelineVariant' => 'solid', 'allowInlinePageBreak' => false])
                         @endforeach
                     @else
                         &nbsp;
                     @endif
                 </td>
-                <td width="{{ $mainW }}%" valign="top" style="padding: {{ $pIdx > 0 ? '12mm' : '14pt' }} {{ $marginMm }}mm {{ $marginMm }}mm 16pt;">
-                    @foreach ($pageSections as $mIdx => $section)
-                        @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'useTimeline' => true, 'timelineVariant' => 'solid', 'allowInlinePageBreak' => false])
-                    @endforeach
-                </td>
             </tr>
         </table>
-    @endforeach
+    @endfor
 
 @elseif ($templateKey === 'harvard-ats')
     {{-- 3. HARVARD / ATS PURE --}}
@@ -288,7 +313,7 @@
     <div style="background-color: {{ $accent }}; height: 4pt; font-size: 1pt;">&nbsp;</div>
     <table width="100%" cellpadding="0" cellspacing="0">
         <tr>
-            <td valign="middle" style="padding: 11mm {{ $showPhoto ? '12pt' : $marginMm.'mm' }} 8pt {{ $marginMm }}mm;">
+            <td valign="middle" style="padding: {{ $marginTopMm }}mm {{ $showPhoto ? '12pt' : $marginMm.'mm' }} 8pt {{ $marginMm }}mm;">
                 <div style="font-size: 21pt; font-weight: bold; color: {{ $primary }}; line-height: 1.06;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
                 @if (filled($basics['headline'] ?? ''))
                     <div style="font-size: 10.2pt; font-weight: bold; color: {{ $accent }}; margin-top: 3pt;">{{ $basics['headline'] }}</div>
@@ -298,7 +323,7 @@
                 @endif
             </td>
             @if ($showPhoto)
-                <td width="95" align="right" valign="middle" style="padding: 11mm {{ $marginMm }}mm 8pt 0;">
+                <td width="95" align="right" valign="middle" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm 8pt 0;">
                     <img src="{{ $photoPath }}" style="width: 21mm; height: 23mm; border: 0.75pt solid #cbd5e1;" alt="">
                 </td>
             @endif
@@ -334,7 +359,7 @@
         </div>
     @endif
 
-    <div style="padding: 12pt {{ $marginMm }}mm {{ $marginMm }}mm {{ $marginMm }}mm;">
+    <div style="padding: 12pt {{ $marginMm }}mm {{ $marginBottomMm }}mm {{ $marginMm }}mm;">
         @foreach ($enabledSections as $sIdx => $section)
             @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $sIdx === 0])
         @endforeach
@@ -342,13 +367,17 @@
 
 @elseif ($templateKey === 'modern-left')
     {{-- 5. MODERN SPLIT LEFT (Continuous full-page sidebar) --}}
-    @foreach ($twoColMainPages as $pIdx => $pageSections)
+    @for ($pIdx = 0; $pIdx < $twoColMainPageCount; $pIdx++)
+        @php
+            $pageSections = $twoColMainPages[$pIdx] ?? [];
+            $sidePageSections = $twoColSidePages[$pIdx] ?? [];
+        @endphp
         @if ($pIdx > 0)
             <pagebreak />
         @endif
         <table width="100%" cellpadding="0" cellspacing="0">
             <tr>
-                <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $marginMm }}mm 12pt {{ $marginMm }}mm {{ $marginMm }}mm;">
+                <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $marginTopMm }}mm 12pt {{ $marginBottomMm }}mm {{ $marginMm }}mm;">
                     @if ($pIdx === 0)
                         @if ($showPhoto)
                             <div style="text-align: center; margin-bottom: 12pt;">
@@ -361,15 +390,17 @@
                                 @if ($ct['url']) <a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a> @else {{ $ct['label'] }} @endif
                             </div>
                         @endforeach
+                    @endif
 
-                        @foreach ($sidebarSections as $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => false, 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false])
+                    @if (count($sidePageSections) > 0)
+                        @foreach ($sidePageSections as $sIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false])
                         @endforeach
-                    @else
+                    @elseif ($pIdx > 0)
                         &nbsp;
                     @endif
                 </td>
-                <td width="{{ $mainW }}%" valign="top" style="padding: {{ $marginMm }}mm {{ $marginMm }}mm {{ $marginMm }}mm 16pt;">
+                <td width="{{ $mainW }}%" valign="top" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm {{ $marginBottomMm }}mm 16pt;">
                     @if ($pIdx === 0)
                         <div style="border-bottom: 2pt solid {{ $accent }}; padding-bottom: 9pt; margin-bottom: {{ round($sectionGap * 0.72) }}pt;">
                             <div style="font-size: 19.5pt; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
@@ -382,23 +413,31 @@
                         </div>
                     @endif
 
-                    @foreach ($pageSections as $mIdx => $section)
-                        @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false])
-                    @endforeach
+                    @if (count($pageSections) > 0)
+                        @foreach ($pageSections as $mIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false])
+                        @endforeach
+                    @elseif ($pIdx > 0)
+                        &nbsp;
+                    @endif
                 </td>
             </tr>
         </table>
-    @endforeach
+    @endfor
 
 @elseif ($templateKey === 'modern-right')
     {{-- 6. MODERN SPLIT RIGHT (Continuous full-page right sidebar) --}}
-    @foreach ($twoColMainPages as $pIdx => $pageSections)
+    @for ($pIdx = 0; $pIdx < $twoColMainPageCount; $pIdx++)
+        @php
+            $pageSections = $twoColMainPages[$pIdx] ?? [];
+            $sidePageSections = $twoColSidePages[$pIdx] ?? [];
+        @endphp
         @if ($pIdx > 0)
             <pagebreak />
         @endif
         <table width="100%" cellpadding="0" cellspacing="0">
             <tr>
-                <td width="{{ $mainW }}%" valign="top" style="padding: {{ $marginMm }}mm 16pt {{ $marginMm }}mm {{ $marginMm }}mm;">
+                <td width="{{ $mainW }}%" valign="top" style="padding: {{ $marginTopMm }}mm 16pt {{ $marginBottomMm }}mm {{ $marginMm }}mm;">
                     @if ($pIdx === 0)
                         <div style="border-bottom: 2pt solid {{ $primary }}; padding-bottom: 9pt; margin-bottom: {{ round($sectionGap * 0.72) }}pt;">
                             <div style="font-size: 19.5pt; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
@@ -411,11 +450,15 @@
                         </div>
                     @endif
 
-                    @foreach ($pageSections as $mIdx => $section)
-                        @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false])
-                    @endforeach
+                    @if (count($pageSections) > 0)
+                        @foreach ($pageSections as $mIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false])
+                        @endforeach
+                    @elseif ($pIdx > 0)
+                        &nbsp;
+                    @endif
                 </td>
-                <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $marginMm }}mm {{ $marginMm }}mm {{ $marginMm }}mm 12pt; border-left: 0.75pt solid {{ $ruleColor }};">
+                <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm {{ $marginBottomMm }}mm 12pt; border-left: 0.75pt solid {{ $ruleColor }};">
                     @if ($pIdx === 0)
                         @if ($showPhoto)
                             <div style="text-align: center; margin-bottom: 12pt;">
@@ -428,17 +471,19 @@
                                 @if ($ct['url']) <a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a> @else {{ $ct['label'] }} @endif
                             </div>
                         @endforeach
+                    @endif
 
-                        @foreach ($sidebarSections as $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => false, 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false])
+                    @if (count($sidePageSections) > 0)
+                        @foreach ($sidePageSections as $sIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false])
                         @endforeach
-                    @else
+                    @elseif ($pIdx > 0)
                         &nbsp;
                     @endif
                 </td>
             </tr>
         </table>
-    @endforeach
+    @endfor
 
 @elseif ($templateKey === 'swiss-grid')
     {{-- 7. SWISS GRID MINIMAL --}}
@@ -511,13 +556,18 @@
         </tr>
     </table>
 
-    @foreach ($twoColMainPages as $pIdx => $pageSections)
+    @for ($pIdx = 0; $pIdx < $twoColMainPageCount; $pIdx++)
+        @php
+            $pageSections = $twoColMainPages[$pIdx] ?? [];
+            $sidePageSections = $twoColSidePages[$pIdx] ?? [];
+            $hasSideCard = $pIdx === 0 || count($sidePageSections) > 0;
+        @endphp
         @if ($pIdx > 0)
             <pagebreak />
         @endif
         <table width="100%" cellpadding="0" cellspacing="0">
             <tr>
-                <td width="{{ $sidebarW }}%" valign="top" style="background-color: {{ $pIdx === 0 ? $sidebarBg : 'transparent' }}; border: {{ $pIdx === 0 ? '0.6pt solid #e5e5da' : 'none' }}; padding: 12pt 11pt;">
+                <td width="{{ $sidebarW }}%" valign="top" style="background-color: {{ $hasSideCard ? $sidebarBg : 'transparent' }}; border: {{ $hasSideCard ? '0.6pt solid #e5e5da' : 'none' }}; padding: 12pt 11pt;">
                     @if ($pIdx === 0)
                         <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 7pt;">
                             <tr>
@@ -531,35 +581,41 @@
                                 @if ($ct['url']) <a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a> @else {{ $ct['label'] }} @endif
                             </div>
                         @endforeach
+                    @endif
 
-                        @foreach ($sidebarSections as $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => false, 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false])
+                    @if (count($sidePageSections) > 0)
+                        @foreach ($sidePageSections as $sIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false])
                         @endforeach
-                    @else
+                    @elseif ($pIdx > 0)
                         &nbsp;
                     @endif
                 </td>
                 <td width="3%" style="font-size: 1pt;">&nbsp;</td>
                 <td width="{{ $mainW - 3 }}%" valign="top" style="background-color: #ffffff; border: 0.6pt solid #e5e7eb; padding: 12pt 14pt;">
-                    @foreach ($pageSections as $mIdx => $section)
-                        @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false])
-                    @endforeach
+                    @if (count($pageSections) > 0)
+                        @foreach ($pageSections as $mIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false])
+                        @endforeach
+                    @else
+                        &nbsp;
+                    @endif
                 </td>
             </tr>
         </table>
-    @endforeach
+    @endfor
 
 @else
     {{-- 9. TECH / PRODUCT COMPACT --}}
     <table width="100%" cellpadding="0" cellspacing="0" style="background-color: {{ $primary }}; border-bottom: 2.5pt solid {{ $accent }};">
         <tr>
-            <td valign="middle" style="padding: 11pt 12pt 11pt {{ $marginMm }}mm;">
+            <td valign="middle" style="padding: {{ $marginTopMm }}mm 12pt 11pt {{ $marginMm }}mm;">
                 <div style="font-size: 17.5pt; font-weight: bold; color: #ffffff;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
                 @if (filled($basics['headline'] ?? ''))
                     <div style="font-size: 9pt; color: #a5b4fc; margin-top: 2pt;">{{ $basics['headline'] }}</div>
                 @endif
             </td>
-            <td align="right" valign="middle" style="padding: 11pt {{ $marginMm }}mm 11pt 8pt; font-size: 7.4pt; color: #e2e8f0; line-height: 1.45;">
+            <td align="right" valign="middle" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm 11pt 8pt; font-size: 7.4pt; color: #e2e8f0; line-height: 1.45;">
                 @if (filled($basics['email'] ?? '')) <div>{{ $basics['email'] }}</div> @endif
                 @if (filled($basics['phone'] ?? '')) <div>{{ $basics['phone'] }}</div> @endif
                 @if (filled($basics['location'] ?? '')) <div>{{ $basics['location'] }}</div> @endif
@@ -567,13 +623,17 @@
         </tr>
     </table>
 
-    @foreach ($twoColMainPages as $pIdx => $pageSections)
+    @for ($pIdx = 0; $pIdx < $twoColMainPageCount; $pIdx++)
+        @php
+            $pageSections = $twoColMainPages[$pIdx] ?? [];
+            $sidePageSections = $twoColSidePages[$pIdx] ?? [];
+        @endphp
         @if ($pIdx > 0)
             <pagebreak />
         @endif
         <table width="100%" cellpadding="0" cellspacing="0">
             <tr>
-                <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $pIdx > 0 ? '12mm' : '12pt' }} 11pt {{ $marginMm }}mm {{ $marginMm }}mm; border-right: 0.6pt solid {{ $ruleColor }};">
+                <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $pIdx > 0 ? $topPt.'pt' : '12pt' }} 11pt {{ $bottomPt }}pt {{ $marginMm }}mm; border-right: 0.6pt solid {{ $ruleColor }};">
                     @if ($pIdx === 0)
                         @if ($showPhoto)
                             <div style="margin-bottom: 10pt;">
@@ -588,22 +648,28 @@
                                 @if (filled($lnk['url'] ?? '')) <div style="font-size: 7.3pt; color: {{ $sideContactColor }}; margin-bottom: 3pt;">{{ $lnk['label'] ?: $schema->shortDisplayUrl($lnk['url']) }}</div> @endif
                             @endforeach
                         @endif
+                    @endif
 
-                        @foreach ($sidebarSections as $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => false, 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false])
+                    @if (count($sidePageSections) > 0)
+                        @foreach ($sidePageSections as $sIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false])
                         @endforeach
-                    @else
+                    @elseif ($pIdx > 0)
                         &nbsp;
                     @endif
                 </td>
-                <td width="{{ $mainW }}%" valign="top" style="padding: {{ $pIdx > 0 ? '12mm' : '12pt' }} {{ $marginMm }}mm {{ $marginMm }}mm 14pt;">
-                    @foreach ($pageSections as $mIdx => $section)
-                        @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false])
-                    @endforeach
+                <td width="{{ $mainW }}%" valign="top" style="padding: {{ $pIdx > 0 ? $topPt.'pt' : '12pt' }} {{ $marginMm }}mm {{ $bottomPt }}pt 14pt;">
+                    @if (count($pageSections) > 0)
+                        @foreach ($pageSections as $mIdx => $section)
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false])
+                        @endforeach
+                    @elseif ($pIdx > 0)
+                        &nbsp;
+                    @endif
                 </td>
             </tr>
         </table>
-    @endforeach
+    @endfor
 @endif
 
 </body>

@@ -687,8 +687,16 @@
                                 <input type="range" min="1.15" max="1.7" step="0.02" wire:model.live="design.line_height" class="w-full accent-[#2563eb]">
                             </label>
                             <label class="block">
-                                <div class="flex justify-between mb-1"><span>Marges</span><strong>{{ $design['margin_mm'] ?? 13 }} mm</strong></div>
-                                <input type="range" min="6" max="22" step="1" wire:model.live="design.margin_mm" class="w-full accent-[#2563eb]">
+                                <div class="flex justify-between mb-1"><span>Marge haute (Top)</span><strong>{{ $design['margin_top_mm'] ?? 16 }} mm</strong></div>
+                                <input type="range" min="8" max="28" step="1" wire:model.live="design.margin_top_mm" class="w-full accent-[#2563eb]">
+                            </label>
+                            <label class="block">
+                                <div class="flex justify-between mb-1"><span>Marge basse (Bottom)</span><strong>{{ $design['margin_bottom_mm'] ?? 14 }} mm</strong></div>
+                                <input type="range" min="8" max="28" step="1" wire:model.live="design.margin_bottom_mm" class="w-full accent-[#2563eb]">
+                            </label>
+                            <label class="block">
+                                <div class="flex justify-between mb-1"><span>Marges gauche / droite</span><strong>{{ $design['margin_mm'] ?? 13 }} mm</strong></div>
+                                <input type="range" min="6" max="24" step="1" wire:model.live="design.margin_mm" class="w-full accent-[#2563eb]">
                             </label>
                             @if ($activeTemplateMeta['supports_sidebar'] ?? false)
                                 <label class="block">

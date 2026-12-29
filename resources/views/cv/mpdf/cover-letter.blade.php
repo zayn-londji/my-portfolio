@@ -7,7 +7,9 @@
     $mutedColor = $design['muted_color'] ?? '#5b6472';
     $ruleColor = $pdfService->mixHex($primary, '#ffffff', 0.82);
     $bodyFont = ($design['font_pairing'] ?? '') === 'merriweather-inter' ? 'dejavuserif' : 'dejavusans';
-    $marginMm = max(14, min(22, (int) ($design['margin_mm'] ?? 16)));
+    $marginMm = max(12, min(24, (int) ($design['margin_mm'] ?? 16)));
+    $marginTopMm = max(12, min(28, (int) ($design['margin_top_mm'] ?? 16)));
+    $marginBottomMm = max(12, min(28, (int) ($design['margin_bottom_mm'] ?? 14)));
     $paragraphs = array_values(array_filter(
         preg_split('/\r?\n\s*\r?\n/', trim((string) ($letter->body ?? ''))) ?: [],
         fn (string $p): bool => trim($p) !== ''
@@ -40,7 +42,7 @@
     {{-- Accent Top Rule matching CV --}}
     <div style="background-color: {{ $accent }}; height: 4pt; font-size: 1pt;">&nbsp;</div>
 
-    <div style="padding: 12mm {{ $marginMm }}mm {{ $marginMm }}mm {{ $marginMm }}mm;">
+    <div style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm {{ $marginBottomMm }}mm {{ $marginMm }}mm;">
         {{-- Sender Header --}}
         <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; border-bottom: 0.75pt solid {{ $ruleColor }};">
             <tr>

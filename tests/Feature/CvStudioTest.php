@@ -283,6 +283,40 @@ class CvStudioTest extends TestCase
 
             $this->assertStringStartsWith('%PDF', $response->getContent(), "Template {$tpl} did not produce a valid PDF");
         }
+
+        // Verify multi-page sidebar + main page_break_before renders cleanly in mPDF
+        $multiSections = $resume->sections;
+        $multiSections[] = [
+            'id' => 'sec-main-p2',
+            'type' => 'custom',
+            'title' => 'Projets Page 2',
+            'enabled' => true,
+            'page_break_before' => true,
+            'column' => 'main',
+            'content' => '',
+            'items' => [
+                ['id' => 'mp2-1', 'enabled' => true, 'title' => 'Projet Principal', 'subtitle' => 'Impact', 'date' => '2026', 'description' => 'Détail page 2.'],
+            ],
+        ];
+        $multiSections[] = [
+            'id' => 'sec-side-p2',
+            'type' => 'custom',
+            'title' => 'Chiffres Page 2',
+            'enabled' => true,
+            'page_break_before' => true,
+            'column' => 'sidebar',
+            'content' => '',
+            'items' => [
+                ['id' => 'sp2-1', 'enabled' => true, 'title' => '45+ articles', 'subtitle' => 'Top 1 Google', 'date' => '', 'description' => ''],
+            ],
+        ];
+        $resume->update([
+            'template' => 'timeline-ribbon',
+            'sections' => $schema->normalizeSections($multiSections, 'fr'),
+            'design' => array_merge($schema->defaultDesign('timeline-ribbon'), ['show_photo' => false]),
+        ]);
+        $multiPdfBytes = app(CvPdfExportService::class)->generatePdfBytes($resume);
+        $this->assertStringStartsWith('%PDF', $multiPdfBytes);
     }
 
     public function test_pdf_export_falls_back_gracefully_when_driver_is_print(): void
@@ -311,7 +345,9 @@ class CvStudioTest extends TestCase
             ->call('addSection', 'certifications')
             ->call('applyDensity', 'airy')
             ->set('design.divider_style', 'top-rule')
-            ->set('design.skills_style', 'grid-2');
+            ->set('design.skills_style', 'grid-2')
+            ->set('design.margin_top_mm', 22)
+            ->set('design.margin_bottom_mm', 19);
 
         $resume->refresh();
         $this->assertSame('CV CMO Édité', $resume->title);
@@ -319,6 +355,8 @@ class CvStudioTest extends TestCase
         $this->assertSame('airy', $resume->design['density']);
         $this->assertSame(26, $resume->design['section_gap']);
         $this->assertSame(15, $resume->design['item_gap']);
+        $this->assertSame(22, $resume->design['margin_top_mm']);
+        $this->assertSame(19, $resume->design['margin_bottom_mm']);
         $this->assertSame('top-rule', $resume->design['divider_style']);
         $this->assertSame('grid-2', $resume->design['skills_style']);
         $this->assertTrue(collect($resume->sections)->contains(fn ($s) => $s['type'] === 'certifications'));

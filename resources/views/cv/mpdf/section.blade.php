@@ -38,7 +38,7 @@
         ? "border-top: 0.75pt solid {$ruleColor}; padding-top: ".round($sectionGap * 0.62)."pt; margin-top: ".round($sectionGap * 0.58)."pt;"
         : ($isFirst ? '' : 'margin-top: '.round($sectionGap * 0.76).'pt;');
 
-    $itemPadBottom = round($itemGap * 0.72).'pt';
+    $itemPadBottom = round($itemGap * 0.82).'pt';
 @endphp
 
 @if (($section['enabled'] ?? true) && ($type === 'summary' ? filled($section['content'] ?? '') : (filled($section['content'] ?? '') || count($items) > 0)))
@@ -47,21 +47,27 @@
     @endif
 
     @if (! $isFirst && ! ($allowInlinePageBreak && $pageBreak))
-        <div style="height: {{ round($sectionGap * 0.65) }}pt; font-size: 1pt; line-height: 1;">&nbsp;</div>
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+            <tr><td style="height: {{ round($sectionGap * 0.78) }}pt; font-size: 1pt; line-height: 1;">&nbsp;</td></tr>
+        </table>
     @endif
 
-    <div style="{{ $hasTopRule ? "border-top: 0.75pt solid {$ruleColor}; padding-top: ".round($sectionGap * 0.55)."pt;" : '' }}">
+    <div style="{{ $hasTopRule ? "border-top: 0.75pt solid {$ruleColor}; padding-top: ".round($sectionGap * 0.58)."pt;" : '' }}">
         @unless ($hideHeading)
             @if ($dividerStyle === 'accent-bar')
-                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; margin-bottom: 7pt; page-break-after: avoid;">
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; page-break-after: avoid;">
                     <tr>
                         <td width="3" style="width: 3pt; background-color: {{ $aColor }}; font-size: 1pt;">&nbsp;</td>
                         <td width="7" style="width: 7pt; font-size: 1pt;">&nbsp;</td>
                         <td style="{{ $headingStyle }}">{{ $section['title'] }}</td>
                     </tr>
+                    <tr><td colspan="3" style="height: 7pt; font-size: 1pt; line-height: 1;">&nbsp;</td></tr>
                 </table>
             @else
-                <div style="{{ $headingStyle }} page-break-after: avoid;">{{ $section['title'] }}</div>
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; page-break-after: avoid;">
+                    <tr><td style="{{ str_replace('margin: 0 0 7pt 0;', 'margin: 0;', str_replace('margin: 0 0 8pt 0;', 'margin: 0;', $headingStyle)) }}">{{ $section['title'] }}</td></tr>
+                    <tr><td style="height: 6pt; font-size: 1pt; line-height: 1;">&nbsp;</td></tr>
+                </table>
             @endif
         @endunless
 
@@ -109,7 +115,7 @@
                             $filledDots = (int) round($level / 20);
                             $isLast = $iIdx === count($items) - 1;
                         @endphp
-                        <div style="margin-bottom: {{ $isLast ? '0' : '7pt' }}; page-break-inside: avoid;">
+                        <div style="margin-bottom: 0; page-break-inside: avoid;">
                             <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
                                 <tr>
                                     <td style="font-size: 8.2pt; font-weight: bold; color: {{ $pColor }}; padding-bottom: 1.5pt;">{{ $item['category'] ?? '' }}</td>
@@ -150,6 +156,11 @@
                                 </table>
                             @endif
                         </div>
+                        @if (! $isLast)
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                <tr><td style="height: 6.5pt; font-size: 1pt; line-height: 1;">&nbsp;</td></tr>
+                            </table>
+                        @endif
                     @endforeach
                 @endif
             @else
@@ -165,9 +176,9 @@
                                 <td style="width: 14pt; vertical-align: top; padding-top: 2pt; text-align: center; font-size: 8.5pt; line-height: 1; color: {{ $nodeBorder }};">
                                     {!! $timelineVariant === 'solid' ? '&#9679;' : '&#9675;' !!}
                                 </td>
-                                <td style="vertical-align: top; padding-left: 5pt; padding-bottom: {{ $bottomSpace }}; border-left: 0.85pt solid {{ $lineHex }};">
+                                <td style="vertical-align: top; padding-left: 5pt; padding-bottom: 1pt; border-left: 0.85pt solid {{ $lineHex }};">
                     @else
-                        <div style="margin-bottom: {{ $bottomSpace }}; page-break-inside: avoid;">
+                        <div style="page-break-inside: avoid;">
                     @endif
 
                     @switch($type)
@@ -273,9 +284,11 @@
                                 <div style="font-size: 8.1pt; font-weight: bold; color: {{ $aColor }}; margin-top: 1pt;">{{ $item['role'] }}</div>
                             @endif
                             @if (filled($item['impact'] ?? ''))
-                                <div style="margin-top: 2.5pt;">
-                                    <span style="background-color: {{ $softBg }}; color: {{ $pColor }}; font-size: 7.2pt; font-weight: bold; padding: 1.5pt 5pt;">{{ $item['impact'] }}</span>
-                                </div>
+                                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; margin-top: 3pt; margin-bottom: 1pt;">
+                                    <tr>
+                                        <td style="background-color: {{ $isDark ? 'rgba(255,255,255,0.10)' : '#f8fafc' }}; border-left: 2pt solid {{ $aColor }}; padding: 2.5pt 6pt; font-size: 7.3pt; font-weight: bold; color: {{ $pColor }};">{{ $item['impact'] }}</td>
+                                    </tr>
+                                </table>
                             @endif
                             @if (filled($item['description'] ?? ''))
                                 <div style="font-size: 8.1pt; color: {{ $tColor }}; margin-top: 3pt; line-height: 1.4;">{!! $schema->formatRichText($item['description'] ?? '') !!}</div>
@@ -339,9 +352,20 @@
                     @if ($useTimeline)
                                 </td>
                             </tr>
+                            @if (! $isLast)
+                                <tr>
+                                    <td style="width: 14pt; font-size: 1pt; line-height: 1;">&nbsp;</td>
+                                    <td style="height: {{ $bottomSpace }}; border-left: 0.85pt solid {{ $lineHex }}; font-size: 1pt; line-height: 1;">&nbsp;</td>
+                                </tr>
+                            @endif
                         </table>
                     @else
                         </div>
+                        @if (! $isLast)
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                <tr><td style="height: {{ $bottomSpace }}; font-size: 1pt; line-height: 1;">&nbsp;</td></tr>
+                            </table>
+                        @endif
                     @endif
                 @endforeach
             @endif
