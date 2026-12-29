@@ -8,6 +8,7 @@ use App\Services\CacheMaintenanceService;
 use App\Services\SeoService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -164,6 +165,15 @@ class SeoManager extends Page implements HasSchemas
                                         if ($issues->isEmpty()) {
                                             $issuesHtml = '<div class="zseo-empty-ok">Aucune alerte détectée. Votre socle SEO technique et éditorial est propre.</div>';
                                         } else {
+                                            $categories = $issues->groupBy('category')->map->count()->sortDesc();
+                                            $filterBar = '<div class="zseo-filter-bar">'
+                                                .'<button type="button" class="zseo-filter-pill" :class="cat === \'all\' ? \'is-active\' : \'\'" @click="cat = \'all\'">Tout ('.$issues->count().')</button>';
+                                            foreach ($categories as $catName => $catCount) {
+                                                $catJs = e((string) json_encode((string) $catName, JSON_UNESCAPED_UNICODE));
+                                                $filterBar .= '<button type="button" class="zseo-filter-pill" :class="cat === '.$catJs.' ? \'is-active\' : \'\'" @click="cat = '.$catJs.'">'.e((string) $catName).' ('.$catCount.')</button>';
+                                            }
+                                            $filterBar .= '</div>';
+
                                             $rows = $issues->map(function (array $issue): string {
                                                 $sevTone = match ($issue['severity']) {
                                                     'error' => 'is-error',
@@ -175,11 +185,12 @@ class SeoManager extends Page implements HasSchemas
                                                     'warning' => 'Attention',
                                                     default => 'Conseil',
                                                 };
+                                                $catJs = e((string) json_encode((string) $issue['category'], JSON_UNESCAPED_UNICODE));
                                                 $actionLink = $issue['edit_url']
                                                     ? '<a href="'.e($issue['edit_url']).'" class="zseo-action-btn">Corriger</a>'
                                                     : '';
 
-                                                return '<div class="zseo-issue-row">'
+                                                return '<div class="zseo-issue-row" x-show="cat === \'all\' || cat === '.$catJs.'" x-transition.opacity.duration.150ms>'
                                                     .'<div class="zseo-issue-main">'
                                                     .'<div class="zseo-issue-meta">'
                                                     .'<span class="zseo-pill '.$sevTone.'">'.$sevLabel.'</span>'
@@ -192,7 +203,7 @@ class SeoManager extends Page implements HasSchemas
                                                     .'</div>';
                                             })->implode('');
 
-                                            $issuesHtml = '<div class="zseo-issues-scroll">'.$rows.'</div>';
+                                            $issuesHtml = '<div x-data="{ cat: \'all\' }">'.$filterBar.'<div class="zseo-issues-scroll">'.$rows.'</div></div>';
                                         }
 
                                         return new HtmlString(
@@ -206,14 +217,17 @@ class SeoManager extends Page implements HasSchemas
                                             .'<div class="zseo-card">'
                                             .'<p class="zseo-kpi-label">URLs dans le Sitemap</p>'
                                             .'<div class="zseo-kpi-row"><span class="zseo-kpi-value">'.$report['indexable_urls_count'].'</span></div>'
+                                            .'<p class="zseo-kpi-sub">Pages &amp; contenus indexables</p>'
                                             .'</div>'
                                             .'<div class="zseo-card">'
                                             .'<p class="zseo-kpi-label">Redirections actives</p>'
                                             .'<div class="zseo-kpi-row"><span class="zseo-kpi-value">'.$report['active_redirects_count'].'</span></div>'
+                                            .'<p class="zseo-kpi-sub">Règles 301 / 302 / 410 en vigueur</p>'
                                             .'</div>'
                                             .'<div class="zseo-card">'
                                             .'<p class="zseo-kpi-label">Contenus en noindex</p>'
                                             .'<div class="zseo-kpi-row"><span class="zseo-kpi-value">'.$report['noindex_count'].'</span></div>'
+                                            .'<p class="zseo-kpi-sub">Exclus volontairement de Google</p>'
                                             .'</div>'
                                             .'</div>'
                                             .'<div class="zseo-split">'
@@ -560,48 +574,55 @@ class SeoManager extends Page implements HasSchemas
                 ->icon(Heroicon::OutlinedCheck)
                 ->action('save'),
 
-            Action::make('sitemap')
-                ->label('Sitemap XML')
-                ->icon(Heroicon::OutlinedMap)
-                ->color('gray')
-                ->url(route('seo.sitemap'), shouldOpenInNewTab: true),
+            ActionGroup::make([
+                Action::make('sitemap')
+                    ->label('Ouvrir Sitemap XML')
+                    ->icon(Heroicon::OutlinedMap)
+                    ->url(route('seo.sitemap'), shouldOpenInNewTab: true),
 
-            Action::make('robots')
-                ->label('robots.txt')
-                ->icon(Heroicon::OutlinedDocumentText)
-                ->color('gray')
-                ->url(route('seo.robots'), shouldOpenInNewTab: true),
+                Action::make('robots')
+                    ->label('Ouvrir robots.txt')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->url(route('seo.robots'), shouldOpenInNewTab: true),
 
-            Action::make('llms')
-                ->label('llms.txt')
-                ->icon(Heroicon::OutlinedSparkles)
-                ->color('gray')
-                ->url(route('seo.llms'), shouldOpenInNewTab: true),
+                Action::make('llms')
+                    ->label('Ouvrir llms.txt')
+                    ->icon(Heroicon::OutlinedSparkles)
+                    ->url(route('seo.llms'), shouldOpenInNewTab: true),
 
-            Action::make('indexNowPing')
-                ->label('Ping IndexNow')
-                ->icon(Heroicon::OutlinedPaperAirplane)
-                ->color('gray')
-                ->action('pingIndexNow'),
+                Action::make('indexNowPing')
+                    ->label('Ping IndexNow')
+                    ->icon(Heroicon::OutlinedPaperAirplane)
+                    ->action('pingIndexNow'),
 
-            Action::make('generateIndexNowKey')
-                ->label('Générer clé IndexNow')
-                ->icon(Heroicon::OutlinedKey)
+                Action::make('generateIndexNowKey')
+                    ->label('Générer clé IndexNow')
+                    ->icon(Heroicon::OutlinedKey)
+                    ->action('generateIndexNowKey'),
+            ])
+                ->label('Fichiers & IndexNow')
+                ->icon(Heroicon::OutlinedGlobeAlt)
                 ->color('gray')
-                ->action('generateIndexNowKey'),
+                ->button(),
 
-            Action::make('clearSeoCache')
-                ->label('Vider le cache SEO')
-                ->icon(Heroicon::OutlinedArrowPath)
+            ActionGroup::make([
+                Action::make('clearSeoCache')
+                    ->label('Vider le cache SEO')
+                    ->icon(Heroicon::OutlinedArrowPath)
+                    ->color('warning')
+                    ->action('clearSeoCache'),
+
+                Action::make('clearAllCache')
+                    ->label('Purger SEO + maintenance')
+                    ->icon(Heroicon::OutlinedTrash)
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->action('clearAllCache'),
+            ])
+                ->label('Cache')
+                ->icon(Heroicon::OutlinedBolt)
                 ->color('warning')
-                ->action('clearSeoCache'),
-
-            Action::make('clearAllCache')
-                ->label('Tout purger')
-                ->icon(Heroicon::OutlinedTrash)
-                ->color('danger')
-                ->requiresConfirmation()
-                ->action('clearAllCache'),
+                ->button(),
         ];
     }
 

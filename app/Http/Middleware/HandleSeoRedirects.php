@@ -67,7 +67,7 @@ class HandleSeoRedirects
 
         $response = $next($request);
 
-        if ($response->getStatusCode() === 404 && ! $this->isIgnoredAssetPath($currentPath)) {
+        if ($response->getStatusCode() === 404 && ! SeoNotFoundLog::isNoisePath($currentPath)) {
             $seo = app(SeoService::class);
             $hasUnpublished = $seo->hasUnpublishedMatchingSlug($currentPath);
             $parent = (SiteSetting::bool('seo_auto_redirect_parent', true) && ! $hasUnpublished)
@@ -87,13 +87,5 @@ class HandleSeoRedirects
         }
 
         return $response;
-    }
-
-    private function isIgnoredAssetPath(string $path): bool
-    {
-        return preg_match('/\.(?:css|js|map|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|pdf|xml|txt|json|webmanifest|mp4|webm)$/i', $path) === 1
-            || str_starts_with($path, '/build/')
-            || str_starts_with($path, '/storage/')
-            || str_starts_with($path, '/.well-known/');
     }
 }

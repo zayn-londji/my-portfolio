@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Posts\Schemas;
 
+use App\Services\ContentSeoAnalyzer;
+use App\Services\SeoService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -120,21 +122,34 @@ class PostForm
                                     ->columnSpanFull(),
 
                                 Placeholder::make('content_live_metrics')
-                                    ->label('Indicateurs rédactionnels en direct')
+                                    ->label('Indicateurs rédactionnels & SEO en direct')
                                     ->content(function (Get $get): HtmlString {
-                                        $md = (string) ($get('content_markdown') ?? '');
-                                        $words = str_word_count(strip_tags($md));
-                                        $minutes = max(1, (int) ceil($words / 200));
-                                        $h2Count = preg_match_all('/^##\s+/m', $md);
-                                        $h3Count = preg_match_all('/^###\s+/m', $md);
-                                        $linksCount = preg_match_all('/\[[^\]]+\]\([^)]+\)/', $md);
+                                        $report = app(ContentSeoAnalyzer::class)->analyzePostData([
+                                            'title' => $get('title'),
+                                            'slug' => $get('slug'),
+                                            'excerpt' => $get('excerpt'),
+                                            'content_markdown' => $get('content_markdown'),
+                                            'meta_title' => $get('meta_title'),
+                                            'meta_description' => $get('meta_description'),
+                                            'focus_keyword' => $get('focus_keyword'),
+                                            'cover_image' => $get('cover_image'),
+                                            'cover_image_alt' => $get('cover_image_alt'),
+                                        ]);
+                                        $m = $report['metrics'];
+                                        $kw = trim((string) ($get('focus_keyword') ?? ''));
+                                        $kwPill = $kw !== ''
+                                            ? '<span class="zseo-metric-pill">Mot-clé : '.$report['keyword_count'].'× ('.$report['keyword_density'].'%)</span>'
+                                            : '';
 
                                         return new HtmlString(
                                             '<div class="zseo-metrics-bar">'
-                                            .'<span class="zseo-metric-pill">'.$words.' mots</span>'
-                                            .'<span class="zseo-metric-pill">~'.$minutes.' min de lecture</span>'
-                                            .'<span class="zseo-metric-pill">'.$h2Count.' H2 · '.$h3Count.' H3</span>'
-                                            .'<span class="zseo-metric-pill">'.$linksCount.' lien(s)</span>'
+                                            .'<span class="zseo-metric-pill">'.$m['words'].' mots</span>'
+                                            .'<span class="zseo-metric-pill">~'.$m['reading_minutes'].' min de lecture</span>'
+                                            .'<span class="zseo-metric-pill">'.$m['h2_count'].' H2 · '.$m['h3_count'].' H3</span>'
+                                            .'<span class="zseo-metric-pill">'.$m['internal_count'].' lien(s) interne(s)</span>'
+                                            .'<span class="zseo-metric-pill">'.$m['external_count'].' lien(s) externe(s)</span>'
+                                            .'<span class="zseo-metric-pill">'.$m['images_count'].' image(s)</span>'
+                                            .$kwPill
                                             .'</div>'
                                         );
                                     })
@@ -401,13 +416,15 @@ class PostForm
                                         Placeholder::make('serp_preview')
                                             ->label('Aperçu résultat Google')
                                             ->content(function (Get $get): HtmlString {
+                                                $seo = app(SeoService::class);
                                                 $title = e($get('meta_title') ?: ($get('title') ?: 'Titre de votre article | Zayn LONDJI'));
                                                 $slug = e($get('slug') ?: 'slug-de-votre-article');
-                                                $desc = e($get('meta_description') ?: ($get('excerpt') ?: 'Rédigez une meta description claire (130–160 caractères) pour maximiser votre taux de clic dans Google.'));
+                                                $desc = e($get('meta_description') ?: ($get('excerpt') ?: 'Rédigez une meta description claire (120–160 caractères) pour maximiser votre taux de clic dans Google.'));
+                                                $base = e($seo->baseUrl());
 
                                                 return new HtmlString(
                                                     '<div class="zseo-serp-card">'
-                                                    .'<div class="zseo-serp-url">https://zaynlondji.com › blog › '.$slug.'</div>'
+                                                    .'<div class="zseo-serp-url">'.$base.' › blog › '.$slug.'</div>'
                                                     .'<div class="zseo-serp-title">'.Str::limit($title, 65).'</div>'
                                                     .'<div class="zseo-serp-desc">'.Str::limit($desc, 165).'</div>'
                                                     .'</div>'
@@ -417,58 +434,132 @@ class PostForm
                                         Placeholder::make('seo_checklist')
                                             ->label('Checklist SEO temps réel')
                                             ->content(function (Get $get): HtmlString {
-                                                $kw = mb_strtolower(trim((string) ($get('focus_keyword') ?? '')));
-                                                $title = (string) ($get('meta_title') ?: $get('title') ?: '');
-                                                $slug = (string) ($get('slug') ?? '');
-                                                $desc = (string) ($get('meta_description') ?: $get('excerpt') ?: '');
-                                                $body = (string) ($get('content_markdown') ?? '');
-                                                $words = str_word_count(strip_tags($body));
-                                                $hasH2 = (bool) preg_match('/^##\s+/m', $body);
-                                                $hasCoverAndAlt = filled($get('cover_image')) && filled($get('cover_image_alt'));
+                                                $report = app(ContentSeoAnalyzer::class)->analyzePostData([
+                                                    'title' => $get('title'),
+                                                    'slug' => $get('slug'),
+                                                    'excerpt' => $get('excerpt'),
+                                                    'content_markdown' => $get('content_markdown'),
+                                                    'meta_title' => $get('meta_title'),
+                                                    'meta_description' => $get('meta_description'),
+                                                    'focus_keyword' => $get('focus_keyword'),
+                                                    'cover_image' => $get('cover_image'),
+                                                    'cover_image_alt' => $get('cover_image_alt'),
+                                                ]);
 
-                                                $checks = [
-                                                    [
-                                                        'ok' => mb_strlen($title) >= 40 && mb_strlen($title) <= 65,
-                                                        'label' => 'Meta Title optimal ('.mb_strlen($title).' car. · cible 45–60)',
-                                                    ],
-                                                    [
-                                                        'ok' => mb_strlen($desc) >= 120 && mb_strlen($desc) <= 165,
-                                                        'label' => 'Meta Description optimale ('.mb_strlen($desc).' car. · cible 125–160)',
-                                                    ],
-                                                    [
-                                                        'ok' => $kw !== '' && str_contains(mb_strtolower($title), $kw),
-                                                        'label' => $kw === '' ? 'Définir un mot-clé principal (Focus Keyword)' : 'Mot-clé présent dans le titre',
-                                                    ],
-                                                    [
-                                                        'ok' => $kw !== '' && (str_contains(mb_strtolower($slug), Str::slug($kw)) || str_contains(mb_strtolower($body), $kw)),
-                                                        'label' => 'Mot-clé présent dans le slug ou le corps',
-                                                    ],
-                                                    [
-                                                        'ok' => $hasH2 && $words >= 300,
-                                                        'label' => 'Structure H2 + contenu riche ('.$words.' mots)',
-                                                    ],
-                                                    [
-                                                        'ok' => $hasCoverAndAlt,
-                                                        'label' => 'Image de couverture + texte Alt SEO renseignés',
-                                                    ],
-                                                ];
-
-                                                $score = collect($checks)->where('ok', true)->count();
-                                                $total = count($checks);
-                                                $pct = (int) round(($score / $total) * 100);
+                                                $pct = $report['score'];
                                                 $badgeTone = $pct >= 80 ? 'is-emerald' : ($pct >= 50 ? 'is-amber' : 'is-rose');
 
-                                                $rows = collect($checks)->map(function (array $c): string {
+                                                $rows = collect($report['checks'])->map(function (array $c): string {
                                                     $dot = $c['ok'] ? '<span class="zseo-checklist-dot-ok">✓</span>' : '<span class="zseo-checklist-dot-warn">•</span>';
 
                                                     return '<li class="zseo-checklist-li">'.$dot.'<span>'.e($c['label']).'</span></li>';
                                                 })->implode('');
 
+                                                $densityInfo = filled($get('focus_keyword'))
+                                                    ? '<p class="zseo-muted-note">Densité mot-clé : '.$report['keyword_count'].' occurrence(s) ('.$report['keyword_density'].'%).</p>'
+                                                    : '';
+
                                                 return new HtmlString(
                                                     '<div class="zseo-checklist-card">'
-                                                    .'<div class="zseo-checklist-head"><span class="zseo-checklist-label">Score SEO</span><span class="zseo-pill '.$badgeTone.'">'.$pct.'% ('.$score.'/'.$total.')</span></div>'
+                                                    .'<div class="zseo-checklist-head"><span class="zseo-checklist-label">Score SEO · '.e($report['grade']).'</span><span class="zseo-pill '.$badgeTone.'">'.$pct.'% ('.$report['passed_count'].'/'.$report['total_count'].')</span></div>'
                                                     .'<div class="zseo-progress" style="margin-top:0;"><div class="zseo-progress-bar '.$badgeTone.'" style="width: '.$pct.'%;"></div></div>'
                                                     .'<ul class="zseo-checklist-ul">'.$rows.'</ul>'
+                                                    .$densityInfo
+                                                    .'</div>'
+                                                );
+                                            }),
+                                    ]),
+
+                                Section::make('Maillage interne & Liens détectés')
+                                    ->description('Visualisez tous les liens internes et externes présents dans l’article et copiez en 1 clic des suggestions de maillage pertinentes.')
+                                    ->columns(2)
+                                    ->schema([
+                                        Placeholder::make('detected_links_overview')
+                                            ->label('Liens détectés dans le contenu')
+                                            ->content(function (Get $get): HtmlString {
+                                                $links = app(ContentSeoAnalyzer::class)->analyzeLinks((string) ($get('content_markdown') ?? ''));
+
+                                                $internalHtml = '';
+                                                if ($links['internal_count'] === 0) {
+                                                    $internalHtml = '<p class="zseo-muted-note">Aucun lien interne détecté. Ajoutez au moins 1 lien vers un article, une étude de cas ou une page service.</p>';
+                                                } else {
+                                                    $rows = collect($links['internal_links'])->map(fn (array $l): string => '<div class="zseo-link-item">'
+                                                        .'<div class="zseo-link-body">'
+                                                        .'<span class="zseo-link-anchor">'.e($l['anchor']).'</span>'
+                                                        .'<span class="zseo-link-url">'.e($l['url']).'</span>'
+                                                        .'</div>'
+                                                        .'<span class="zseo-pill is-emerald">Interne</span>'
+                                                        .'</div>'
+                                                    )->implode('');
+                                                    $internalHtml = '<div class="zseo-link-list">'.$rows.'</div>';
+                                                }
+
+                                                $externalHtml = '';
+                                                if ($links['external_count'] === 0) {
+                                                    $externalHtml = '<p class="zseo-muted-note">Aucun lien externe détecté (source officielle ou référence).</p>';
+                                                } else {
+                                                    $rows = collect($links['external_links'])->map(fn (array $l): string => '<div class="zseo-link-item">'
+                                                        .'<div class="zseo-link-body">'
+                                                        .'<span class="zseo-link-anchor">'.e($l['anchor']).'</span>'
+                                                        .'<span class="zseo-link-url">'.e($l['host']).'</span>'
+                                                        .'</div>'
+                                                        .'<span class="zseo-pill is-blue">Externe</span>'
+                                                        .'</div>'
+                                                    )->implode('');
+                                                    $externalHtml = '<div class="zseo-link-list">'.$rows.'</div>';
+                                                }
+
+                                                return new HtmlString(
+                                                    '<div class="zseo-checklist-card">'
+                                                    .'<div class="zseo-checklist-head"><span class="zseo-checklist-label">Maillage interne</span><span class="zseo-pill '.($links['internal_count'] > 0 ? 'is-emerald' : 'is-amber').'">'.$links['internal_count'].'</span></div>'
+                                                    .$internalHtml
+                                                    .'<div class="zseo-checklist-head" style="margin-top:0.5rem;"><span class="zseo-checklist-label">Liens externes</span><span class="zseo-pill '.($links['external_count'] > 0 ? 'is-blue' : 'is-info').'">'.$links['external_count'].'</span></div>'
+                                                    .$externalHtml
+                                                    .'</div>'
+                                                );
+                                            }),
+
+                                        Placeholder::make('internal_link_suggestions')
+                                            ->label('Propositions de maillage interne (1 clic)')
+                                            ->content(function (Get $get): HtmlString {
+                                                $slug = trim((string) ($get('slug') ?? ''));
+                                                $exclude = $slug !== '' ? '/blog/'.$slug : null;
+                                                $tags = is_array($get('tags')) ? array_values($get('tags')) : [];
+
+                                                $suggestions = app(ContentSeoAnalyzer::class)->suggestInternalLinks(
+                                                    title: (string) ($get('title') ?? ''),
+                                                    content: (string) ($get('content_markdown') ?? ''),
+                                                    category: (string) ($get('category') ?? ''),
+                                                    tags: $tags,
+                                                    focusKeyword: (string) ($get('focus_keyword') ?? ''),
+                                                    excludePath: $exclude,
+                                                    limit: 6,
+                                                );
+
+                                                if ($suggestions === []) {
+                                                    return new HtmlString('<div class="zseo-checklist-card"><p class="zseo-muted-note">Ajoutez un titre ou du contenu pour générer des propositions de liens internes.</p></div>');
+                                                }
+
+                                                $rows = collect($suggestions)->map(function (array $s): string {
+                                                    $mdJson = e(json_encode($s['markdown'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+                                                    $right = $s['already_linked']
+                                                        ? '<span class="zseo-pill is-emerald">Déjà lié ✓</span>'
+                                                        : '<button type="button" class="zseo-copy-btn" x-data="{ ok: false }" @click="navigator.clipboard?.writeText('.$mdJson.'); ok = true; setTimeout(() => ok = false, 1600)" x-text="ok ? \'Copié !\' : \'Copier\'">Copier</button>';
+
+                                                    return '<div class="zseo-link-item">'
+                                                        .'<div class="zseo-link-body">'
+                                                        .'<div class="zseo-issue-meta"><span class="zseo-cat-chip">'.e($s['type']).'</span><span class="zseo-link-url">'.e($s['url']).'</span></div>'
+                                                        .'<span class="zseo-link-anchor">'.e($s['title']).'</span>'
+                                                        .'<span class="zseo-link-url">'.e($s['reason']).'</span>'
+                                                        .'</div>'
+                                                        .$right
+                                                        .'</div>';
+                                                })->implode('');
+
+                                                return new HtmlString(
+                                                    '<div class="zseo-checklist-card">'
+                                                    .'<p class="zseo-muted-note">Optionnel : cliquez sur « Copier » pour récupérer le lien Markdown prêt à coller dans votre rédaction.</p>'
+                                                    .'<div class="zseo-link-list">'.$rows.'</div>'
                                                     .'</div>'
                                                 );
                                             }),

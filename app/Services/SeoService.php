@@ -814,7 +814,7 @@ class SeoService
 
                     return;
                 }
-                $editUrl = url('/admin/posts/'.$post->id.'/edit');
+                $editUrl = url('/admin/posts/'.$post->slug.'/edit');
                 $effectiveTitle = trim((string) ($post->meta_title ?: $post->title));
                 $effectiveDesc = trim((string) ($post->meta_description ?: $post->excerpt));
                 $allTitles[] = ['title' => mb_strtolower($effectiveTitle), 'label' => "Article : {$post->title}", 'url' => $editUrl];
@@ -865,7 +865,7 @@ class SeoService
 
                     return;
                 }
-                $editUrl = url('/admin/case-studies/'.$caseStudy->id.'/edit');
+                $editUrl = url('/admin/case-studies/'.$caseStudy->slug.'/edit');
                 $effectiveTitle = $caseStudy->resolvedMetaTitle();
                 $allTitles[] = ['title' => mb_strtolower($effectiveTitle), 'label' => "Étude : {$caseStudy->client_name}", 'url' => $editUrl];
 
@@ -898,7 +898,7 @@ class SeoService
 
                     return;
                 }
-                $editUrl = url('/admin/courses/'.$course->id.'/edit');
+                $editUrl = url('/admin/courses/'.$course->slug.'/edit');
                 $allTitles[] = ['title' => mb_strtolower($course->resolvedMetaTitle()), 'label' => "Formation : {$course->title}", 'url' => $editUrl];
 
                 if (blank($course->meta_title)) {

@@ -103,22 +103,7 @@ class Post extends Model
             'allow_unsafe_links' => false,
         ]);
 
-        // Inject deterministic anchor IDs on h2 / h3 for Table of Contents navigation
-        $seen = [];
-
-        return preg_replace_callback('/<(h[23])>(.*?)<\/\1>/is', function (array $m) use (&$seen): string {
-            $tag = $m[1];
-            $text = trim(strip_tags($m[2]));
-            $base = Str::slug($text) ?: 'section';
-            $id = $base;
-            $i = 2;
-            while (in_array($id, $seen, true)) {
-                $id = $base.'-'.$i++;
-            }
-            $seen[] = $id;
-
-            return "<{$tag} id=\"{$id}\" class=\"scroll-mt-28\">{$m[2]}</{$tag}>";
-        }, $html) ?? $html;
+        return $this->injectHeadingIds($html);
     }
 
     /**
@@ -158,16 +143,87 @@ class Post extends Model
         return $items;
     }
 
-    public function previewHtml(): string
+    /**
+     * @return array{
+     *   html: string,
+     *   free_heading_ids: list<string>,
+     *   preview_words: int,
+     *   total_words: int,
+     *   preview_percent: int,
+     *   total_sections: int,
+     *   locked_sections: int
+     * }
+     */
+    public function previewDetails(): array
     {
-        $paragraphs = preg_split("/\R{2,}/", trim($this->content_markdown ?? ''));
+        $raw = trim((string) ($this->content_markdown ?? ''));
+        $paragraphs = preg_split("/\R{2,}/", $raw) ?: [];
         $limit = max(1, (int) ($this->preview_paragraphs ?: 2));
-        $preview = implode("\n\n", array_slice($paragraphs ?: [], 0, $limit));
+        $previewMd = implode("\n\n", array_slice($paragraphs, 0, $limit));
 
-        return Str::markdown($preview, [
+        $previewRawHtml = Str::markdown($previewMd, [
             'html_input' => 'strip',
             'allow_unsafe_links' => false,
         ]);
+        $html = $this->injectHeadingIds($previewRawHtml);
+
+        $freeHeadingIds = [];
+        if (preg_match_all('/<h[23]\s+id="([^"]+)"/i', $html, $matches)) {
+            $freeHeadingIds = $matches[1];
+        }
+
+        $countWords = static function (string $md): int {
+            $plain = trim(strip_tags(preg_replace('/[#*_`>~]+/u', ' ', $md) ?? $md));
+
+            return $plain === '' ? 0 : count(preg_split('/\s+/u', $plain, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        };
+
+        $previewWords = $countWords($previewMd);
+        $totalWords = max($previewWords, $countWords($raw));
+        $previewPercent = $totalWords > 0
+            ? (int) max(5, min(95, round(($previewWords / $totalWords) * 100)))
+            : 25;
+
+        $toc = $this->tableOfContents();
+        $totalSections = count($toc);
+        $lockedSections = count(array_filter(
+            $toc,
+            fn (array $item): bool => ! in_array($item['id'], $freeHeadingIds, true)
+        ));
+
+        return [
+            'html' => $html,
+            'free_heading_ids' => $freeHeadingIds,
+            'preview_words' => $previewWords,
+            'total_words' => $totalWords,
+            'preview_percent' => $previewPercent,
+            'total_sections' => $totalSections,
+            'locked_sections' => $lockedSections,
+        ];
+    }
+
+    public function previewHtml(): string
+    {
+        return $this->previewDetails()['html'];
+    }
+
+    private function injectHeadingIds(string $html): string
+    {
+        $seen = [];
+
+        return preg_replace_callback('/<(h[23])>(.*?)<\/\1>/is', function (array $m) use (&$seen): string {
+            $tag = $m[1];
+            $text = trim(strip_tags($m[2]));
+            $base = Str::slug($text) ?: 'section';
+            $id = $base;
+            $i = 2;
+            while (in_array($id, $seen, true)) {
+                $id = $base.'-'.$i++;
+            }
+            $seen[] = $id;
+
+            return "<{$tag} id=\"{$id}\" class=\"scroll-mt-28\">{$m[2]}</{$tag}>";
+        }, $html) ?? $html;
     }
 
     public function coverImageUrl(): ?string

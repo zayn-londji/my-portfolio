@@ -202,4 +202,47 @@ class SeoProAndCacheTest extends TestCase
         $this->assertSame('array', $service->status()['cache_driver']);
         $this->assertSame('keep-me', Cache::get('unrelated_application_cache_key'));
     }
+
+    public function test_404_monitor_ignores_bot_scanners_and_keeps_real_404s(): void
+    {
+        SiteSetting::setMany([
+            'seo_enable_404_monitor' => '1',
+            'seo_404_fallback_home' => '0',
+        ], 'seo');
+
+        $botPaths = [
+            '/.env',
+            '/.env.production',
+            '/wp-content/backup.sql',
+            '/xmlrpc.php',
+            '/vendor',
+            '/node_modules',
+            '/pnpm-lock.yaml',
+        ];
+
+        foreach ($botPaths as $path) {
+            $this->get($path)->assertNotFound();
+            $this->assertDatabaseMissing('seo_404_logs', ['path' => $path]);
+        }
+
+        $this->get('/ancienne-page-humaine-xyz')->assertNotFound();
+        $this->assertDatabaseHas('seo_404_logs', [
+            'path' => '/ancienne-page-humaine-xyz',
+            'redirected_to' => null,
+        ]);
+
+        // Seed a noise row and verify purgeNoiseLogs removes only bot entries.
+        \Illuminate\Support\Facades\DB::table('seo_404_logs')->insert([
+            'path' => '/wp-content/old-dump.sql',
+            'hits' => 3,
+            'last_hit_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $deleted = SeoNotFoundLog::purgeNoiseLogs();
+        $this->assertSame(1, $deleted);
+        $this->assertDatabaseMissing('seo_404_logs', ['path' => '/wp-content/old-dump.sql']);
+        $this->assertDatabaseHas('seo_404_logs', ['path' => '/ancienne-page-humaine-xyz']);
+    }
 }

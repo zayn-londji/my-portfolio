@@ -26,6 +26,9 @@
     @if ($post->category)
         <meta property="article:section" content="{{ $post->category }}">
     @endif
+    @foreach (collect($post->tags ?? [])->filter() as $tag)
+        <meta property="article:tag" content="{{ $tag }}">
+    @endforeach
 @endpush
 
 @push('json_ld')
@@ -44,6 +47,7 @@
         $faqItems = collect($post->faq_items ?? [])->filter(fn ($f) => filled($f['question'] ?? null) && filled($f['answer'] ?? null))->values();
         $paywallBenefits = collect($post->paywall_benefits ?? [])->filter()->values();
         $coverUrl = $post->coverImageUrl();
+        $preview = ! $hasAccess ? $post->previewDetails() : null;
     @endphp
 
     {{-- Reading Progress Bar --}}
@@ -114,7 +118,7 @@
 
                 <div class="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
                     <div class="flex items-center gap-3">
-                        <span class="size-9 rounded-full bg-[#2563eb] text-white text-xs font-bold flex items-center justify-center">ZL</span>
+                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="{{ $post->author?->name ?? 'Zayn LONDJI' }}" width="896" height="1195" loading="lazy" decoding="async" class="size-10 rounded-full object-cover object-[center_38%] border border-white/15">
                         <div>
                             <p class="text-xs font-semibold text-white">{{ $post->author?->name ?? 'Zayn LONDJI' }}</p>
                             <p class="text-[11px] text-white/60">Stratégie · Systèmes · IA &amp; Motion</p>
@@ -166,16 +170,45 @@
                         </div>
                     @endif
 
-                    {{-- Automatic Clickable Table of Contents --}}
-                    @if ($hasAccess && count($toc) >= 2)
+                    {{-- Automatic Clickable Table of Contents (Full or Premium Teaser) --}}
+                    @if (count($toc) >= 2)
                         <nav aria-label="Sommaire de l’article" class="mb-10 rounded-[24px] bg-[#f5f5e9]/70 border border-black/[0.06] p-6">
-                            <p class="text-[11px] uppercase tracking-[0.16em] text-[#737373] font-semibold mb-3">Sommaire</p>
-                            <ol class="space-y-2 text-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                                <p class="text-[11px] uppercase tracking-[0.16em] text-[#737373] font-semibold">
+                                    @if ($hasAccess)
+                                        Sommaire
+                                    @else
+                                        Au sommaire de ce dossier ({{ count($toc) }} sections)
+                                    @endif
+                                </p>
+                                @if (! $hasAccess && $preview)
+                                    <span class="px-2.5 py-0.5 rounded-full bg-[#2563eb]/10 text-[#2563eb] text-[10px] font-semibold">
+                                        {{ $preview['total_words'] }} mots · {{ $preview['locked_sections'] }} section(s) réservée(s)
+                                    </span>
+                                @endif
+                            </div>
+                            <ol class="space-y-2.5 text-sm">
                                 @foreach ($toc as $item)
-                                    <li class="{{ $item['level'] === 3 ? 'pl-5 text-xs text-[#616161]' : 'font-medium text-[#242424]' }}">
-                                        <a href="#{{ $item['id'] }}" class="hover:text-[#2563eb] transition-colors">
-                                            {{ $item['text'] }}
-                                        </a>
+                                    @php
+                                        $isFreeItem = $hasAccess || ($preview && in_array($item['id'], $preview['free_heading_ids'], true));
+                                    @endphp
+                                    <li class="flex items-center justify-between gap-3 {{ $item['level'] === 3 ? 'pl-5 text-xs text-[#616161]' : 'font-medium text-[#242424]' }}">
+                                        @if ($isFreeItem)
+                                            <a href="#{{ $item['id'] }}" class="hover:text-[#2563eb] transition-colors flex-1 min-w-0">
+                                                {{ $item['text'] }}
+                                            </a>
+                                            @if (! $hasAccess)
+                                                <span class="shrink-0 px-2 py-0.5 rounded-full bg-[#2563eb]/10 text-[#2563eb] text-[10px] font-semibold">Aperçu</span>
+                                            @endif
+                                        @else
+                                            <a href="#debloquer-article" class="flex items-center gap-2 text-[#525252] hover:text-[#2563eb] transition-colors flex-1 min-w-0">
+                                                <svg class="size-3.5 text-[#737373] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
+                                                </svg>
+                                                <span class="truncate">{{ $item['text'] }}</span>
+                                            </a>
+                                            <span class="shrink-0 px-2 py-0.5 rounded-full bg-black/[0.06] text-[#525252] text-[10px] font-semibold">Réservé</span>
+                                        @endif
                                     </li>
                                 @endforeach
                             </ol>
@@ -240,14 +273,19 @@
                         @endif
                     @else
                         {{-- Free Preview + Dark Editorial Paywall --}}
+                        <div class="mb-5 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.06] text-xs">
+                            <span class="font-semibold text-[#2563eb]">Extrait gratuit · Introduction (~{{ $preview['preview_percent'] }} % de l’article)</span>
+                            <span class="text-[#737373]">{{ $preview['total_words'] }} mots · {{ $post->reading_time_minutes }} min</span>
+                        </div>
+
                         <div class="article-prose relative">
-                            {!! $post->previewHtml() !!}
+                            {!! $preview['html'] !!}
                             <div class="h-28 -mt-20 bg-gradient-to-t from-white via-white/95 to-transparent relative z-10"></div>
                         </div>
 
-                        <div class="paywall-content mt-2 rounded-[28px] bg-[#0d1118] text-white p-8 sm:p-12 text-center relative overflow-hidden shadow-xl">
+                        <div id="debloquer-article" class="paywall-content scroll-mt-28 mt-2 rounded-[28px] bg-[#0d1118] text-white p-8 sm:p-12 text-center relative overflow-hidden shadow-xl">
                             <div class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-44 rounded-full bg-[#2563eb]/30 blur-[90px]"></div>
-                            <div class="relative z-10 max-w-lg mx-auto">
+                            <div class="relative z-10 max-w-xl mx-auto">
                                 <span class="inline-block px-3.5 py-1 rounded-full bg-white/10 text-[#60a5fa] text-[11px] font-semibold uppercase tracking-wider">
                                     Dossier Premium · Contenu réservé
                                 </span>
@@ -255,19 +293,38 @@
                                     {{ $post->paywall_title ?: 'Débloquez l’intégralité de ce dossier' }} ({{ $post->formattedPrice() }}@if($post->price_xaf > 0) · {{ $post->formattedPriceXaf() }}@endif)
                                 </h2>
                                 <p class="mt-3 text-sm text-white/70 leading-relaxed">
-                                    Accédez à l’architecture complète, aux extraits techniques, aux checklists et aux retours d’expérience détaillés.
+                                    Vous venez de lire l’introduction. Débloquez la suite pour accéder à la méthode complète, aux cas pratiques et aux repères directement actionnables.
                                 </p>
 
-                                @if ($paywallBenefits->isNotEmpty())
-                                    <ul class="mt-6 space-y-2 text-left max-w-sm mx-auto text-xs sm:text-sm text-white/85">
-                                        @foreach ($paywallBenefits as $b)
-                                            <li class="flex items-start gap-2.5">
-                                                <span class="text-[#60a5fa] font-bold">✓</span>
-                                                <span>{{ is_array($b) ? ($b['benefit'] ?? '') : $b }}</span>
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                @endif
+                                {{-- Volume Proof Pills --}}
+                                <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-white/85">
+                                    @if (count($toc) >= 2)
+                                        <span class="px-3 py-1 rounded-full bg-white/[0.08] border border-white/10">{{ count($toc) }} sections détaillées</span>
+                                    @endif
+                                    <span class="px-3 py-1 rounded-full bg-white/[0.08] border border-white/10">~{{ $preview['total_words'] }} mots</span>
+                                    @if ($faqItems->isNotEmpty())
+                                        <span class="px-3 py-1 rounded-full bg-white/[0.08] border border-white/10">{{ $faqItems->count() }} Q&amp;R FAQ</span>
+                                    @endif
+                                    <span class="px-3 py-1 rounded-full bg-white/[0.08] border border-white/10">Accès à vie</span>
+                                </div>
+
+                                @php
+                                    $effectiveBenefits = $paywallBenefits->isNotEmpty()
+                                        ? $paywallBenefits
+                                        : collect([
+                                            'Architecture & méthode détaillée étape par étape',
+                                            'Exemples concrets, repères sécurité & checklists actionnables',
+                                            'Accès illimité immédiat (EUR ou Mobile Money XAF)',
+                                        ]);
+                                @endphp
+                                <ul class="mt-6 space-y-2 text-left max-w-md mx-auto text-xs sm:text-sm text-white/85">
+                                    @foreach ($effectiveBenefits as $b)
+                                        <li class="flex items-start gap-2.5">
+                                            <span class="text-[#60a5fa] font-bold">✓</span>
+                                            <span>{{ is_array($b) ? ($b['benefit'] ?? '') : $b }}</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
 
                                 <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
                                     <a href="{{ route('checkout.show', ['type' => 'post', 'slug' => $post->slug]) }}" class="group inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors">

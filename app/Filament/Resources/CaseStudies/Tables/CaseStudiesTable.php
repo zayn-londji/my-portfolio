@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\CaseStudies\Tables;
 
+use App\Models\CaseStudy;
+use App\Services\ContentSeoAnalyzer;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -50,6 +52,28 @@ class CaseStudiesTable
                     ->badge()
                     ->formatStateUsing(fn (bool $state): string => $state ? 'Noindex' : 'Index')
                     ->color(fn (bool $state): string => $state ? 'danger' : 'success'),
+
+                TextColumn::make('seo_score')
+                    ->label('Score SEO')
+                    ->badge()
+                    ->state(fn (CaseStudy $record): int => app(ContentSeoAnalyzer::class)->analyzeCaseStudy($record)['score'])
+                    ->formatStateUsing(fn (int $state): string => $state.'%')
+                    ->color(fn (int $state): string => match (true) {
+                        $state >= 80 => 'success',
+                        $state >= 60 => 'info',
+                        $state >= 40 => 'warning',
+                        default => 'danger',
+                    }),
+
+                TextColumn::make('seo_links')
+                    ->label('Liens int/ext')
+                    ->badge()
+                    ->state(function (CaseStudy $record): string {
+                        $m = app(ContentSeoAnalyzer::class)->analyzeCaseStudy($record)['metrics'];
+
+                        return $m['internal_count'].' int · '.$m['external_count'].' ext';
+                    })
+                    ->color(fn (CaseStudy $record): string => app(ContentSeoAnalyzer::class)->analyzeCaseStudy($record)['metrics']['internal_count'] >= 1 ? 'success' : 'gray'),
 
                 TextColumn::make('published_at')
                     ->label('Publié le')

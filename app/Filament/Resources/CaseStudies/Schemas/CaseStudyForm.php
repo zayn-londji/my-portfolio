@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CaseStudies\Schemas;
 
+use App\Services\ContentSeoAnalyzer;
 use App\Services\SeoService;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -191,29 +192,29 @@ class CaseStudyForm
                                         Placeholder::make('case_seo_checklist')
                                             ->label('Checklist SEO temps réel')
                                             ->content(function (Get $get): HtmlString {
-                                                $kw = mb_strtolower(trim((string) ($get('focus_keyword') ?? '')));
-                                                $title = (string) ($get('meta_title') ?: (($get('client_name') ?: 'Client').' — Étude de cas | Zayn LONDJI'));
-                                                $desc = (string) ($get('meta_description') ?: ($get('summary') ?? ''));
-                                                $hasCover = filled($get('og_image')) || filled($get('cover_image'));
-
-                                                $checks = [
-                                                    ['ok' => mb_strlen($title) >= 35 && mb_strlen($title) <= 65, 'label' => 'Meta Title optimal ('.mb_strlen($title).' car. · cible 45–60)'],
-                                                    ['ok' => mb_strlen($desc) >= 110 && mb_strlen($desc) <= 165, 'label' => 'Meta Description optimale ('.mb_strlen($desc).' car. · cible 125–160)'],
-                                                    ['ok' => $kw !== '' && str_contains(mb_strtolower($title), $kw), 'label' => $kw === '' ? 'Définir un mot-clé principal (Focus Keyword)' : 'Mot-clé présent dans le Meta Title'],
-                                                    ['ok' => $hasCover, 'label' => 'Visuel Open Graph / couverture présent'],
-                                                ];
-
-                                                $score = collect($checks)->where('ok', true)->count();
-                                                $total = count($checks);
-                                                $pct = (int) round(($score / $total) * 100);
+                                                $report = app(ContentSeoAnalyzer::class)->analyzeCaseStudyData([
+                                                    'client_name' => $get('client_name'),
+                                                    'summary' => $get('summary'),
+                                                    'challenge' => $get('challenge'),
+                                                    'solution' => $get('solution'),
+                                                    'website_url' => $get('website_url'),
+                                                    'meta_title' => $get('meta_title'),
+                                                    'meta_description' => $get('meta_description'),
+                                                    'focus_keyword' => $get('focus_keyword'),
+                                                    'cover_image' => $get('cover_image'),
+                                                    'og_image' => $get('og_image'),
+                                                ]);
+                                                $m = $report['metrics'];
+                                                $pct = $report['score'];
                                                 $badgeTone = $pct >= 75 ? 'is-emerald' : ($pct >= 50 ? 'is-amber' : 'is-rose');
-                                                $rows = collect($checks)->map(fn (array $c): string => '<li class="zseo-checklist-li">'.($c['ok'] ? '<span class="zseo-checklist-dot-ok">✓</span>' : '<span class="zseo-checklist-dot-warn">•</span>').'<span>'.e($c['label']).'</span></li>')->implode('');
+                                                $rows = collect($report['checks'])->map(fn (array $c): string => '<li class="zseo-checklist-li">'.($c['ok'] ? '<span class="zseo-checklist-dot-ok">✓</span>' : '<span class="zseo-checklist-dot-warn">•</span>').'<span>'.e($c['label']).'</span></li>')->implode('');
 
                                                 return new HtmlString(
                                                     '<div class="zseo-checklist-card">'
-                                                    .'<div class="zseo-checklist-head"><span class="zseo-checklist-label">Score SEO</span><span class="zseo-pill '.$badgeTone.'">'.$pct.'% ('.$score.'/'.$total.')</span></div>'
+                                                    .'<div class="zseo-checklist-head"><span class="zseo-checklist-label">Score SEO · '.e($report['grade']).'</span><span class="zseo-pill '.$badgeTone.'">'.$pct.'% ('.$report['passed_count'].'/'.$report['total_count'].')</span></div>'
                                                     .'<div class="zseo-progress" style="margin-top:0;"><div class="zseo-progress-bar '.$badgeTone.'" style="width: '.$pct.'%;"></div></div>'
                                                     .'<ul class="zseo-checklist-ul">'.$rows.'</ul>'
+                                                    .'<p class="zseo-muted-note">'.$m['words'].' mots · '.$m['internal_count'].' lien(s) interne(s) · '.$m['external_count'].' lien(s) externe(s)</p>'
                                                     .'</div>'
                                                 );
                                             }),

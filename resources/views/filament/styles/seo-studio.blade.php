@@ -105,8 +105,20 @@
     .zseo-card {
         background: var(--zseo-surface);
         border: 1px solid var(--zseo-border);
-        border-radius: 0.875rem;
-        padding: 1.25rem;
+        border-radius: 1rem;
+        padding: 1.3rem 1.35rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .dark .zseo-card {
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .zseo-kpi-sub {
+        margin: 0.55rem 0 0;
+        font-size: 0.72rem;
+        color: var(--zseo-text-muted);
+        line-height: 1.35;
     }
 
     .zseo-kpi-label {
@@ -298,12 +310,53 @@
         border-radius: 9999px;
     }
 
+    .zseo-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.65rem 0 0.75rem;
+        margin-bottom: 0.25rem;
+        border-bottom: 1px solid var(--zseo-border);
+    }
+
+    .zseo-filter-pill {
+        cursor: pointer;
+        border: 1px solid var(--zseo-border);
+        background: var(--zseo-surface-soft);
+        color: var(--zseo-text-muted);
+        border-radius: 9999px;
+        padding: 0.26rem 0.7rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        line-height: 1.3;
+        transition: all 0.15s ease;
+    }
+
+    .zseo-filter-pill:hover {
+        border-color: var(--zseo-border-strong);
+        color: var(--zseo-text);
+    }
+
+    .zseo-filter-pill.is-active {
+        background: var(--zseo-blue-bar);
+        border-color: var(--zseo-blue-bar);
+        color: #ffffff;
+    }
+
     .zseo-issue-row {
         display: flex;
         flex-direction: column;
         gap: 0.65rem;
-        padding: 0.9rem 0;
+        padding: 0.85rem 0.65rem;
+        margin: 0 -0.4rem;
+        border-radius: 0.65rem;
         border-bottom: 1px solid var(--zseo-border);
+        transition: background 0.15s ease;
+    }
+
+    .zseo-issue-row:hover {
+        background: var(--zseo-surface-soft);
     }
 
     .zseo-issue-row:last-child {
@@ -524,5 +577,76 @@
         line-height: 1.55;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         white-space: pre;
+    }
+
+    /* Link inspector & internal-link suggestions */
+    .zseo-link-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        max-height: 300px;
+        overflow-y: auto;
+        padding-right: 0.2rem;
+    }
+
+    .zseo-link-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.55rem 0.75rem;
+        border-radius: 0.65rem;
+        border: 1px solid var(--zseo-border);
+        background: var(--zseo-surface-soft);
+    }
+
+    .zseo-link-body {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.12rem;
+    }
+
+    .zseo-link-anchor {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--zseo-text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .zseo-link-url {
+        font-size: 0.69rem;
+        color: var(--zseo-text-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .zseo-copy-btn {
+        flex-shrink: 0;
+        cursor: pointer;
+        border: 1px solid var(--zseo-border-strong);
+        background: var(--zseo-surface);
+        color: var(--zseo-link);
+        border-radius: 9999px;
+        padding: 0.22rem 0.65rem;
+        font-size: 0.69rem;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .zseo-copy-btn:hover {
+        background: var(--zseo-link-hover-bg);
+        border-color: var(--zseo-link);
+    }
+
+    .zseo-muted-note {
+        font-size: 0.76rem;
+        color: var(--zseo-text-muted);
+        margin: 0;
     }
 </style>

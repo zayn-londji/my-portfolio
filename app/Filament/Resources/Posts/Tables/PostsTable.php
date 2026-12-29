@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Posts\Tables;
 
 use App\Models\Post;
+use App\Services\ContentSeoAnalyzer;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -56,6 +57,28 @@ class PostsTable
                     ->badge()
                     ->formatStateUsing(fn (bool $state): string => $state ? 'Noindex' : 'Index')
                     ->color(fn (bool $state): string => $state ? 'danger' : 'success'),
+
+                TextColumn::make('seo_score')
+                    ->label('Score SEO')
+                    ->badge()
+                    ->state(fn (Post $record): int => app(ContentSeoAnalyzer::class)->analyzePost($record)['score'])
+                    ->formatStateUsing(fn (int $state): string => $state.'%')
+                    ->color(fn (int $state): string => match (true) {
+                        $state >= 80 => 'success',
+                        $state >= 60 => 'info',
+                        $state >= 40 => 'warning',
+                        default => 'danger',
+                    }),
+
+                TextColumn::make('seo_links')
+                    ->label('Liens int/ext')
+                    ->badge()
+                    ->state(function (Post $record): string {
+                        $m = app(ContentSeoAnalyzer::class)->analyzePost($record)['metrics'];
+
+                        return $m['internal_count'].' int · '.$m['external_count'].' ext';
+                    })
+                    ->color(fn (Post $record): string => app(ContentSeoAnalyzer::class)->analyzePost($record)['metrics']['internal_count'] >= 1 ? 'success' : 'gray'),
 
                 TextColumn::make('published_at')
                     ->label('Publié le')

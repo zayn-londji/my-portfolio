@@ -16,6 +16,21 @@ class ListSeoNotFoundLogs extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('purgeNoise')
+                ->label('Nettoyer bruit bots')
+                ->icon(Heroicon::OutlinedFunnel)
+                ->color('warning')
+                ->requiresConfirmation()
+                ->modalDescription('Supprime uniquement les scans automatisés (.env, wp-content, xmlrpc.php, vendor, lockfiles…) tout en conservant vos vraies erreurs 404 SEO.')
+                ->action(function (): void {
+                    $deleted = SeoNotFoundLog::purgeNoiseLogs();
+
+                    Notification::make()
+                        ->title($deleted > 0 ? "{$deleted} scan(s) bot supprimé(s)" : 'Aucun scan bot détecté')
+                        ->success()
+                        ->send();
+                }),
+
             Action::make('clearLogs')
                 ->label('Vider le journal 404')
                 ->icon(Heroicon::OutlinedTrash)
