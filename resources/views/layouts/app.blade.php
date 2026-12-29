@@ -18,6 +18,10 @@
     $ogImageDims = $seo->imageDimensions($ogImageUrl);
     $ogImageAlt = $decodeSection('og_image_alt') ?: $metaTitle;
     $siteName = $site['site_name'] ?: 'Zayn LONDJI';
+    $cookieConsentVersion = trim((string) ($site['legal_consent_version'] ?? '2')) ?: '2';
+    $cookieValidityDays = max(1, (int) ($site['legal_cookie_validity_days'] ?? 180));
+    $cookieConsentRequired = ($site['legal_cookie_banner_mode'] ?? 'auto') === 'always'
+        || ($tracking->shouldTrack(request()) && count($tracking->activeTools()) > 0);
     $twitterHandle = trim((string) ($site['seo_twitter_handle'] ?? ''));
     if ($twitterHandle !== '' && ! str_starts_with($twitterHandle, '@')) {
         $twitterHandle = '@'.$twitterHandle;
@@ -286,52 +290,68 @@
                 </div>
             </div>
 
+            <div class="mt-8 pt-5 border-t border-black/[0.06] flex flex-wrap items-center gap-x-5 gap-y-3 text-xs text-[#737373]">
+                <a href="{{ route('legal.privacy') }}" class="hover:text-[#2563eb]">Confidentialité</a>
+                <a href="{{ route('legal.cookies') }}" class="hover:text-[#2563eb]">Cookies</a>
+                <a href="{{ route('legal.notices') }}" class="hover:text-[#2563eb]">Mentions légales</a>
+                <a href="{{ route('legal.terms') }}" class="hover:text-[#2563eb]">Conditions d’utilisation</a>
+                <button type="button" data-open-cookie-settings class="hover:text-[#2563eb]">Gérer mes cookies</button>
+            </div>
+
             {{-- Giant Kora-Style Brand Wordmark (Clean Geometric Sans) --}}
-            <div class="pt-12 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+            <div class="pt-8 sm:pt-10 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
                 <span class="font-sans font-bold text-[clamp(4.5rem,13vw,10.5rem)] leading-[0.84] tracking-[-0.055em] text-[#2563eb] select-none">
                     zayn<span class="text-[#0d1118]">.</span>
                 </span>
                 <p class="pb-3 text-xs text-[#9c9c9c]">© {{ date('Y') }} Zayn LONDJI · Tous droits réservés.</p>
-            </div>
-            <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs text-[#737373]">
-                <a href="{{ route('legal.privacy') }}" class="hover:text-[#2563eb]">Confidentialité</a>
-                <a href="{{ route('legal.cookies') }}" class="hover:text-[#2563eb]">Cookies</a>
-                <a href="{{ route('legal.notices') }}" class="hover:text-[#2563eb]">Mentions légales</a>
-                <button type="button" data-open-cookie-settings class="hover:text-[#2563eb]">Gérer mes cookies</button>
             </div>
         </div>
     </footer>
 
     @livewireScripts
     <template id="optional-tracking-scripts">{!! $tracking->headHtml(request()) !!}{!! $tracking->bodyStartHtml(request()) !!}{!! $tracking->bodyEndHtml(request()) !!}</template>
-    <section id="cookie-consent" class="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:right-5 sm:bottom-5 z-[100] sm:w-[min(30rem,calc(100vw-2.5rem))] rounded-3xl border border-black/10 bg-white p-5 sm:p-6 shadow-2xl" role="dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description" hidden>
-        <div class="flex items-start justify-between gap-4">
-            <div>
+    <section id="cookie-consent" class="fixed inset-x-3 bottom-3 z-[100] max-h-[calc(100vh-1.5rem)] overflow-y-auto overscroll-contain rounded-3xl border border-black/10 bg-white p-4 shadow-2xl sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[min(30rem,calc(100vw-2.5rem))] sm:p-6" role="dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description" hidden>
+        <div class="flex items-start gap-3.5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#2563eb]/[0.08] text-[#2563eb] sm:size-12" aria-hidden="true">
+                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.2 13.2A8.4 8.4 0 1 1 10.8 3.8c-.1 1.6 1.2 2.9 2.9 2.9.2 0 .5 0 .7-.1-.1 1.8 1.3 3.2 3.1 3.2.9 0 1.8-.3 2.4-.9.2 1.4.3 2.8.3 4.3Z" />
+                    <circle cx="8.3" cy="9.5" r=".8" fill="currentColor" stroke="none" />
+                    <circle cx="7.5" cy="14.3" r=".8" fill="currentColor" stroke="none" />
+                    <circle cx="11.3" cy="17" r=".8" fill="currentColor" stroke="none" />
+                </svg>
+            </span>
+            <div class="min-w-0 flex-1 pt-0.5">
                 <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#2563eb]">Vos choix</p>
-                <h2 id="cookie-title" class="mt-1 text-lg font-bold text-[#0d1118]">Votre confidentialité compte</h2>
+                <h2 id="cookie-title" class="mt-1 text-base font-bold leading-snug text-[#0d1118] sm:text-lg">{{ $site['legal_cookie_banner_title'] }}</h2>
             </div>
-            <button type="button" data-close-cookie-settings class="grid size-10 shrink-0 place-items-center rounded-full bg-[#f5f5e9] text-xl" aria-label="Fermer les préférences">×</button>
+            <button type="button" data-close-cookie-settings class="grid size-10 shrink-0 place-items-center rounded-full bg-[#f5f5e9] text-[#0d1118] transition-colors hover:bg-[#e9e9dc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb]" aria-label="Tout refuser et fermer">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg>
+            </button>
         </div>
-        <p id="cookie-description" class="mt-3 text-sm leading-6 text-[#555]">Les traceurs optionnels servent à mesurer l’audience et les campagnes. Vous pouvez les accepter ou les refuser. Les outils restent désactivés sans votre accord. <a href="{{ route('legal.cookies') }}" class="underline underline-offset-2">En savoir plus</a>.</p>
-        <div class="mt-5 flex flex-col sm:flex-row gap-2">
-            <button type="button" data-cookie-choice="accept" class="min-h-11 flex-1 rounded-full bg-[#2563eb] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1d4ed8]">Tout accepter</button>
-            <button type="button" data-cookie-choice="reject" class="min-h-11 flex-1 rounded-full border border-[#0d1118]/15 px-4 py-3 text-sm font-semibold text-[#0d1118] hover:bg-[#f5f5e9]">Tout refuser</button>
+        <p id="cookie-description" class="mt-3 text-[13px] leading-6 text-[#555] sm:text-sm">{{ $site['legal_cookie_banner_text'] }} <a href="{{ route('legal.cookies') }}" class="font-semibold text-[#2563eb] underline decoration-[#2563eb]/30 underline-offset-2">En savoir plus</a>.</p>
+        <div class="mt-4 grid grid-cols-1 gap-2 sm:mt-5 sm:grid-cols-2">
+            <button type="button" data-cookie-choice="accept" class="min-h-12 rounded-full bg-[#2563eb] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1d4ed8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb]">Tout accepter</button>
+            <button type="button" data-cookie-choice="reject" class="min-h-12 rounded-full border border-[#0d1118]/15 px-4 py-3 text-sm font-semibold text-[#0d1118] transition-colors hover:bg-[#f5f5e9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb]">Tout refuser</button>
         </div>
     </section>
     <script>
         (() => {
             const panel = document.getElementById('cookie-consent');
             const storageKey = 'zl_cookie_choice';
+            const consentVersion = @js($cookieConsentVersion);
+            const consentValidityDays = @js($cookieValidityDays);
+            const consentRequired = @js($cookieConsentRequired);
             let trackingLoaded = false;
             const savedChoice = () => document.cookie.split('; ').find((item) => item.startsWith(storageKey + '='))?.split('=')[1];
+            const hasCurrentConsent = () => savedChoice()?.startsWith(consentVersion + '-') === true;
             const showPanel = () => { panel.hidden = false; };
             const hidePanel = () => { panel.hidden = true; };
             const saveChoice = (choice) => {
                 const previousChoice = savedChoice();
-                document.cookie = `${storageKey}=${choice}; max-age=${180 * 24 * 60 * 60}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+                document.cookie = `${storageKey}=${consentVersion}-${choice}; max-age=${consentValidityDays * 24 * 60 * 60}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
                 hidePanel();
                 if (choice === 'accepted') loadTracking();
-                if (previousChoice === 'accepted' && choice === 'rejected') location.reload();
+                if (previousChoice?.endsWith('-accepted') && choice === 'rejected') location.reload();
             };
             const loadTracking = () => {
                 if (trackingLoaded) return;
@@ -351,8 +371,8 @@
                 };
                 [...source.content.childNodes].forEach((node) => activate(node, document.body));
             };
-            if (!savedChoice()) showPanel();
-            if (savedChoice() === 'accepted') loadTracking();
+            if (consentRequired && !hasCurrentConsent()) showPanel();
+            if (consentRequired && savedChoice() === `${consentVersion}-accepted`) loadTracking();
             document.querySelectorAll('[data-cookie-choice]').forEach((button) => button.addEventListener('click', () => saveChoice(button.dataset.cookieChoice === 'accept' ? 'accepted' : 'rejected')));
             document.querySelectorAll('[data-open-cookie-settings]').forEach((button) => button.addEventListener('click', showPanel));
             document.querySelectorAll('[data-close-cookie-settings]').forEach((button) => button.addEventListener('click', () => saveChoice('rejected')));

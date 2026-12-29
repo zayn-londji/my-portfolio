@@ -531,12 +531,22 @@ class SeoService
             ['key' => 'seo_index_blog', 'loc' => $baseUrl.'/blog', 'lastmod' => $formatDate($latestPostUpdate), 'changefreq' => 'weekly', 'priority' => '0.8'],
             ['key' => 'seo_index_about', 'loc' => $baseUrl.'/a-propos', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.7'],
             ['key' => 'seo_index_contact', 'loc' => $baseUrl.'/contact', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.7'],
-            ['key' => 'seo_index_privacy', 'loc' => $baseUrl.'/confidentialite', 'lastmod' => null, 'changefreq' => 'yearly', 'priority' => '0.2'],
+            ['key' => 'seo_index_privacy', 'loc' => $baseUrl.'/politique-de-confidentialite', 'lastmod' => null, 'changefreq' => 'yearly', 'priority' => '0.2'],
             ['key' => 'seo_index_cookies', 'loc' => $baseUrl.'/cookies', 'lastmod' => null, 'changefreq' => 'yearly', 'priority' => '0.2'],
             ['key' => 'seo_index_notices', 'loc' => $baseUrl.'/mentions-legales', 'lastmod' => null, 'changefreq' => 'yearly', 'priority' => '0.2'],
+            ['key' => 'seo_index_terms', 'loc' => $baseUrl.'/conditions-utilisation', 'lastmod' => null, 'changefreq' => 'yearly', 'priority' => '0.2'],
         ];
 
         foreach ($staticPages as $page) {
+            $isLegalPage = in_array($page['key'], [
+                'seo_index_privacy',
+                'seo_index_cookies',
+                'seo_index_notices',
+                'seo_index_terms',
+            ], true);
+            if ($isLegalPage && SiteSetting::bool('legal_pages_noindex', true)) {
+                continue;
+            }
             if (! SiteSetting::bool($page['key'], true)) {
                 continue;
             }

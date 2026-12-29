@@ -2,6 +2,9 @@
 
 @section('title', $title.' · Zayn LONDJI')
 @section('meta_description', $title.' de Zayn LONDJI.')
+@if ($legalPagesNoindex)
+    @section('meta_robots', 'noindex,follow')
+@endif
 
 @section('content')
     <main class="px-3 sm:px-5 pt-28 sm:pt-36 pb-16 sm:pb-24">

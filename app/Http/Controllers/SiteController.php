@@ -127,32 +127,52 @@ class SiteController extends Controller
 
     public function legalPage(string $page): View
     {
-        abort_unless(in_array($page, ['confidentialite', 'cookies', 'mentions-legales'], true), 404);
+        abort_unless(in_array($page, ['confidentialite', 'cookies', 'mentions-legales', 'conditions-utilisation'], true), 404);
 
         $contentKey = match ($page) {
             'confidentialite' => 'legal_privacy_content',
             'cookies' => 'legal_cookies_content',
+            'conditions-utilisation' => 'legal_terms_content',
             default => 'legal_notice_content',
         };
         $title = match ($page) {
             'confidentialite' => 'Politique de confidentialité',
             'cookies' => 'Politique de cookies',
+            'conditions-utilisation' => 'Conditions d’utilisation',
             default => 'Mentions légales',
         };
 
         $content = (string) SiteSetting::get($contentKey, '');
-        if ($page === 'mentions-legales') {
-            $content = str_replace(
-                ['[[publisher]]', '[[status]]', '[[address]]', '[[host]]'],
-                [SiteSetting::get('legal_publisher_name'), SiteSetting::get('legal_publisher_status'), SiteSetting::get('legal_address'), SiteSetting::get('legal_host')],
-                $content,
-            );
-        }
+        $tools = app(\App\Services\TrackingService::class)->activeTools();
+        $replacements = [
+            '[[publisher]]' => SiteSetting::get('legal_publisher_name'),
+            '[[status]]' => SiteSetting::get('legal_publisher_status'),
+            '[[address]]' => SiteSetting::get('legal_address'),
+            '[[email]]' => SiteSetting::get('legal_email'),
+            '[[contact]]' => SiteSetting::get('legal_privacy_contact'),
+            '[[privacy_contact]]' => SiteSetting::get('legal_privacy_contact'),
+            '[[director]]' => SiteSetting::get('legal_publication_director'),
+            '[[host_name]]' => SiteSetting::get('legal_host_name'),
+            '[[host_address]]' => SiteSetting::get('legal_host_address'),
+            '[[host_url]]' => SiteSetting::get('legal_host_url') ?: 'À renseigner',
+            '[[cookie_days]]' => (string) SiteSetting::get('legal_cookie_validity_days', '180'),
+            '[[tracking_tools]]' => $tools === [] ? 'Aucun outil optionnel n’est actuellement configuré.' : implode(', ', $tools),
+            '[[updated]]' => now()->format('d/m/Y'),
+        ];
+        $content = strtr($content, $replacements);
 
         return view('pages.legal', [
             'title' => $title,
             'content' => $content,
             'page' => $page,
+            'cookieSettings' => [
+                'title' => SiteSetting::get('legal_cookie_banner_title'),
+                'text' => SiteSetting::get('legal_cookie_banner_text'),
+                'version' => SiteSetting::get('legal_consent_version', '2'),
+                'validityDays' => max(1, (int) SiteSetting::get('legal_cookie_validity_days', 180)),
+                'mode' => SiteSetting::get('legal_cookie_banner_mode', 'auto'),
+            ],
+            'legalPagesNoindex' => SiteSetting::bool('legal_pages_noindex', true),
         ]);
     }
 }
