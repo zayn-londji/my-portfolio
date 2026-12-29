@@ -10,6 +10,8 @@ class SiteSetting extends Model
 {
     public const CACHE_KEY = 'zayn_site_settings_all';
 
+    public const AVATAR_PLACEHOLDER = 'images/people/avatar-placeholder.svg';
+
     protected $fillable = [
         'key',
         'value',
@@ -21,6 +23,8 @@ class SiteSetting extends Model
         return [
             // Identité & Contact
             'site_name' => 'Zayn LONDJI',
+            'author_bio' => 'Stratège Digital · Acquisition, Web & Systèmes',
+            'author_avatar' => 'images/people/zayn-londji.webp',
             'site_tagline' => 'Stratégie digitale, SEO/SEA, sites web & outils métier · Accompagnement international',
             'contact_email' => 'hello@zaynlondji.com',
             'legal_publisher_name' => 'Zayn LONDJI',
@@ -220,5 +224,33 @@ class SiteSetting extends Model
 
         Cache::forget(self::CACHE_KEY);
         Cache::forget('zayn_seo_sitemap_xml');
+    }
+
+    public static function authorAvatarUrl(?array $site = null): string
+    {
+        $raw = trim((string) (($site ?? self::allKeyed())['author_avatar'] ?? ''));
+        $target = $raw !== '' ? $raw : self::AVATAR_PLACEHOLDER;
+
+        return (string) (app(\App\Services\SeoService::class)->resolveImageUrl($target) ?? asset(self::AVATAR_PLACEHOLDER));
+    }
+
+    public static function authorAvatarObjectClass(?array $site = null): string
+    {
+        $raw = trim((string) (($site ?? self::allKeyed())['author_avatar'] ?? ''));
+
+        return str_contains($raw, 'zayn-londji.webp') ? 'object-[center_38%]' : 'object-center';
+    }
+
+    public static function authorBio(?array $site = null): string
+    {
+        $all = $site ?? self::allKeyed();
+        $bio = trim((string) ($all['author_bio'] ?? ''));
+        if ($bio !== '') {
+            return $bio;
+        }
+
+        $legacy = trim((string) ($all['footer_role_label'] ?? ''));
+
+        return $legacy !== '' ? $legacy : 'Stratège Digital · Acquisition, Web & Systèmes';
     }
 }

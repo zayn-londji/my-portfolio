@@ -48,6 +48,9 @@
         $paywallBenefits = collect($post->paywall_benefits ?? [])->filter()->values();
         $coverUrl = $post->coverImageUrl();
         $preview = ! $hasAccess ? $post->previewDetails() : null;
+        $site = \App\Models\SiteSetting::allKeyed();
+        $authorDisplayName = $post->author?->name ?? ($site['site_name'] ?: 'Zayn LONDJI');
+        $authorBio = \App\Models\SiteSetting::authorBio($site);
     @endphp
 
     {{-- Reading Progress Bar --}}
@@ -118,10 +121,10 @@
 
                 <div class="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
                     <div class="flex items-center gap-3">
-                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="{{ $post->author?->name ?? 'Zayn LONDJI' }}" width="896" height="1195" loading="lazy" decoding="async" class="size-10 rounded-full object-cover object-[center_38%] border border-white/15">
+                        <x-author-avatar size="size-10" border="border border-white/15" :site="$site" :alt="$authorDisplayName" />
                         <div>
-                            <p class="text-xs font-semibold text-white">{{ $post->author?->name ?? 'Zayn LONDJI' }}</p>
-                            <p class="text-[11px] text-white/60">Stratégie · Systèmes · IA &amp; Motion</p>
+                            <p class="text-xs font-semibold text-white">{{ $authorDisplayName }}</p>
+                            <p class="text-[11px] text-white/60">{{ $authorBio }}</p>
                         </div>
                     </div>
 

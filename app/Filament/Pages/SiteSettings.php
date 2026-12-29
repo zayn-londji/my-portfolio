@@ -6,6 +6,8 @@ use App\Models\SiteSetting;
 use App\Services\CacheMaintenanceService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -15,10 +17,13 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 class SiteSettings extends Page implements HasSchemas
@@ -45,6 +50,9 @@ class SiteSettings extends Page implements HasSchemas
 
         $this->form->fill([
             'site_name' => $settings['site_name'],
+            'author_bio' => $settings['author_bio'],
+            'author_avatar' => $settings['author_avatar'],
+            'author_avatar_upload' => null,
             'site_tagline' => $settings['site_tagline'],
             'contact_email' => $settings['contact_email'],
             'whatsapp_number' => $settings['whatsapp_number'],
@@ -80,7 +88,6 @@ class SiteSettings extends Page implements HasSchemas
             'announcement_url' => $settings['announcement_url'],
             'footer_headline_muted' => $settings['footer_headline_muted'],
             'footer_headline_strong' => $settings['footer_headline_strong'],
-            'footer_role_label' => $settings['footer_role_label'],
 
             'whatsapp_group_url' => $settings['whatsapp_group_url'],
             'social_facebook' => $settings['social_facebook'],
@@ -163,6 +170,65 @@ class SiteSettings extends Page implements HasSchemas
                                         TextInput::make('whatsapp_number')
                                             ->label('Numéro WhatsApp (format international)')
                                             ->placeholder('ex. +2376XXXXXXXX'),
+                                    ]),
+
+                                Section::make('Profil auteur & Avatar (affiché partout sur le site)')
+                                    ->description('Modifiez ici votre avatar et votre petite description : ils se mettent à jour automatiquement sur le blog, la page d’accueil, le pied de page et Schema.org. Laissez l’avatar vide pour afficher l’image placeholder.')
+                                    ->columns(2)
+                                    ->schema([
+                                        Placeholder::make('author_profile_preview')
+                                            ->label('Aperçu en direct')
+                                            ->content(function (Get $get): HtmlString {
+                                                $avatar = SiteSetting::authorAvatarUrl(['author_avatar' => (string) ($get('author_avatar') ?? '')]);
+                                                $objectPos = SiteSetting::authorAvatarObjectClass(['author_avatar' => (string) ($get('author_avatar') ?? '')]);
+                                                $name = e((string) ($get('site_name') ?: 'Zayn LONDJI'));
+                                                $bio = e((string) ($get('author_bio') ?: 'Stratège Digital · Acquisition, Web & Systèmes'));
+                                                $imgClass = $objectPos === 'object-[center_38%]' ? 'object-position: center 38%;' : 'object-position: center;';
+
+                                                return new HtmlString(
+                                                    '<div style="display:flex;align-items:center;gap:12px;background:#0d1118;border-radius:16px;padding:14px 18px;border:1px solid rgba(255,255,255,0.1);">'
+                                                    .'<img src="'.e($avatar).'" alt="'.$name.'" style="width:44px;height:44px;border-radius:9999px;object-fit:cover;'.$imgClass.'border:1px solid rgba(255,255,255,0.2);flex-shrink:0;">'
+                                                    .'<div>'
+                                                    .'<p style="margin:0;color:#ffffff;font-size:13px;font-weight:600;line-height:1.3;">'.$name.'</p>'
+                                                    .'<p style="margin:2px 0 0;color:rgba(255,255,255,0.65);font-size:11px;line-height:1.3;">'.$bio.'</p>'
+                                                    .'</div>'
+                                                    .'</div>'
+                                                );
+                                            })
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('author_bio')
+                                            ->label('Petite description / Sous-titre profil')
+                                            ->placeholder('ex. Stratège Digital · Acquisition, Web & Systèmes')
+                                            ->maxLength(160)
+                                            ->live(onBlur: true)
+                                            ->columnSpanFull(),
+
+                                        FileUpload::make('author_avatar_upload')
+                                            ->label('Téléverser un nouvel avatar')
+                                            ->image()
+                                            ->avatar()
+                                            ->imageEditor()
+                                            ->disk('public')
+                                            ->directory('brand/avatars')
+                                            ->visibility('public')
+                                            ->maxSize(4096)
+                                            ->helperText('PNG, JPG ou WebP (4 Mo max). Remplace l’avatar actuel à l’enregistrement.'),
+
+                                        TextInput::make('author_avatar')
+                                            ->label('Chemin ou URL de l’avatar')
+                                            ->placeholder('Laissez vide pour afficher l’image placeholder')
+                                            ->live(onBlur: true)
+                                            ->helperText('Videz ce champ (ou cliquez sur la corbeille) pour afficher l’avatar placeholder.')
+                                            ->suffixAction(
+                                                Action::make('clearAvatar')
+                                                    ->icon(Heroicon::OutlinedTrash)
+                                                    ->tooltip('Supprimer l’avatar (utiliser le placeholder)')
+                                                    ->action(function (Set $set): void {
+                                                        $set('author_avatar', '');
+                                                        $set('author_avatar_upload', null);
+                                                    })
+                                            ),
                                     ]),
                             ]),
 
@@ -285,9 +351,6 @@ class SiteSettings extends Page implements HasSchemas
                                         TextInput::make('footer_headline_strong')
                                             ->label('Accroche ligne 2 (ton fort)')
                                             ->columnSpanFull(),
-
-                                        TextInput::make('footer_role_label')
-                                            ->label('Titre / Poste affiché sous votre nom'),
                                     ]),
                             ]),
 
@@ -511,6 +574,11 @@ class SiteSettings extends Page implements HasSchemas
     public function save(): void
     {
         $state = $this->form->getState();
+
+        if (! empty($state['author_avatar_upload'])) {
+            $state['author_avatar'] = $state['author_avatar_upload'];
+        }
+        unset($state['author_avatar_upload']);
 
         SiteSetting::setMany($state, 'site');
 

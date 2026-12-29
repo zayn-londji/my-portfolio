@@ -317,10 +317,10 @@
                             Chaque collaboration démarre par un échange découverte <span class="text-[#60a5fa] font-semibold">gratuit de 30 minutes</span>. Sans engagement.
                         </p>
                         <div class="mt-4 flex items-center gap-3">
-                            <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" width="896" height="1195" loading="lazy" decoding="async" class="size-9 rounded-full object-cover object-[center_38%] border border-white/25">
+                            <x-author-avatar size="size-9" border="border border-white/25" :site="$site" />
                             <div>
-                                <p class="text-xs font-semibold text-white">Zayn LONDJI</p>
-                                <p class="text-[11px] text-white/55">Stratège Digital · Acquisition, Web &amp; Systèmes</p>
+                                <p class="text-xs font-semibold text-white">{{ $site['site_name'] }}</p>
+                                <p class="text-[11px] text-white/55">{{ \App\Models\SiteSetting::authorBio($site) }}</p>
                             </div>
                         </div>
                     </div>

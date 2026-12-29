@@ -160,7 +160,7 @@
                         </div>
 
                         <div class="mt-6 pt-5 border-t border-black/[0.06] flex items-center justify-between">
-                            <span class="text-xs text-[#737373]">Zayn LONDJI</span>
+                            <span class="text-xs text-[#737373]">{{ $post->author?->name ?? (\App\Models\SiteSetting::get('site_name') ?: 'Zayn LONDJI') }}</span>
                             <a href="{{ route('blog.show', $post) }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0d1118] group-hover:text-[#2563eb] transition-colors">
                                 <span>Lire l’article</span>
                                 <x-icon-arrow direction="up-right" class="size-3.5" />

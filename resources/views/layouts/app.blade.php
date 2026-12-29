@@ -231,10 +231,10 @@
                     </h3>
 
                     <div class="mt-6 flex items-center gap-3">
-                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" width="896" height="1195" loading="lazy" decoding="async" class="size-10 rounded-full object-cover object-[center_38%] border border-black/10">
+                        <x-author-avatar size="size-10" border="border border-black/10" :site="$site" />
                         <div>
                             <p class="text-xs font-semibold text-[#242424]">{{ $site['site_name'] }}</p>
-                            <p class="text-[11px] text-[#737373]">{{ $site['footer_role_label'] }}</p>
+                            <p class="text-[11px] text-[#737373]">{{ \App\Models\SiteSetting::authorBio($site) }}</p>
                         </div>
                     </div>
 

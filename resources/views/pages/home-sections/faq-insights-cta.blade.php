@@ -57,7 +57,7 @@
         {{-- Exact Kora Separate Bottom Contact Strip --}}
         <div data-reveal class="mt-5 rounded-[24px] bg-[#f7f7ed] border border-black/[0.06] px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center">
-                <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" width="896" height="1195" loading="lazy" decoding="async" class="size-8 rounded-full object-cover object-[center_38%] border-2 border-[#f7f7ed]">
+                <x-author-avatar size="size-8" border="border-2 border-[#f7f7ed]" :site="$site" />
             </div>
             <p class="text-xs text-[#616161]">Encore des questions ? Écrivez-moi à tout moment.</p>
             <button type="button" @click="copyEmail()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-black/[0.06] shadow-2xs text-xs font-semibold text-[#242424] hover:border-[#2563eb] transition-colors cursor-pointer">
@@ -161,10 +161,10 @@
                         {{ $ctaText }}
                     </p>
                     <div class="mt-4 pt-4 border-t border-white/15 flex items-center gap-3">
-                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" width="896" height="1195" loading="lazy" decoding="async" class="size-8 rounded-full object-cover object-[center_38%] border border-white/30">
+                        <x-author-avatar size="size-8" border="border border-white/30" :site="$site" />
                         <div>
-                            <p class="text-xs font-semibold text-white">Zayn LONDJI</p>
-                            <p class="text-[11px] text-white/65">Stratège Digital · Acquisition, Web &amp; Systèmes</p>
+                            <p class="text-xs font-semibold text-white">{{ $site['site_name'] }}</p>
+                            <p class="text-[11px] text-white/65">{{ \App\Models\SiteSetting::authorBio($site) }}</p>
                         </div>
                     </div>
                 </div>

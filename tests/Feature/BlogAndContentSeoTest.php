@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Post;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\ContentSeoAnalyzer;
 use App\Services\SeoService;
@@ -212,5 +213,44 @@ MD,
         $this->assertStringContainsString('<blockquote>', $html);
         $this->assertStringContainsString('<a href="/contact">la page contact</a>', $html);
         $this->assertStringContainsString('<input disabled="" type="checkbox">', $html);
+    }
+
+    public function test_site_author_avatar_and_bio_propagate_globally_with_placeholder_fallback(): void
+    {
+        $post = Post::published()->where('is_premium', false)->firstOrFail();
+
+        SiteSetting::setMany([
+            'author_avatar' => 'brand/avatars/zayn-new.webp',
+            'author_bio' => 'Architecte Systèmes & Croissance',
+        ], 'site');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('/storage/brand/avatars/zayn-new.webp', false)
+            ->assertSee('Architecte Systèmes &amp; Croissance', false);
+
+        $this->get(route('blog.show', $post))
+            ->assertOk()
+            ->assertSee('/storage/brand/avatars/zayn-new.webp', false)
+            ->assertSee('Architecte Systèmes &amp; Croissance', false);
+
+        SiteSetting::setMany(['author_avatar' => ''], 'site');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('/images/people/avatar-placeholder.svg', false)
+            ->assertDontSee('images/people/zayn-londji.webp', false);
+
+        $this->get(route('blog.show', $post))
+            ->assertOk()
+            ->assertSee('/images/people/avatar-placeholder.svg', false)
+            ->assertDontSee('images/people/zayn-londji.webp', false);
+
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+        $this->actingAs($admin)
+            ->get('/admin/site-settings')
+            ->assertOk()
+            ->assertSee('Profil auteur')
+            ->assertSee('Petite description');
     }
 }

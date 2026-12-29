@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Avatar placeholder">
+  <defs>
+    <radialGradient id="koraGlow" cx="50%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#0d1118" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" fill="#0d1118"/>
+  <rect width="256" height="256" fill="url(#koraGlow)"/>
+  <circle cx="128" cy="100" r="42" fill="#f5f5e9" fill-opacity="0.92"/>
+  <path d="M52 222c4-46 36-74 76-74s72 28 76 74" fill="#f5f5e9" fill-opacity="0.92"/>
+</svg>
