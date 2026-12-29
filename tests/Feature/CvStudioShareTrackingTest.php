@@ -107,18 +107,30 @@ class CvStudioShareTrackingTest extends TestCase
         $this->get('/services')->assertOk();
         $this->assertSame(0, ResumeShareEvent::where('share_link_id', $link->id)->count());
 
-        // 1. Recruiter opens share link -> 200, noindex, cookie set, welcome note & bridge visible
+        // 1. Recruiter opens share link -> 200, noindex, site menu, PDF viewer, cookie set, welcome note & bridge visible
         $openResp = $this->withServerVariables(['HTTP_USER_AGENT' => 'Mozilla/5.0 Chrome/126.0'])
             ->get(route('cv.share.show', ['token' => $link->token]))
             ->assertOk()
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->assertSee('Études de cas')
+            ->assertSee('Services')
+            ->assertSee('apercu.pdf')
             ->assertSee('Bonjour Marc (Horizon)')
             ->assertSee('Ravi de partager mon parcours.')
             ->assertSee('Découvrir mes réalisations sur zaynlondji.com')
             ->assertCookie(CvShareTrackingService::COOKIE_NAME, $link->token);
 
+        // 1b. Inline PDF preview renders valid PDF without incrementing downloads_count
+        $previewResp = $this->get(route('cv.share.preview-pdf', ['token' => $link->token]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $this->assertStringContainsString('inline;', (string) $previewResp->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF', $previewResp->getContent());
+
         $link->refresh();
         $this->assertSame(1, $link->views_count);
+        $this->assertSame(0, $link->downloads_count);
         $this->assertNotNull($link->first_opened_at);
         $this->assertDatabaseHas('resume_share_events', [
             'share_link_id' => $link->id,
@@ -224,6 +236,10 @@ class CvStudioShareTrackingTest extends TestCase
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertSee('Ce lien de partage n’est plus actif');
 
+        $this->get(route('cv.share.preview-pdf', ['token' => $expired->token]))
+            ->assertStatus(410)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+
         // Revoked -> 410 Gone
         $revoked = $resume->shareLinks()->create([
             'user_id' => $owner->id,
@@ -248,6 +264,10 @@ class CvStudioShareTrackingTest extends TestCase
             ->assertSee('Ce CV est protégé');
 
         $this->get(route('cv.share.pdf', ['token' => $protected->token]))
+            ->assertForbidden()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+
+        $this->get(route('cv.share.preview-pdf', ['token' => $protected->token]))
             ->assertForbidden()
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
 
@@ -329,6 +349,39 @@ class CvStudioShareTrackingTest extends TestCase
         $this->get(route('cv.share.pdf', ['token' => $link->token]))
             ->assertStatus(429)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+
+    public function test_one_click_share_link_uses_auto_label_and_default_welcome_message(): void
+    {
+        $owner = User::factory()->create(['is_admin' => false, 'cv_studio_enabled' => true]);
+        $resume = $this->makeResume($owner);
+
+        Livewire::actingAs($owner)
+            ->test(CvStudioEditor::class, ['resume' => $resume])
+            ->call('openShareTab')
+            ->assertSet('activeTab', 'pro')
+            ->assertSet('proSubTab', 'share')
+            ->set('newLinkLabel', '')
+            ->set('newLinkRecipientName', '')
+            ->set('newLinkRecipientCompany', '')
+            ->set('newLinkWelcomeNote', '')
+            ->call('createShareLink')
+            ->assertHasNoErrors();
+
+        $link = ResumeShareLink::where('resume_id', $resume->id)->firstOrFail();
+        $this->assertStringStartsWith('Partage CV — ', $link->label);
+        $this->assertNull($link->password_hash);
+        $this->assertSame(ResumeShareLink::defaultWelcomeMessage('fr'), $link->welcome_note);
+        $this->assertTrue($link->is_active);
+        $this->assertNotNull($link->expires_at);
+
+        $this->get(route('cv.share.show', ['token' => $link->token]))
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->assertSee('Merci pour votre intérêt')
+            ->assertSee('Études de cas')
+            ->assertSee('Services')
+            ->assertSee('apercu.pdf');
     }
 
     public function test_admin_can_view_share_links_and_timeline_in_filament(): void

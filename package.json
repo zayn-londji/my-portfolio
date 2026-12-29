@@ -17,6 +17,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "pdfjs-dist": "^6.5.438",
         "three": "^0.187.0",
         "vanta": "^0.5.24"
     }

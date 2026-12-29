@@ -102,7 +102,19 @@
                 <button type="button" @click="zoom = Math.min(1.25, Number((zoom + 0.1).toFixed(2)))" class="px-2 py-1 hover:text-[#60a5fa] cursor-pointer" aria-label="Zoom avant">+</button>
             </div>
 
-            {{-- Direct PDF Download + Export Dropdown --}}
+            {{-- Quick Share Button + Direct PDF Download + Export Dropdown --}}
+            @php $activeShareLinksCount = $shareLinks->where('is_active', true)->count(); @endphp
+            <button
+                type="button"
+                wire:click="openShareTab"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                <span>Partager</span>
+                @if ($activeShareLinksCount > 0)
+                    <span class="px-1.5 py-0.2 rounded-full bg-[#2563eb] text-white text-[10px] font-bold leading-tight">{{ $activeShareLinksCount }}</span>
+                @endif
+            </button>
             @if ($serverPdfAvailable)
                 <a href="{{ route('cv.export.pdf', $resume) }}" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors">
                     <span>Télécharger PDF</span>
@@ -986,60 +998,68 @@
 
                     {{-- 4. PRIVATE SHARE LINKS & RECRUITER JOURNEY TRACKING --}}
                     @if ($proSubTab === 'share')
-                        {{-- Create named expiring recruiter link --}}
+                        {{-- Create quick expiring share link (1-click, no password) --}}
                         <div class="rounded-2xl bg-white border border-black/[0.06] p-4 space-y-3">
                             <div>
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-[#2563eb]">Nouveau lien recruteur traqué</h3>
-                                <p class="text-[10.5px] text-[#616161]">Expire automatiquement · Suivi des ouvertures, PDF et pages visitées sur zaynlondji.com</p>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-[#2563eb]">Nouveau lien de partage</h3>
+                                <p class="text-[10.5px] text-[#616161]">Sans connexion ni mot de passe · Affiche le PDF officiel sur le site et suit les visites.</p>
                             </div>
 
-                            <input type="text" wire:model="newLinkLabel" placeholder="Nom du lien (ex. Mixxit — Head of Growth)" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs font-semibold">
+                            <input type="text" wire:model="newLinkLabel" placeholder="Nom du lien (optionnel, ex. Recruteur Mixxit)" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs font-medium">
                             @error('newLinkLabel') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
 
-                            <div class="grid grid-cols-2 gap-2">
-                                <input type="text" wire:model="newLinkRecipientName" placeholder="Destinataire (opt.)" class="rounded-xl border border-black/15 px-3 py-1.5 text-xs">
-                                <input type="text" wire:model="newLinkRecipientCompany" placeholder="Entreprise (opt.)" class="rounded-xl border border-black/15 px-3 py-1.5 text-xs">
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-2">
-                                <select wire:model.live="newLinkExpiryPreset" class="rounded-xl border border-black/15 px-3 py-1.5 text-xs">
+                            <div>
+                                <select wire:model.live="newLinkExpiryPreset" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs">
                                     <option value="7">Expire dans 7 jours</option>
                                     <option value="14">Expire dans 14 jours</option>
                                     <option value="30">Expire dans 30 jours</option>
                                     <option value="custom">Date personnalisée</option>
                                     <option value="never">Sans expiration</option>
                                 </select>
-                                <input type="password" wire:model="newLinkPassword" placeholder="Mot de passe (opt.)" class="rounded-xl border border-black/15 px-3 py-1.5 text-xs">
                             </div>
                             @if ($newLinkExpiryPreset === 'custom')
                                 <input type="datetime-local" wire:model="newLinkCustomExpiry" class="w-full rounded-xl border border-black/15 px-3 py-1.5 text-xs">
                                 @error('newLinkCustomExpiry') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
                             @endif
-                            @error('newLinkPassword') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
 
-                            <textarea wire:model="newLinkWelcomeNote" rows="2" placeholder="Message d’accueil personnalisé affiché au-dessus du CV (opt.)" class="w-full rounded-xl border border-black/15 px-3 py-1.5 text-xs"></textarea>
+                            <details class="rounded-xl bg-[#f7f7ed] border border-black/[0.06] px-3 py-2">
+                                <summary class="text-[11px] font-semibold text-[#374151] cursor-pointer select-none">
+                                    Personnaliser le message et les options (optionnel)
+                                </summary>
+                                <div class="mt-3 space-y-2.5">
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <input type="text" wire:model="newLinkRecipientName" placeholder="Destinataire (opt.)" class="rounded-xl bg-white border border-black/15 px-3 py-1.5 text-xs">
+                                        <input type="text" wire:model="newLinkRecipientCompany" placeholder="Entreprise (opt.)" class="rounded-xl bg-white border border-black/15 px-3 py-1.5 text-xs">
+                                    </div>
 
-                            <div class="grid grid-cols-2 gap-2 text-[11px] text-[#374151]">
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="checkbox" wire:model="newLinkAllowDownload" class="rounded border-black/20 text-[#2563eb]">
-                                    <span>Téléchargement PDF</span>
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="checkbox" wire:model="newLinkIncludeCoverLetter" class="rounded border-black/20 text-[#2563eb]">
-                                    <span>Inclure Pack Lettre</span>
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="checkbox" wire:model="newLinkShowPortfolioBridge" class="rounded border-black/20 text-[#2563eb]">
-                                    <span>Passerelle portfolio</span>
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="checkbox" wire:model="newLinkNotifyOnOpen" class="rounded border-black/20 text-[#2563eb]">
-                                    <span>Alerte email</span>
-                                </label>
-                            </div>
+                                    <div>
+                                        <label class="block text-[10.5px] font-semibold text-[#4b5563] mb-1">Message d’accueil (pré-rempli par défaut)</label>
+                                        <textarea wire:model="newLinkWelcomeNote" rows="3" placeholder="Message affiché au-dessus du CV PDF" class="w-full rounded-xl bg-white border border-black/15 px-3 py-1.5 text-xs leading-relaxed"></textarea>
+                                    </div>
+
+                                    <div class="space-y-2 text-[11px] text-[#374151] pt-1">
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" wire:model="newLinkAllowDownload" class="rounded border-black/20 text-[#2563eb]">
+                                            <span>Autoriser le téléchargement PDF</span>
+                                        </label>
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" wire:model="newLinkShowPortfolioBridge" class="rounded border-black/20 text-[#2563eb]">
+                                            <span>Afficher mes études de cas en bas de page</span>
+                                        </label>
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" wire:model="newLinkIncludeCoverLetter" class="rounded border-black/20 text-[#2563eb]">
+                                            <span>Joindre ma lettre de motivation (Pack PDF)</span>
+                                        </label>
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" wire:model="newLinkNotifyOnOpen" class="rounded border-black/20 text-[#2563eb]">
+                                            <span>Recevoir un email à la première ouverture</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </details>
 
                             <button type="button" wire:click="createShareLink" class="w-full py-2.5 rounded-xl bg-[#0d1118] hover:bg-[#2563eb] text-white text-xs font-bold transition-colors cursor-pointer">
-                                + Générer le lien recruteur
+                                + Générer le lien de partage
                             </button>
                         </div>
 

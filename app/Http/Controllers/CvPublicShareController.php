@@ -23,7 +23,7 @@ class CvPublicShareController extends Controller implements HasMiddleware
     {
         return [
             new Middleware(\App\Http\Middleware\NoIndexCvShareResponses::class),
-            new Middleware(\App\Http\Middleware\ThrottleCvSharePdfRequests::class, only: ['pdf', 'packPdf', 'letterPdf']),
+            new Middleware(\App\Http\Middleware\ThrottleCvSharePdfRequests::class, only: ['previewPdf', 'pdf', 'packPdf', 'letterPdf']),
         ];
     }
 
@@ -184,6 +184,61 @@ class CvPublicShareController extends Controller implements HasMiddleware
         $request->session()->put('cv_share_unlocked_'.$resume->id, true);
 
         return redirect()->route('cv.share.show', ['token' => $token]);
+    }
+
+    public function previewPdf(
+        Request $request,
+        string $token,
+        CvPdfExportService $pdfService,
+        CvShareTrackingService $tracker
+    ): Response {
+        $resolved = $this->resolveTarget($token);
+
+        if ($resolved['type'] === 'link') {
+            /** @var ResumeShareLink $link */
+            $link = $resolved['link'];
+            $resume = $link->resume;
+            if (! $link->isAccessible() || ! $resume) {
+                return response(
+                    view('cv.share-expired', ['shareLink' => $link])->render(),
+                    410,
+                    ['X-Robots-Tag' => 'noindex, nofollow, noarchive']
+                );
+            }
+            if ($link->requiresPassword() && ! $this->isLinkUnlocked($request, $link)) {
+                abort(403, 'Ce CV est protégé par mot de passe.');
+            }
+
+            $bytes = $pdfService->generatePdfBytes($resume);
+            abort_if($bytes === null, 503, 'Génération PDF temporairement indisponible.');
+
+            $filename = $pdfService->safeFilename($resume, 'pdf');
+
+            return response($bytes, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.$filename.'"',
+                'Cache-Control' => 'private, max-age=120',
+                'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+            ])->withCookie($tracker->makeCookie($link));
+        }
+
+        /** @var Resume $resume */
+        $resume = $resolved['resume'];
+        if (filled($resume->share_password_hash) && ! $this->isLegacyUnlocked($request, $resume)) {
+            abort(403, 'Ce CV est protégé par mot de passe.');
+        }
+
+        $bytes = $pdfService->generatePdfBytes($resume);
+        abort_if($bytes === null, 503, 'Génération PDF temporairement indisponible.');
+
+        $filename = $pdfService->safeFilename($resume, 'pdf');
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+            'Cache-Control' => 'private, max-age=120',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ]);
     }
 
     public function pdf(

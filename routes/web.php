@@ -106,6 +106,7 @@ Route::prefix('cv/partage')->name('cv.share.')->group(function () {
     Route::post('/{token}/deverrouiller', [CvPublicShareController::class, 'unlock'])
         ->middleware('throttle:10,1')
         ->name('unlock');
+    Route::get('/{token}/apercu.pdf', [CvPublicShareController::class, 'previewPdf'])->name('preview-pdf');
     Route::get('/{token}/pdf', [CvPublicShareController::class, 'pdf'])->name('pdf');
     Route::get('/{token}/pack-pdf', [CvPublicShareController::class, 'packPdf'])->name('pack-pdf');
     Route::get('/{token}/lettre-pdf', [CvPublicShareController::class, 'letterPdf'])->name('letter-pdf');

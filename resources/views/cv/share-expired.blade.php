@@ -1,86 +1,34 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex, nofollow, noarchive">
-    <title>Lien expiré ou indisponible — zaynlondji.com</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            background: #f5f5e9;
-            color: #0d1118;
-            font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-            -webkit-font-smoothing: antialiased;
-        }
-        .card {
-            width: 100%;
-            max-width: 460px;
-            background: #ffffff;
-            border: 1px solid rgba(13, 17, 24, 0.08);
-            border-radius: 20px;
-            padding: 36px 32px;
-            text-align: center;
-            box-shadow: 0 20px 50px rgba(13, 17, 24, 0.08);
-        }
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 12px;
-            border-radius: 9999px;
-            background: #fef2f2;
-            color: #b91c1c;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            margin-bottom: 18px;
-        }
-        h1 { margin: 0 0 10px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-        p { margin: 0 0 24px; font-size: 14px; line-height: 1.6; color: #52525b; }
-        .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 10px 18px;
-            border-radius: 9999px;
-            font-size: 13px;
-            font-weight: 600;
-            text-decoration: none;
-        }
-        .btn-primary { background: #2563eb; color: #ffffff; }
-        .btn-ghost { background: #f5f5e9; color: #0d1118; border: 1px solid rgba(13, 17, 24, 0.12); }
-    </style>
-</head>
-<body>
-    <main class="card">
-        <div class="badge">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            Lien {{ isset($shareLink) && ! $shareLink->is_active ? 'révoqué' : 'expiré' }}
+@extends('layouts.app')
+
+@section('title', 'Lien expiré ou indisponible — zaynlondji.com')
+@section('meta_robots', 'noindex, nofollow, noarchive')
+@section('meta_description', 'Ce lien de partage privé n’est plus actif.')
+
+@section('content')
+    <section class="min-h-[75vh] flex items-center justify-center px-4 pt-32 pb-20 bg-[#f5f5e9]">
+        <div class="w-full max-w-[480px] rounded-[28px] bg-white border border-black/[0.06] p-8 sm:p-10 text-center shadow-xl">
+            <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-50 text-rose-700 text-[11px] font-bold uppercase tracking-[0.08em] mb-5">
+                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Lien {{ isset($shareLink) && ! $shareLink->is_active ? 'révoqué' : 'expiré' }}</span>
+            </div>
+
+            <h1 class="text-2xl font-semibold tracking-[-0.03em] text-[#0d1118]">
+                Ce lien de partage n’est plus actif
+            </h1>
+            <p class="mt-3 text-sm leading-relaxed text-[#52525b]">
+                Pour des raisons de confidentialité, l’accès à ce CV a expiré ou été désactivé.
+                N’hésitez pas à demander un lien à jour ou à découvrir le portfolio complet.
+            </p>
+
+            <div class="mt-7 flex flex-wrap items-center justify-center gap-2.5">
+                <a href="{{ route('contact') }}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs sm:text-sm font-semibold transition-colors">
+                    <span>Demander un nouveau lien</span>
+                    <x-icon-arrow direction="up-right" class="size-3.5" />
+                </a>
+                <a href="{{ route('home') }}" class="inline-flex items-center px-5 py-2.5 rounded-full bg-[#f5f5e9] hover:bg-[#e8e8dc] border border-black/[0.08] text-[#0d1118] text-xs sm:text-sm font-semibold transition-colors">
+                    Visiter zaynlondji.com
+                </a>
+            </div>
         </div>
-        <h1>Ce lien de partage n’est plus actif</h1>
-        <p>
-            Pour des raisons de confidentialité, l’accès à ce CV a expiré ou été désactivé.
-            N’hésitez pas à demander un lien à jour ou à découvrir le portfolio complet.
-        </p>
-        <div class="actions">
-            <a href="{{ route('contact') }}" class="btn btn-primary">
-                <span>Demander un nouveau lien</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-            </a>
-            <a href="{{ route('home') }}" class="btn btn-ghost">Visiter zaynlondji.com</a>
-        </div>
-    </main>
-</body>
-</html>
+    </section>
+@endsection

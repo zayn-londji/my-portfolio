@@ -1,287 +1,249 @@
+@extends('layouts.app')
+
 @php
-    $schema = $schema ?? app(\App\Services\Cv\CvSchemaService::class);
-    $pairings = $schema->fontPairings();
-    $fontPairing = $pairings[$design['font_pairing'] ?? 'jakarta-jakarta'] ?? $pairings['jakarta-jakarta'];
-    $fontsUrl = $schema->googleFontsUrl($design['font_pairing'] ?? 'jakarta-jakarta');
     $shareLink = $shareLink ?? null;
     $coverLetter = $coverLetter ?? null;
     $featuredCaseStudies = $featuredCaseStudies ?? collect();
     $canDownload = $allowDownload ?? ($resume->share_allow_download ?? true);
+    $displayName = $basics['full_name'] ?: $resume->title;
+    $previewPdfUrl = route('cv.share.preview-pdf', ['token' => $token]);
+    $welcomeMessage = filled($shareLink?->welcome_note)
+        ? $shareLink->welcome_note
+        : \App\Models\ResumeShareLink::defaultWelcomeMessage($locale ?? 'fr');
 @endphp
-<!DOCTYPE html>
-<html lang="{{ $locale ?? 'fr' }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex, nofollow, noarchive">
-    <title>{{ $basics['full_name'] ?: $resume->title }} — CV</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="{{ $fontsUrl }}" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            padding: 0;
-            background: #e5e5dc;
-            font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-            -webkit-font-smoothing: antialiased;
-        }
-        .cv-print-toolbar {
-            position: sticky;
-            top: 0;
-            z-index: 50;
-            background: #0d1118;
-            color: #ffffff;
-            padding: 10px 20px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-        }
-        .cv-share-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 8px 15px;
-            border-radius: 9999px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            border: none;
-            text-decoration: none;
-            white-space: nowrap;
-        }
-        .cv-share-btn--primary { background: #2563eb; color: #fff; }
-        .cv-share-btn--ghost { background: rgba(255,255,255,0.12); color: #fff; }
-        .cv-welcome-wrap {
-            max-width: 210mm;
-            margin: 22px auto 0;
-            padding: 0 16px;
-        }
-        .cv-welcome-card {
-            background: #ffffff;
-            border: 1px solid rgba(37, 99, 235, 0.18);
-            border-left: 4px solid #2563eb;
-            border-radius: 12px;
-            padding: 14px 18px;
-            color: #1f2937;
-            font-size: 13px;
-            line-height: 1.55;
-            box-shadow: 0 8px 24px rgba(13, 17, 24, 0.06);
-        }
-        .cv-print-canvas {
-            padding: 24px 16px 40px;
-            display: flex;
-            justify-content: center;
-        }
-        .cv-print-canvas .cv-sheet {
-            box-shadow: 0 18px 50px rgba(13, 17, 24, 0.16);
-        }
-        .cv-bridge {
-            background: #f5f5e9;
-            border-top: 1px solid rgba(13, 17, 24, 0.08);
-            padding: 44px 16px 64px;
-        }
-        .cv-bridge-inner {
-            max-width: 960px;
-            margin: 0 auto;
-        }
-        .cv-bridge-eyebrow {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: #2563eb;
-            margin: 0 0 6px;
-        }
-        .cv-bridge-title {
-            font-size: 24px;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            color: #0d1118;
-            margin: 0 0 8px;
-        }
-        .cv-bridge-sub {
-            font-size: 14px;
-            color: #52525b;
-            margin: 0 0 24px;
-            line-height: 1.55;
-        }
-        .cv-bridge-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-        .cv-bridge-card {
-            background: #ffffff;
-            border: 1px solid rgba(13, 17, 24, 0.08);
-            border-radius: 16px;
-            padding: 20px;
-            text-decoration: none;
-            color: inherit;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            transition: border-color 0.15s ease, transform 0.15s ease;
-        }
-        .cv-bridge-card:hover {
-            border-color: #2563eb;
-            transform: translateY(-2px);
-        }
-        .cv-bridge-cat {
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #2563eb;
-        }
-        .cv-bridge-card h3 {
-            margin: 0;
-            font-size: 15px;
-            font-weight: 700;
-            color: #0d1118;
-            line-height: 1.3;
-        }
-        .cv-bridge-card p {
-            margin: 0;
-            font-size: 12.5px;
-            color: #52525b;
-            line-height: 1.5;
-        }
-        .cv-bridge-card-cta {
-            margin-top: auto;
-            padding-top: 8px;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 12px;
-            font-weight: 700;
-            color: #0d1118;
-        }
-        .cv-bridge-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .cv-bridge-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 10px 18px;
-            border-radius: 9999px;
-            font-size: 13px;
-            font-weight: 600;
-            text-decoration: none;
-        }
-        .cv-bridge-btn--dark { background: #0d1118; color: #ffffff; }
-        .cv-bridge-btn--blue { background: #2563eb; color: #ffffff; }
-        .cv-bridge-btn--light { background: #ffffff; color: #0d1118; border: 1px solid rgba(13, 17, 24, 0.14); }
-        @media print {
-            .cv-print-toolbar, .cv-welcome-wrap, .cv-bridge { display: none !important; }
-            .cv-print-canvas { padding: 0; }
-            .cv-print-canvas .cv-sheet { box-shadow: none; }
-            body { background: #ffffff; }
-        }
-    </style>
-    @include('cv.partials.styles', ['design' => $design, 'fontPairing' => $fontPairing])
-</head>
-<body>
-    <div class="cv-print-toolbar">
-        <div style="font-size:13px; min-width:0;">
-            <strong style="color:#fff;">{{ $basics['full_name'] ?: $resume->title }}</strong>
-            @if (filled($basics['headline'] ?? ''))
-                <span style="color:rgba(255,255,255,0.65);"> &middot; {{ $basics['headline'] }}</span>
-            @endif
-        </div>
-        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-            @if ($shareLink)
-                <a href="{{ route('cv.share.go', ['token' => $token, 'target' => 'home']) }}" class="cv-share-btn cv-share-btn--ghost">
-                    <span>Voir le portfolio</span>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-                </a>
-            @endif
-            @if ($canDownload)
-                <button type="button" onclick="window.print()" class="cv-share-btn cv-share-btn--ghost">Imprimer</button>
-                @if ($shareLink && $coverLetter)
-                    <a href="{{ route('cv.share.pack-pdf', ['token' => $token]) }}" class="cv-share-btn cv-share-btn--ghost">Pack CV + Lettre</a>
-                @endif
-                <a href="{{ route('cv.share.pdf', ['token' => $token]) }}" class="cv-share-btn cv-share-btn--primary">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-                    <span>Télécharger PDF</span>
-                </a>
-            @endif
-        </div>
-    </div>
 
-    @if ($shareLink && (filled($shareLink->recipient_name) || filled($shareLink->welcome_note)))
-        <div class="cv-welcome-wrap">
-            <div class="cv-welcome-card">
-                @if (filled($shareLink->recipient_name))
-                    <div style="font-weight:700; color:#0d1118; margin-bottom: {{ filled($shareLink->welcome_note) ? '4px' : '0' }};">
-                        Bonjour {{ $shareLink->recipient_name }}@if (filled($shareLink->recipient_company)) ({{ $shareLink->recipient_company }})@endif,
-                    </div>
+@section('title', $displayName.' — CV')
+@section('meta_robots', 'noindex, nofollow, noarchive')
+@section('meta_description', 'Consultation privée du CV de '.$displayName)
+
+@push('meta_head')
+    @vite(['resources/js/cv-pdf-viewer.js'])
+@endpush
+
+@section('content')
+    {{-- 1. Kora Dark Welcome Card --}}
+    <section class="pt-28 sm:pt-34 pb-6 px-3 sm:px-5 bg-[#f5f5e9]">
+        <div class="relative max-w-[960px] mx-auto rounded-[28px] sm:rounded-[34px] bg-[#0d1118] text-white p-6 sm:p-9 shadow-xl overflow-hidden">
+            <div class="pointer-events-none absolute -top-24 right-0 w-[420px] h-[420px] rounded-full bg-[#2563eb]/20 blur-[110px]"></div>
+
+            <div class="relative z-10">
+                <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-semibold">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white/90 border border-white/10">
+                        <span class="size-1.5 rounded-full bg-[#60a5fa]"></span>
+                        <span>CV · Document PDF</span>
+                    </span>
+                    @if ($shareLink?->expires_at)
+                        <span class="px-3 py-1 rounded-full bg-white/[0.06] text-white/65 border border-white/10">
+                            Valide jusqu’au {{ $shareLink->expires_at->format('d/m/Y') }}
+                        </span>
+                    @endif
+                </div>
+
+                <h1 class="mt-4 text-2xl sm:text-4xl font-semibold tracking-[-0.03em] leading-tight text-white">
+                    {{ $displayName }}
+                </h1>
+                @if (filled($basics['headline'] ?? ''))
+                    <p class="mt-1.5 text-sm sm:text-base font-medium text-[#93c5fd]">
+                        {{ $basics['headline'] }}
+                    </p>
                 @endif
-                @if (filled($shareLink->welcome_note))
-                    <div>{!! nl2br(e($shareLink->welcome_note)) !!}</div>
-                @endif
+
+                <div class="mt-5 rounded-2xl bg-white/[0.06] border border-white/10 px-4 sm:px-5 py-3.5 sm:py-4 text-xs sm:text-sm leading-relaxed text-white/85">
+                    <p class="font-semibold text-white mb-1">
+                        @if ($shareLink && filled($shareLink->recipient_name))
+                            Bonjour {{ $shareLink->recipient_name }}@if (filled($shareLink->recipient_company)) ({{ $shareLink->recipient_company }})@endif,
+                        @elseif ($shareLink && filled($shareLink->recipient_company))
+                            Bonjour l’équipe {{ $shareLink->recipient_company }},
+                        @else
+                            Bonjour,
+                        @endif
+                    </p>
+                    <p>{!! nl2br(e($welcomeMessage)) !!}</p>
+                </div>
+
+                <div class="mt-6 flex flex-wrap items-center gap-2.5">
+                    @if ($canDownload)
+                        <a
+                            href="{{ route('cv.share.pdf', ['token' => $token]) }}"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs sm:text-sm font-semibold shadow-lg transition-colors"
+                        >
+                            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                            <span>Télécharger le PDF</span>
+                        </a>
+                        @if ($shareLink && $coverLetter)
+                            <a
+                                href="{{ route('cv.share.pack-pdf', ['token' => $token]) }}"
+                                class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-white text-[#0d1118] hover:bg-[#f5f5e9] text-xs sm:text-sm font-semibold transition-colors"
+                            >
+                                <span>Pack CV + Lettre (PDF)</span>
+                            </a>
+                        @endif
+                    @endif
+
+                    <a
+                        href="{{ $previewPdfUrl }}"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-semibold transition-colors"
+                    >
+                        <span>Ouvrir en plein écran</span>
+                        <x-icon-arrow direction="up-right" class="size-3.5" />
+                    </a>
+
+                    @if ($shareLink)
+                        <a
+                            href="{{ route('cv.share.go', ['token' => $token, 'target' => 'contact']) }}"
+                            class="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-full bg-transparent hover:bg-white/10 border border-white/15 text-white/90 text-xs sm:text-sm font-semibold transition-colors"
+                        >
+                            <span>Prendre contact</span>
+                            <x-icon-arrow direction="up-right" class="size-3.5" />
+                        </a>
+                    @endif
+                </div>
             </div>
         </div>
-    @endif
+    </section>
 
-    <div class="cv-print-canvas">
-        @include('cv.partials.document', [
-            'basics' => $basics,
-            'sections' => $sections,
-            'design' => $design,
-            'locale' => $locale,
-            'template' => $template,
-            'photoUrl' => $photoUrl,
-            'schema' => $schema,
-        ])
-    </div>
+    {{-- 2. Official PDF Viewer (Mobile & Desktop Faithful via PDF.js) --}}
+    <section class="px-3 sm:px-5 pb-14 bg-[#f5f5e9]">
+        <div class="max-w-[960px] mx-auto">
+            {{-- Subtle Viewer Bar --}}
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-white/90 border border-black/[0.06] shadow-2xs">
+                <div class="flex items-center gap-2 text-xs font-semibold text-[#374151]">
+                    <svg class="size-4 text-[#2563eb] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span data-pdf-status>Chargement du CV PDF…</span>
+                </div>
 
+                <div class="flex items-center gap-2">
+                    <div class="hidden sm:inline-flex items-center bg-[#f5f5e9] border border-black/[0.06] rounded-full p-0.5 text-[11px] font-semibold text-[#0d1118]">
+                        <button type="button" data-pdf-zoom-out class="px-2.5 py-1 rounded-full hover:bg-white disabled:opacity-40 cursor-pointer transition-colors" aria-label="Réduire le zoom">−</button>
+                        <button type="button" data-pdf-zoom-reset class="px-2 py-1 min-w-[44px] text-center cursor-pointer" aria-label="Réinitialiser le zoom">100%</button>
+                        <button type="button" data-pdf-zoom-in class="px-2.5 py-1 rounded-full hover:bg-white disabled:opacity-40 cursor-pointer transition-colors" aria-label="Agrandir le zoom">+</button>
+                    </div>
+                    <a
+                        href="{{ $previewPdfUrl }}"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f5f5e9] hover:bg-[#e8e8dc] text-[#0d1118] text-[11px] font-semibold transition-colors"
+                    >
+                        <span>Ouvrir le PDF</span>
+                        <x-icon-arrow direction="up-right" class="size-3" />
+                    </a>
+                </div>
+            </div>
+
+            {{-- PDF.js Canvas Container --}}
+            <div data-cv-pdf-viewer data-pdf-url="{{ $previewPdfUrl }}" class="w-full">
+                {{-- Loading Skeleton --}}
+                <div data-pdf-loader class="mx-auto max-w-[860px] rounded-2xl bg-white border border-black/[0.06] shadow-[0_18px_50px_rgba(13,17,24,0.08)] p-6 sm:p-10 space-y-5 animate-pulse" aria-live="polite">
+                    <div class="h-7 w-1/3 rounded-lg bg-[#e8e8dc]"></div>
+                    <div class="h-4 w-2/3 rounded-lg bg-[#f0f0e6]"></div>
+                    <div class="h-px bg-black/[0.06]"></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                        <div class="space-y-3">
+                            <div class="h-4 w-2/3 rounded bg-[#e8e8dc]"></div>
+                            <div class="h-3 w-full rounded bg-[#f0f0e6]"></div>
+                            <div class="h-3 w-5/6 rounded bg-[#f0f0e6]"></div>
+                            <div class="h-3 w-3/4 rounded bg-[#f0f0e6]"></div>
+                        </div>
+                        <div class="sm:col-span-2 space-y-3">
+                            <div class="h-4 w-1/2 rounded bg-[#e8e8dc]"></div>
+                            <div class="h-3 w-full rounded bg-[#f0f0e6]"></div>
+                            <div class="h-3 w-11/12 rounded bg-[#f0f0e6]"></div>
+                            <div class="h-3 w-4/5 rounded bg-[#f0f0e6]"></div>
+                            <div class="h-4 w-2/5 rounded bg-[#e8e8dc] mt-4"></div>
+                            <div class="h-3 w-full rounded bg-[#f0f0e6]"></div>
+                            <div class="h-3 w-5/6 rounded bg-[#f0f0e6]"></div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Rendered PDF Pages --}}
+                <div data-pdf-pages class="flex flex-col items-center gap-6" hidden></div>
+
+                {{-- Robust Fallback if PDF.js fails --}}
+                <div data-pdf-fallback class="space-y-4" hidden>
+                    <iframe
+                        src="{{ $previewPdfUrl }}#toolbar=0&navpanes=0&view=FitH"
+                        title="CV PDF de {{ $displayName }}"
+                        class="w-full h-[78vh] min-h-[540px] rounded-2xl bg-white border border-black/10 shadow-lg"
+                    ></iframe>
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <a href="{{ $previewPdfUrl }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#0d1118] text-white text-xs font-semibold">
+                            <span>Ouvrir le PDF dans un nouvel onglet</span>
+                            <x-icon-arrow direction="up-right" class="size-3.5" />
+                        </a>
+                        @if ($canDownload)
+                            <a href="{{ route('cv.share.pdf', ['token' => $token]) }}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#2563eb] text-white text-xs font-semibold">
+                                <span>Télécharger le PDF</span>
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <noscript>
+                <div class="mt-4 space-y-3 text-center">
+                    <iframe src="{{ $previewPdfUrl }}" title="CV PDF de {{ $displayName }}" class="w-full h-[78vh] rounded-2xl bg-white border border-black/10"></iframe>
+                    <a href="{{ $previewPdfUrl }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2563eb] text-white text-xs font-semibold">Ouvrir le PDF</a>
+                </div>
+            </noscript>
+        </div>
+    </section>
+
+    {{-- 3. Portfolio Bridge (Optional Featured Case Studies) --}}
     @if ($shareLink && $shareLink->show_portfolio_bridge)
-        <section class="cv-bridge">
-            <div class="cv-bridge-inner">
-                <p class="cv-bridge-eyebrow">Aller plus loin</p>
-                <h2 class="cv-bridge-title">Découvrir mes réalisations sur zaynlondji.com</h2>
-                <p class="cv-bridge-sub">
+        <section class="px-3 sm:px-5 pb-14 bg-[#f5f5e9]">
+            <div class="max-w-[960px] mx-auto border-t border-black/[0.08] pt-12 sm:pt-14">
+                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2563eb]">Aller plus loin</p>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-[#0d1118]">
+                    Découvrir mes réalisations sur zaynlondji.com
+                </h2>
+                <p class="mt-2 text-sm text-[#52525b] leading-relaxed max-w-2xl">
                     Explorez mes études de cas détaillées, mes offres d’accompagnement ou échangeons directement sur votre besoin.
                 </p>
 
                 @if ($featuredCaseStudies->isNotEmpty())
-                    <div class="cv-bridge-grid">
+                    <div class="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         @foreach ($featuredCaseStudies as $cs)
-                            <a href="{{ route('cv.share.go', ['token' => $token, 'target' => 'case-study', 'slug' => $cs->slug]) }}" class="cv-bridge-card">
-                                <span class="cv-bridge-cat">{{ $cs->category ?: 'Étude de cas' }}</span>
-                                <h3>{{ $cs->title }}</h3>
+                            <a
+                                href="{{ route('cv.share.go', ['token' => $token, 'target' => 'case-study', 'slug' => $cs->slug]) }}"
+                                class="group bg-white rounded-[24px] p-5 sm:p-6 border border-black/[0.06] hover:border-[#2563eb]/50 shadow-2xs hover:shadow-md transition-all flex flex-col gap-2.5"
+                            >
+                                <span class="text-[10px] font-bold uppercase tracking-[0.1em] text-[#2563eb]">{{ $cs->category ?: 'Étude de cas' }}</span>
+                                <h3 class="text-[15px] font-semibold text-[#0d1118] leading-snug group-hover:text-[#2563eb] transition-colors">
+                                    {{ $cs->title }}
+                                </h3>
                                 @if (filled($cs->summary))
-                                    <p>{{ \Illuminate\Support\Str::limit(strip_tags($cs->summary), 130) }}</p>
+                                    <p class="text-xs text-[#616161] leading-relaxed">
+                                        {{ \Illuminate\Support\Str::limit(strip_tags($cs->summary), 130) }}
+                                    </p>
                                 @endif
-                                <span class="cv-bridge-card-cta">
+                                <span class="mt-auto pt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0d1118] group-hover:text-[#2563eb]">
                                     <span>Voir le projet</span>
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                                    <x-icon-arrow direction="up-right" class="size-3.5" />
                                 </span>
                             </a>
                         @endforeach
                     </div>
                 @endif
 
-                <div class="cv-bridge-actions">
-                    <a href="{{ route('cv.share.go', ['token' => $token, 'target' => 'contact']) }}" class="cv-bridge-btn cv-bridge-btn--blue">
+                <div class="mt-7 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('cv.share.go', ['token' => $token, 'target' => 'contact']) }}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs sm:text-sm font-semibold transition-colors">
                         <span>Prendre contact</span>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                        <x-icon-arrow direction="up-right" class="size-3.5" />
                     </a>
-                    <a href="{{ route('cv.share.go', ['token' => $token, 'target' => 'case-studies']) }}" class="cv-bridge-btn cv-bridge-btn--dark">Toutes les études de cas</a>
-                    <a href="{{ route('cv.share.go', ['token' => $token, 'target' => 'services']) }}" class="cv-bridge-btn cv-bridge-btn--light">Découvrir les services</a>
-                    <a href="{{ route('cv.share.go', ['token' => $token, 'target' => 'about']) }}" class="cv-bridge-btn cv-bridge-btn--light">À propos</a>
+                    <a href="{{ route('cv.share.go', ['token' => $token, 'target' => 'case-studies']) }}" class="inline-flex items-center px-5 py-2.5 rounded-full bg-[#0d1118] hover:bg-[#1a2230] text-white text-xs sm:text-sm font-semibold transition-colors">
+                        Toutes les études de cas
+                    </a>
+                    <a href="{{ route('cv.share.go', ['token' => $token, 'target' => 'services']) }}" class="inline-flex items-center px-5 py-2.5 rounded-full bg-white hover:bg-[#f7f7ed] border border-black/[0.1] text-[#0d1118] text-xs sm:text-sm font-semibold transition-colors">
+                        Découvrir les services
+                    </a>
+                    <a href="{{ route('cv.share.go', ['token' => $token, 'target' => 'about']) }}" class="inline-flex items-center px-5 py-2.5 rounded-full bg-white hover:bg-[#f7f7ed] border border-black/[0.1] text-[#0d1118] text-xs sm:text-sm font-semibold transition-colors">
+                        À propos
+                    </a>
                 </div>
             </div>
         </section>
     @endif
-</body>
-</html>
+@endsection

@@ -107,4 +107,13 @@ class ResumeShareLink extends Model
     {
         return route('cv.share.show', ['token' => $this->token]);
     }
+
+    public static function defaultWelcomeMessage(?string $locale = 'fr'): string
+    {
+        if (strtolower((string) $locale) === 'en') {
+            return 'Thank you for your interest. You can browse my full resume below, download the PDF in one click, or explore my recent projects directly on the website. Feel free to reach out if you would like to connect.';
+        }
+
+        return 'Merci pour votre intérêt. Vous pouvez consulter mon CV complet ci-dessous, le télécharger en PDF en un clic ou parcourir mes réalisations directement sur le site. N’hésitez pas à me contacter si vous souhaitez échanger.';
+    }
 }

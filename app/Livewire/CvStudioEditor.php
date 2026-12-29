@@ -117,6 +117,7 @@ class CvStudioEditor extends Component
             ->whereKeyNot($resume->id)
             ->first();
         $this->selectedMasterResumeId = $firstMaster?->id;
+        $this->newLinkWelcomeNote = ResumeShareLink::defaultWelcomeMessage($this->locale);
     }
 
     public function updated(string $property): void
@@ -951,16 +952,22 @@ class CvStudioEditor extends Component
         $this->savedAt = now()->format('H:i:s');
     }
 
+    public function openShareTab(): void
+    {
+        $this->activeTab = 'pro';
+        $this->proSubTab = 'share';
+        $this->proFlash = null;
+    }
+
     public function createShareLink(): void
     {
         Gate::authorize('update', $this->resume);
 
         $this->validate([
-            'newLinkLabel' => ['required', 'string', 'min:2', 'max:160'],
+            'newLinkLabel' => ['nullable', 'string', 'max:160'],
             'newLinkRecipientName' => ['nullable', 'string', 'max:120'],
             'newLinkRecipientCompany' => ['nullable', 'string', 'max:160'],
             'newLinkWelcomeNote' => ['nullable', 'string', 'max:1000'],
-            'newLinkPassword' => ['nullable', 'string', 'min:4', 'max:120'],
             'newLinkExpiryPreset' => ['required', 'in:7,14,30,custom,never'],
             'newLinkCustomExpiry' => [
                 $this->newLinkExpiryPreset === 'custom' ? 'required' : 'nullable',
@@ -968,6 +975,13 @@ class CvStudioEditor extends Component
                 'after:now',
             ],
         ]);
+
+        $autoLabel = implode(' — ', array_filter([
+            trim($this->newLinkRecipientCompany),
+            trim($this->newLinkRecipientName),
+        ]));
+        $label = trim($this->newLinkLabel) ?: ($autoLabel !== '' ? $autoLabel : 'Partage CV — '.now()->format('d/m/Y H:i'));
+        $welcomeNote = trim($this->newLinkWelcomeNote) ?: ResumeShareLink::defaultWelcomeMessage($this->locale);
 
         $expiresAt = match ($this->newLinkExpiryPreset) {
             '7' => now()->addDays(7),
@@ -979,15 +993,15 @@ class CvStudioEditor extends Component
 
         $link = $this->resume->shareLinks()->create([
             'user_id' => $this->resume->user_id,
-            'label' => trim($this->newLinkLabel),
+            'label' => $label,
             'recipient_name' => trim($this->newLinkRecipientName) ?: null,
             'recipient_company' => trim($this->newLinkRecipientCompany) ?: null,
-            'welcome_note' => trim($this->newLinkWelcomeNote) ?: null,
+            'welcome_note' => $welcomeNote,
             'allow_download' => $this->newLinkAllowDownload,
             'include_cover_letter' => $this->newLinkIncludeCoverLetter,
             'show_portfolio_bridge' => $this->newLinkShowPortfolioBridge,
             'notify_on_open' => $this->newLinkNotifyOnOpen,
-            'password_hash' => filled($this->newLinkPassword) ? Hash::make($this->newLinkPassword) : null,
+            'password_hash' => null,
             'is_active' => true,
             'expires_at' => $expiresAt,
         ]);
@@ -998,15 +1012,15 @@ class CvStudioEditor extends Component
             'newLinkRecipientCompany',
             'newLinkCustomExpiry',
             'newLinkPassword',
-            'newLinkWelcomeNote',
         ]);
+        $this->newLinkWelcomeNote = ResumeShareLink::defaultWelcomeMessage($this->locale);
         $this->newLinkExpiryPreset = '14';
         $this->newLinkAllowDownload = true;
         $this->newLinkIncludeCoverLetter = false;
         $this->newLinkShowPortfolioBridge = true;
         $this->newLinkNotifyOnOpen = false;
         $this->expandedShareLinkId = $link->id;
-        $this->proFlash = 'Lien recruteur créé et prêt à être copié.';
+        $this->proFlash = 'Lien de partage prêt à être copié.';
         $this->savedAt = now()->format('H:i:s');
     }
 
