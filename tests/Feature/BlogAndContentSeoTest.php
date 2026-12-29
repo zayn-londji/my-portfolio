@@ -160,4 +160,29 @@ MD;
             ->assertSee('Score SEO')
             ->assertSee('Liens int/ext');
     }
+
+    public function test_blog_index_and_home_resolve_uploaded_post_cover_image_via_storage_url(): void
+    {
+        Post::create([
+            'slug' => 'erp-leger-signaux-cover-test',
+            'title' => 'Excel, notes papier et WhatsApp : tester la cover',
+            'excerpt' => 'Article de test pour vérifier la résolution de l’URL de couverture sur /blog et /.',
+            'category' => 'Systèmes & ERP',
+            'cover_image' => 'blog/covers/sample-cover.jpeg',
+            'cover_image_alt' => 'Schéma ERP léger',
+            'content_markdown' => 'Contenu de test suffisamment clair.',
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        $this->get('/blog')
+            ->assertOk()
+            ->assertSee('/storage/blog/covers/sample-cover.jpeg', false)
+            ->assertDontSee('src="blog/covers/sample-cover.jpeg"', false)
+            ->assertSee('alt="Schéma ERP léger"', false);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('/storage/blog/covers/sample-cover.jpeg', false);
+    }
 }

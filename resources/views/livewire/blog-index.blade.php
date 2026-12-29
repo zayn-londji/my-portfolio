@@ -119,12 +119,13 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">
             @foreach ($posts as $idx => $post)
                 @php
-                    $cover = $post->cover_image ?: asset($fallbackCovers[$idx % count($fallbackCovers)]);
+                    $customCover = $post->coverImageUrl();
+                    $cover = $customCover ?: asset($fallbackCovers[$idx % count($fallbackCovers)]);
                 @endphp
                 <article class="group rounded-[30px] sm:rounded-[36px] bg-[#f7f7ed] border border-black/[0.06] p-3 sm:p-3.5 shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col gap-3">
                     <a href="{{ route('blog.show', $post) }}" class="relative rounded-[22px] sm:rounded-[26px] overflow-hidden h-[210px] sm:h-[230px] bg-[#0d1118] block">
                         @php $blogCardDims = app(\App\Services\SeoService::class)->imageDimensions($cover); @endphp
-                        <img src="{{ $cover }}" alt="{{ $post->title }}" @if(!empty($blogCardDims['width'])) width="{{ $blogCardDims['width'] }}" height="{{ $blogCardDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top brightness-[0.72] group-hover:scale-105 transition-transform duration-700">
+                        <img src="{{ $cover }}" alt="{{ $post->cover_image_alt ?: $post->title }}" @if(!empty($blogCardDims['width'])) width="{{ $blogCardDims['width'] }}" height="{{ $blogCardDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover {{ $customCover ? 'object-center' : 'object-top' }} brightness-[0.72] group-hover:scale-105 transition-transform duration-700">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"></div>
                         <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
                             <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white">

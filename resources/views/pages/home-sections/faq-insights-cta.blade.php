@@ -97,10 +97,11 @@
                 <a href="{{ route('blog.show', $post) }}" data-reveal data-reveal-delay="{{ $i * 100 }}"
                    class="group relative rounded-[30px] bg-[#0d1118] text-white min-h-[520px] sm:min-h-[560px] p-7 sm:p-8 flex flex-col justify-between overflow-hidden shadow-xl">
                     @php
-                        $insightImgRel = $insightCovers[$i] ?? 'images/editorial/hero-backdrop.webp';
-                        $insightImgDims = app(\App\Services\SeoService::class)->imageDimensions($insightImgRel);
+                        $customInsightCover = $post->coverImageUrl();
+                        $insightImgUrl = $customInsightCover ?: asset($insightCovers[$i] ?? 'images/editorial/hero-backdrop.webp');
+                        $insightImgDims = app(\App\Services\SeoService::class)->imageDimensions($insightImgUrl);
                     @endphp
-                    <img src="{{ asset($insightImgRel) }}" alt="{{ $post->title }}" @if(!empty($insightImgDims['width'])) width="{{ $insightImgDims['width'] }}" height="{{ $insightImgDims['height'] }}" @endif loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover object-top brightness-[0.55] group-hover:scale-105 transition-transform duration-700">
+                    <img src="{{ $insightImgUrl }}" alt="{{ $post->cover_image_alt ?: $post->title }}" @if(!empty($insightImgDims['width'])) width="{{ $insightImgDims['width'] }}" height="{{ $insightImgDims['height'] }}" @endif loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover {{ $customInsightCover ? 'object-center' : 'object-top' }} brightness-[0.55] group-hover:scale-105 transition-transform duration-700">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/25 pointer-events-none"></div>
 
                     <div class="relative z-10 flex items-center justify-between gap-2">
