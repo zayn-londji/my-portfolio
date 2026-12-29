@@ -56,13 +56,28 @@ class MemberAreaController extends Controller
 
         $orders = $user->orders()->latest()->get();
 
+        $cvStudioEnabled = $user->canUseCvStudio();
+        $myResumes = $cvStudioEnabled
+            ? $user->resumes()->latest('updated_at')->take(3)->get()
+            : collect();
+        $totalResumesCount = $cvStudioEnabled
+            ? $user->resumes()->count()
+            : 0;
+        $remainingCvSlots = $cvStudioEnabled
+            ? $user->remainingCvSlots()
+            : 0;
+
         return view('member.dashboard', compact(
             'user',
             'myCourses',
             'completedByCourse',
             'freeCourses',
             'myPosts',
-            'orders'
+            'orders',
+            'cvStudioEnabled',
+            'myResumes',
+            'totalResumesCount',
+            'remainingCvSlots',
         ));
     }
 

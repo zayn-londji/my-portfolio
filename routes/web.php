@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CvStudioController;
 use App\Http\Controllers\MemberAreaController;
+use App\Http\Middleware\EnsureCvStudioAccess;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
@@ -76,4 +78,20 @@ Route::middleware('auth')->prefix('mon-espace')->name('member.')->group(function
     Route::get('/formations/{course}/lecons/{lesson}/supports/{resourceIndex}', [MemberAreaController::class, 'downloadLessonResource'])
         ->whereNumber('resourceIndex')
         ->name('courses.lessons.resources.download');
+});
+
+// CV Studio Privé (Admins + Membres explicitement autorisés, strictement noindex)
+Route::middleware(['auth', EnsureCvStudioAccess::class])->group(function () {
+    Route::get('/mon-espace/cv', [CvStudioController::class, 'index'])->name('cv.index');
+    Route::post('/mon-espace/cv', [CvStudioController::class, 'store'])->name('cv.store');
+    Route::post('/mon-espace/cv/importer', [CvStudioController::class, 'import'])->name('cv.import');
+    Route::post('/mon-espace/cv/{resume}/dupliquer', [CvStudioController::class, 'duplicate'])->name('cv.duplicate');
+    Route::delete('/mon-espace/cv/{resume}', [CvStudioController::class, 'destroy'])->name('cv.destroy');
+
+    Route::get('/cv-studio/{resume}', [CvStudioController::class, 'studio'])->name('cv.studio');
+    Route::get('/cv-studio/{resume}/photo', [CvStudioController::class, 'photo'])->name('cv.photo');
+    Route::get('/cv-studio/{resume}/imprimer', [CvStudioController::class, 'print'])->name('cv.print');
+    Route::get('/cv-studio/{resume}/export/pdf', [CvStudioController::class, 'exportPdf'])->name('cv.export.pdf');
+    Route::get('/cv-studio/{resume}/export/json', [CvStudioController::class, 'exportJson'])->name('cv.export.json');
+    Route::get('/cv-studio/{resume}/export/txt', [CvStudioController::class, 'exportTxt'])->name('cv.export.txt');
 });

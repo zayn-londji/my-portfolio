@@ -51,6 +51,7 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 'Ventes & CRM',
                 'Contenu',
+                'CV Studio',
                 'SEO',
                 'Configuration',
             ])

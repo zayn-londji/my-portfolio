@@ -7,6 +7,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
@@ -43,6 +44,15 @@ class UsersTable
                     ->badge()
                     ->color('info'),
 
+                TextColumn::make('resumes_count')
+                    ->label('CV')
+                    ->counts('resumes')
+                    ->badge()
+                    ->color('primary'),
+
+                ToggleColumn::make('cv_studio_enabled')
+                    ->label('Studio CV'),
+
                 IconColumn::make('is_admin')
                     ->label('Admin')
                     ->boolean(),
@@ -54,6 +64,7 @@ class UsersTable
             ])
             ->filters([
                 TernaryFilter::make('is_admin')->label('Administrateur'),
+                TernaryFilter::make('cv_studio_enabled')->label('Accès Studio CV'),
             ])
             ->recordActions([
                 EditAction::make(),

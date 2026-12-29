@@ -23,6 +23,12 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
+                    @if ($cvStudioEnabled ?? false)
+                        <a href="{{ route('cv.index') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#0d1118] hover:bg-[#f5f5e9] text-xs font-semibold transition-colors">
+                            <span>Mon Studio CV</span>
+                            <x-icon-arrow direction="up-right" class="size-3.5" />
+                        </a>
+                    @endif
                     <a href="{{ route('member.profile') }}" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-semibold text-white transition-colors">
                         Mon profil
                     </a>
@@ -147,6 +153,58 @@
                             </div>
                         @endforeach
                     </div>
+                </div>
+            @endif
+
+            {{-- 3B. MON STUDIO CV (EXCLUSIVEMENT SI ACTIVÉ PAR L'ADMIN) --}}
+            @if ($cvStudioEnabled ?? false)
+                <div class="rounded-[32px] bg-[#0d1118] text-white p-7 sm:p-10 shadow-xl relative overflow-hidden">
+                    <div class="pointer-events-none absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-[#2563eb]/20 blur-[90px]"></div>
+                    <div class="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                        <div>
+                            <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#2563eb]/20 text-[#93c5fd] text-[11px] font-semibold uppercase tracking-wider">
+                                Outil privé activé
+                            </span>
+                            <h2 class="mt-3 text-2xl sm:text-3xl font-semibold tracking-[-0.03em]">
+                                Mon Studio CV ({{ $totalResumesCount }})
+                            </h2>
+                            <p class="mt-2 text-sm text-white/70 max-w-xl">
+                                Créez, personnalisez et exportez vos CV en PDF vectoriel A4/Letter, JSON ou texte ATS — sans outils externes.
+                                @if ($remainingCvSlots !== null)
+                                    <span class="text-white/90 font-medium">({{ $remainingCvSlots }} emplacement{{ $remainingCvSlots > 1 ? 's' : '' }} disponible{{ $remainingCvSlots > 1 ? 's' : '' }})</span>
+                                @endif
+                            </p>
+                        </div>
+                        <a href="{{ route('cv.index') }}" class="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors shrink-0">
+                            <span>Ouvrir Mon Studio CV</span>
+                            <x-icon-arrow direction="right" class="size-3.5" />
+                        </a>
+                    </div>
+
+                    @if ($myResumes->isNotEmpty())
+                        <div class="relative z-10 mt-7 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            @foreach ($myResumes as $resume)
+                                <a href="{{ route('cv.studio', $resume) }}" class="group rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 p-5 transition-colors flex flex-col justify-between gap-4">
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-white/60">
+                                            <span>{{ strtoupper($resume->locale) }} · {{ $resume->template }}</span>
+                                            @if ($resume->is_master)
+                                                <span class="px-2 py-0.5 rounded-full bg-[#2563eb]/30 text-[#bfdbfe]">Maître</span>
+                                            @endif
+                                        </div>
+                                        <p class="mt-2.5 text-sm font-semibold text-white line-clamp-1">{{ $resume->title }}</p>
+                                    </div>
+                                    <div class="flex items-center justify-between text-[11px] text-white/60">
+                                        <span>Modifié {{ $resume->updated_at->diffForHumans() }}</span>
+                                        <span class="inline-flex items-center gap-1 text-[#93c5fd] font-semibold">
+                                            <span>Éditer</span>
+                                            <x-icon-arrow direction="up-right" class="size-3" />
+                                        </span>
+                                    </div>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             @endif
 
