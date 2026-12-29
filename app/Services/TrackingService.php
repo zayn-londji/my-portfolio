@@ -9,6 +9,8 @@ class TrackingService
 {
     public const DEFAULT_PLAUSIBLE_SCRIPT_URL = 'https://plausible.io/js/script.js';
 
+    public const DEFAULT_UMAMI_SCRIPT_URL = 'https://cloud.umami.is/script.js';
+
     public function shouldTrack(?Request $request = null): bool
     {
         if (! SiteSetting::bool('tracking_enabled', true)) {
@@ -19,7 +21,11 @@ class TrackingService
             return false;
         }
 
-        if ($request !== null && $request->is('admin', 'admin/*', 'livewire', 'livewire/*')) {
+        if ($request !== null && $request->is('admin', 'admin/*', 'livewire', 'livewire/*', 'api', 'api/*', 'up')) {
+            return false;
+        }
+
+        if (SiteSetting::bool('tracking_exclude_private_routes', true) && $request !== null && $request->is('connexion', 'inscription', 'deconnexion', 'mon-espace', 'mon-espace/*')) {
             return false;
         }
 
@@ -63,6 +69,9 @@ class TrackingService
         }
         if ($this->plausibleDomain() !== null && $this->plausibleScriptUrl() !== null) {
             $tools[] = 'Plausible Analytics';
+        }
+        if ($this->umamiWebsiteId() !== null && $this->umamiScriptUrl() !== null) {
+            $tools[] = 'Umami Analytics';
         }
 
         return $tools;
@@ -215,6 +224,17 @@ HTML;
 HTML;
         }
 
+        $umamiWebsiteId = $this->umamiWebsiteId();
+        $umamiScriptUrl = $this->umamiScriptUrl();
+        if ($umamiWebsiteId !== null && $umamiScriptUrl !== null) {
+            $websiteIdAttr = e($umamiWebsiteId);
+            $scriptUrlAttr = e($umamiScriptUrl);
+            $chunks[] = <<<HTML
+<!-- Umami Analytics -->
+<script defer src="{$scriptUrlAttr}" data-website-id="{$websiteIdAttr}"></script>
+HTML;
+        }
+
         $customHead = trim((string) SiteSetting::get('head_scripts', ''));
         if ($customHead !== '') {
             $chunks[] = $customHead;
@@ -334,6 +354,34 @@ HTML;
         $raw = trim((string) SiteSetting::get('tracking_plausible_script_url', ''));
         if ($raw === '') {
             return self::DEFAULT_PLAUSIBLE_SCRIPT_URL;
+        }
+
+        if (! filter_var($raw, FILTER_VALIDATE_URL)) {
+            return null;
+        }
+
+        if (! str_starts_with(strtolower($raw), 'https://')) {
+            return null;
+        }
+
+        return $raw;
+    }
+
+    private function umamiWebsiteId(): ?string
+    {
+        $id = $this->matchPattern(
+            SiteSetting::get('tracking_umami_website_id', ''),
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i'
+        );
+
+        return $id !== null ? strtolower($id) : null;
+    }
+
+    private function umamiScriptUrl(): ?string
+    {
+        $raw = trim((string) SiteSetting::get('tracking_umami_script_url', ''));
+        if ($raw === '') {
+            return self::DEFAULT_UMAMI_SCRIPT_URL;
         }
 
         if (! filter_var($raw, FILTER_VALIDATE_URL)) {

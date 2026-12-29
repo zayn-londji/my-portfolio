@@ -101,6 +101,7 @@ class SiteSettings extends Page implements HasSchemas
             'tracking_enabled' => filter_var($settings['tracking_enabled'], FILTER_VALIDATE_BOOLEAN),
             'tracking_exclude_admins' => filter_var($settings['tracking_exclude_admins'], FILTER_VALIDATE_BOOLEAN),
             'tracking_only_production' => filter_var($settings['tracking_only_production'], FILTER_VALIDATE_BOOLEAN),
+            'tracking_exclude_private_routes' => filter_var($settings['tracking_exclude_private_routes'], FILTER_VALIDATE_BOOLEAN),
             'tracking_clarity_id' => $settings['tracking_clarity_id'],
             'tracking_meta_pixel_id' => $settings['tracking_meta_pixel_id'],
             'tracking_ga4_id' => $settings['tracking_ga4_id'],
@@ -111,6 +112,11 @@ class SiteSettings extends Page implements HasSchemas
             'tracking_hotjar_id' => $settings['tracking_hotjar_id'],
             'tracking_plausible_domain' => $settings['tracking_plausible_domain'],
             'tracking_plausible_script_url' => $settings['tracking_plausible_script_url'],
+            'tracking_umami_website_id' => $settings['tracking_umami_website_id'],
+            'tracking_umami_script_url' => $settings['tracking_umami_script_url'],
+            'seo_google_verification' => $settings['seo_google_verification'],
+            'seo_bing_verification' => $settings['seo_bing_verification'],
+            'seo_meta_verification' => $settings['seo_meta_verification'],
             'head_scripts' => $settings['head_scripts'],
             'body_start_scripts' => $settings['body_start_scripts'],
             'body_end_scripts' => $settings['body_end_scripts'],
@@ -343,7 +349,7 @@ class SiteSettings extends Page implements HasSchemas
                             ->schema([
                                 Section::make('Pilotage global du tracking')
                                     ->description('Activez ou suspendez l’ensemble des outils de mesure en un clic.')
-                                    ->columns(3)
+                                    ->columns(2)
                                     ->schema([
                                         Toggle::make('tracking_enabled')
                                             ->label('Activer le tracking sur le site'),
@@ -353,6 +359,10 @@ class SiteSettings extends Page implements HasSchemas
 
                                         Toggle::make('tracking_only_production')
                                             ->label('Activer uniquement en production'),
+
+                                        Toggle::make('tracking_exclude_private_routes')
+                                            ->label('Exclure les routes privées (/connexion, /inscription, /mon-espace/*)')
+                                            ->helperText('Désactive aussi les scripts personnalisés sur les pages privées (/admin/* est toujours exclu).'),
                                     ]),
 
                                 Section::make('Outils natifs (collez simplement votre ID)')
@@ -411,10 +421,42 @@ class SiteSettings extends Page implements HasSchemas
                                             ->placeholder('https://plausible.io/js/script.js')
                                             ->url()
                                             ->helperText('Laissez vide pour utiliser le script officiel Plausible.'),
+
+                                        TextInput::make('tracking_umami_website_id')
+                                            ->label('Umami Analytics — Website ID (UUID)')
+                                            ->placeholder('ex. 123e4567-e89b-12d3-a456-426614174000')
+                                            ->regex('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i')
+                                            ->helperText('Compatible Umami Cloud ou instance auto-hébergée (ex. sur Coolify).'),
+
+                                        TextInput::make('tracking_umami_script_url')
+                                            ->label('Umami — URL du script HTTPS (optionnel)')
+                                            ->placeholder('https://cloud.umami.is/script.js')
+                                            ->url()
+                                            ->helperText('URL HTTPS requise. Laissez vide pour Umami Cloud, ou indiquez votre instance (ex. https://analytics.zaynlondji.com/script.js).'),
+                                    ]),
+
+                                Section::make('Vérification de domaine (Search Console, Bing, Meta)')
+                                    ->description('Toujours rendues dans <head>, même si le tracking est suspendu ou si vous êtes connecté en admin. Synchronisées avec le Centre SEO.')
+                                    ->columns(3)
+                                    ->schema([
+                                        TextInput::make('seo_google_verification')
+                                            ->label('Google Search Console')
+                                            ->placeholder('ex. abcdef123456...')
+                                            ->helperText('Valeur content de google-site-verification.'),
+
+                                        TextInput::make('seo_bing_verification')
+                                            ->label('Bing Webmaster Tools')
+                                            ->placeholder('ex. 123456ABCDEF...')
+                                            ->helperText('Valeur content de msvalidate.01.'),
+
+                                        TextInput::make('seo_meta_verification')
+                                            ->label('Meta Domain Verification')
+                                            ->placeholder('ex. 9x8y7z6w5v4u3t...')
+                                            ->helperText('Valeur content de facebook-domain-verification.'),
                                     ]),
 
                                 Section::make('Scripts personnalisés (autres outils : Matomo, Crisp, Brevo, Pinterest…)')
-                                    ->description('Ces scripts respectent aussi l’interrupteur global, l’exclusion admin et le mode production.')
+                                    ->description('Ces scripts respectent l’interrupteur global, l’exclusion admin, l’exclusion des routes privées et le mode production (/admin/* est toujours exclu).')
                                     ->schema([
                                         Textarea::make('head_scripts')
                                             ->label('Scripts dans <head>')

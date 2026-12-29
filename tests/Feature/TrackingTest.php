@@ -36,6 +36,8 @@ class TrackingTest extends TestCase
             'tracking_hotjar_id' => '7654321',
             'tracking_plausible_domain' => 'ZaynLondji.com',
             'tracking_plausible_script_url' => '',
+            'tracking_umami_website_id' => '123E4567-E89B-12D3-A456-426614174000',
+            'tracking_umami_script_url' => '',
             'head_scripts' => '<meta name="custom-head-marker" content="head-ok">',
             'body_start_scripts' => '<!-- custom-body-start -->',
             'body_end_scripts' => '<!-- custom-body-end -->',
@@ -74,6 +76,8 @@ class TrackingTest extends TestCase
         $this->assertStringContainsString('hjid:7654321', $head);
         $this->assertStringContainsString('data-domain="zaynlondji.com"', $head);
         $this->assertStringContainsString('src="https://plausible.io/js/script.js"', $head);
+        $this->assertStringContainsString('src="https://cloud.umami.is/script.js"', $head);
+        $this->assertStringContainsString('data-website-id="123e4567-e89b-12d3-a456-426614174000"', $head);
         $this->assertStringContainsString('custom-head-marker', $head);
 
         // Noscript & custom body slots
@@ -84,7 +88,22 @@ class TrackingTest extends TestCase
         $this->assertStringContainsString('<!-- custom-body-end -->', $body);
         $this->assertGreaterThan(strpos($body, '<!-- custom-body-start -->'), strpos($body, '<!-- custom-body-end -->'));
 
-        $this->assertCount(9, app(TrackingService::class)->activeTools());
+        $this->assertCount(10, app(TrackingService::class)->activeTools());
+    }
+
+    public function test_umami_supports_custom_https_self_hosted_script_url(): void
+    {
+        SiteSetting::setMany([
+            'tracking_enabled' => '1',
+            'tracking_only_production' => '0',
+            'tracking_umami_website_id' => '123e4567-e89b-12d3-a456-426614174000',
+            'tracking_umami_script_url' => 'https://analytics.zaynlondji.com/script.js',
+        ], 'site');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('src="https://analytics.zaynlondji.com/script.js"', false)
+            ->assertSee('data-website-id="123e4567-e89b-12d3-a456-426614174000"', false);
     }
 
     public function test_master_toggle_disables_all_tracking_scripts(): void
@@ -146,14 +165,70 @@ class TrackingTest extends TestCase
             ->assertDontSee('custom-head-marker', false);
     }
 
-    public function test_should_track_excludes_admin_and_livewire_paths(): void
+    public function test_should_track_excludes_admin_livewire_api_and_private_routes(): void
     {
-        SiteSetting::setMany(['tracking_enabled' => '1', 'tracking_only_production' => '0'], 'site');
+        SiteSetting::setMany([
+            'tracking_enabled' => '1',
+            'tracking_only_production' => '0',
+            'tracking_exclude_private_routes' => '1',
+            'tracking_clarity_id' => 'k9x8a7b6c5',
+            'head_scripts' => '<meta name="custom-head-marker" content="private-check">',
+            'body_end_scripts' => '<!-- custom-body-end-private-check -->',
+        ], 'site');
         $service = app(TrackingService::class);
 
         $this->assertFalse($service->shouldTrack(Request::create('/admin/seo-manager')));
         $this->assertFalse($service->shouldTrack(Request::create('/livewire/update', 'POST')));
+        $this->assertFalse($service->shouldTrack(Request::create('/api/ping')));
+        $this->assertFalse($service->shouldTrack(Request::create('/connexion')));
+        $this->assertFalse($service->shouldTrack(Request::create('/inscription')));
+        $this->assertFalse($service->shouldTrack(Request::create('/mon-espace')));
+        $this->assertFalse($service->shouldTrack(Request::create('/mon-espace/profil')));
         $this->assertTrue($service->shouldTrack(Request::create('/')));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('clarity.ms/tag/', false)
+            ->assertSee('custom-head-marker', false)
+            ->assertSee('<!-- custom-body-end-private-check -->', false);
+
+        $this->get('/connexion')
+            ->assertOk()
+            ->assertDontSee('clarity.ms/tag/', false)
+            ->assertDontSee('custom-head-marker', false)
+            ->assertDontSee('<!-- custom-body-end-private-check -->', false);
+
+        $member = User::factory()->create(['is_admin' => false, 'role' => 'member']);
+        $this->actingAs($member)->get('/mon-espace')
+            ->assertOk()
+            ->assertDontSee('clarity.ms/tag/', false)
+            ->assertDontSee('custom-head-marker', false)
+            ->assertDontSee('<!-- custom-body-end-private-check -->', false);
+
+        SiteSetting::setMany(['tracking_exclude_private_routes' => '0'], 'site');
+
+        $this->app['auth']->forgetGuards();
+        $this->get('/connexion')
+            ->assertOk()
+            ->assertSee('clarity.ms/tag/', false);
+        $this->assertFalse($service->shouldTrack(Request::create('/admin')));
+        $this->assertFalse($service->shouldTrack(Request::create('/livewire/update', 'POST')));
+    }
+
+    public function test_domain_verification_meta_tags_render_even_when_tracking_is_disabled(): void
+    {
+        SiteSetting::setMany([
+            'tracking_enabled' => '0',
+            'seo_google_verification' => 'gsc-token-123',
+            'seo_bing_verification' => 'bing-token-456',
+            'seo_meta_verification' => 'meta-token-789',
+        ], 'site');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('<meta name="google-site-verification" content="gsc-token-123">', false)
+            ->assertSee('<meta name="msvalidate.01" content="bing-token-456">', false)
+            ->assertSee('<meta name="facebook-domain-verification" content="meta-token-789">', false);
     }
 
     public function test_malformed_or_xss_tracking_ids_are_rejected_safely(): void
@@ -171,6 +246,8 @@ class TrackingTest extends TestCase
             'tracking_hotjar_id' => '123<script>',
             'tracking_plausible_domain' => 'zaynlondji.com',
             'tracking_plausible_script_url' => 'javascript:alert(1)',
+            'tracking_umami_website_id' => 'not-a-uuid<script>',
+            'tracking_umami_script_url' => 'javascript:alert(1)',
         ], 'site');
 
         $response = $this->get('/')->assertOk();
@@ -182,6 +259,7 @@ class TrackingTest extends TestCase
         $response->assertDontSee('snap.licdn.com', false);
         $response->assertDontSee('static.hotjar.com', false);
         $response->assertDontSee('data-domain="zaynlondji.com"', false);
+        $response->assertDontSee('data-website-id', false);
         $this->assertSame([], app(TrackingService::class)->activeTools());
     }
 
@@ -194,6 +272,13 @@ class TrackingTest extends TestCase
             ->assertOk()
             ->assertSee('Tracking, Pixels &amp; Scripts', false)
             ->assertSee('Microsoft Clarity')
-            ->assertSee('Meta / Facebook Pixel');
+            ->assertSee('Meta / Facebook Pixel')
+            ->assertSee('Umami Analytics')
+            ->assertSee('Meta Domain Verification');
+
+        $this->actingAs($admin)
+            ->get('/admin/seo-manager')
+            ->assertOk()
+            ->assertSee('Code Meta Domain Verification');
     }
 }

@@ -27,6 +27,7 @@
     }
     $googleVerify = trim((string) ($site['seo_google_verification'] ?? ''));
     $bingVerify = trim((string) ($site['seo_bing_verification'] ?? ''));
+    $metaVerify = trim((string) ($site['seo_meta_verification'] ?? ''));
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -45,6 +46,9 @@
     @endif
     @if ($bingVerify !== '')
         <meta name="msvalidate.01" content="{{ $bingVerify }}">
+    @endif
+    @if ($metaVerify !== '')
+        <meta name="facebook-domain-verification" content="{{ $metaVerify }}">
     @endif
 
     {{-- Open Graph --}}

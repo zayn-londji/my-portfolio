@@ -75,6 +75,7 @@ class SeoManager extends Page implements HasSchemas
             'seo_twitter_handle' => $settings['seo_twitter_handle'],
             'seo_google_verification' => $settings['seo_google_verification'],
             'seo_bing_verification' => $settings['seo_bing_verification'],
+            'seo_meta_verification' => $settings['seo_meta_verification'],
             'seo_robots_default' => $settings['seo_robots_default'],
 
             'seo_schema_job_title' => $settings['seo_schema_job_title'],
@@ -399,7 +400,7 @@ class SeoManager extends Page implements HasSchemas
                                     ]),
 
                                 Section::make('Indexation & Vérification moteurs')
-                                    ->columns(2)
+                                    ->columns(3)
                                     ->schema([
                                         TextInput::make('seo_google_verification')
                                             ->label('Code Google Search Console')
@@ -409,6 +410,11 @@ class SeoManager extends Page implements HasSchemas
                                         TextInput::make('seo_bing_verification')
                                             ->label('Code Bing Webmaster Tools')
                                             ->placeholder('ex. 123456ABCDEF...'),
+
+                                        TextInput::make('seo_meta_verification')
+                                            ->label('Code Meta Domain Verification')
+                                            ->placeholder('ex. 9x8y7z6w5v4u3t...')
+                                            ->helperText('Valeur content de facebook-domain-verification (Business Manager).'),
 
                                         TextInput::make('seo_robots_default')
                                             ->label('Directive meta robots par défaut')
