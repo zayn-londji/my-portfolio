@@ -104,12 +104,12 @@
         </div>
     @endif
     {{-- Kora-inspired Floating Pill Header --}}
-    <header x-data="{ open: false }" class="fixed top-4 sm:top-6 inset-x-0 z-50 px-3 sm:px-5 pointer-events-none">
+    <header x-data="{ open: false }" class="fixed top-4 sm:top-6 inset-x-0 z-50 px-4 sm:px-5 pointer-events-none">
         <div class="max-w-[1560px] mx-auto flex items-center justify-between gap-4">
             {{-- Left Floating Pill --}}
-            <div class="pointer-events-auto inline-flex items-center gap-6 lg:gap-8 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full bg-[#f7f7ed]/95 backdrop-blur-md border border-white/80 shadow-[0_6px_24px_rgba(13,17,24,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
+            <div class="pointer-events-auto inline-flex items-center gap-6 lg:gap-8 px-3.5 sm:px-6 py-2 sm:py-3 rounded-full bg-[#f7f7ed]/95 backdrop-blur-md border border-white/80 shadow-[0_6px_24px_rgba(13,17,24,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
                 <a href="{{ route('home') }}" class="flex items-center gap-2 hover:opacity-85 transition-opacity" aria-label="Zayn LONDJI — Accueil">
-                    <span class="font-display text-xl font-extrabold tracking-tight text-[#0d1118] leading-none">
+                    <span class="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#0d1118] leading-none">
                         ZL<span class="text-[#2563eb]">.</span>
                     </span>
                 </a>
@@ -161,7 +161,7 @@
 
             {{-- Mobile Menu Toggle --}}
             <div class="pointer-events-auto md:hidden">
-                <button @click="open = !open" type="button" class="size-11 rounded-full bg-white/95 backdrop-blur-md border border-[#0d1118]/10 flex items-center justify-center text-[#0d1118] shadow-md" aria-label="Menu">
+                <button @click="open = !open" type="button" class="size-10 sm:size-11 rounded-full bg-white/95 backdrop-blur-md border border-[#0d1118]/10 flex items-center justify-center text-[#0d1118] shadow-md" aria-label="Menu">
                     <svg x-show="!open" class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
                     <svg x-show="open" x-cloak class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                 </button>

@@ -152,7 +152,7 @@ function initKoraAnimations() {
                 const opacity = mapRange(progress, 0.0, 0.22, 1, 0);
                 const y = mapRange(progress, 0.0, 0.26, 0, -100);
                 heroContent.style.opacity = opacity.toFixed(3);
-                heroContent.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+                heroContent.style.transform = progress <= 0.001 ? 'none' : `translate3d(0, ${y.toFixed(1)}px, 0)`;
                 heroContent.style.pointerEvents = progress > 0.2 ? 'none' : 'auto';
             }
 
@@ -188,7 +188,7 @@ function initKoraAnimations() {
                 const wOpacity = mapRange(progress, start, end, 0.18, 1);
                 const wBlur = mapRange(progress, start, end, 3.5, 0);
                 word.style.opacity = wOpacity.toFixed(3);
-                word.style.filter = `blur(${wBlur.toFixed(2)}px)`;
+                word.style.filter = wBlur < 0.05 ? 'none' : `blur(${wBlur.toFixed(2)}px)`;
             });
         }
 

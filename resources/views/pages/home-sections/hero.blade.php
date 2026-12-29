@@ -22,10 +22,11 @@
 
 <section data-kora-hero class="relative h-[250vh] bg-[#f5f5e9]">
     <div class="sticky top-2 sm:top-5 h-[calc(100dvh-1rem)] sm:h-[calc(100vh-2.5rem)] max-w-[1560px] mx-auto px-2 sm:px-5">
-        <div class="relative w-full h-full rounded-[26px] sm:rounded-[40px] overflow-hidden shadow-md bg-[#0d1118] flex flex-col justify-between">
-            {{-- Vanta.DOTS backdrop, colored with the site's signature blue --}}
+        <div class="relative w-full h-full rounded-[26px] sm:rounded-[40px] overflow-hidden shadow-md bg-[#0d1118] border border-white/[0.08] flex flex-col justify-between">
+            {{-- Vanta.DOTS backdrop + subtle radial glow for depth on mobile & before WebGL loads --}}
             <div class="absolute inset-0 z-0">
                 <div data-vanta-dots aria-hidden="true" class="absolute inset-0 bg-[#0d1118]"></div>
+                <div aria-hidden="true" class="pointer-events-none absolute -top-24 -right-20 w-[300px] sm:w-[480px] h-[300px] sm:h-[480px] rounded-full bg-[#2563eb]/20 blur-[90px]"></div>
                 <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/75 via-[#0d1118]/35 to-[#0d1118]/20 pointer-events-none"></div>
                 <div class="absolute inset-0 bg-gradient-to-t from-[#0d1118]/65 via-transparent to-[#0d1118]/25 pointer-events-none"></div>
             </div>
@@ -35,25 +36,30 @@
             <div data-hero-blur-overlay class="absolute inset-0 z-[2] backdrop-blur-xl bg-black/25 opacity-0 pointer-events-none"></div>
 
             {{-- PHASE 1: Hero Foreground Content --}}
-            <div data-hero-content class="relative z-10 px-4 sm:px-12 lg:px-16 pt-20 sm:pt-28 lg:pt-32 pb-5 sm:pb-10 flex-1 flex flex-col justify-between will-change-transform">
+            <div data-hero-content class="relative z-10 px-5 sm:px-12 lg:px-16 pt-22 sm:pt-28 lg:pt-32 pb-6 sm:pb-10 flex-1 flex flex-col justify-between gap-6">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                     <div class="lg:col-span-8">
-                        <h1 class="text-[clamp(2.1rem,5vw,5.2rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-[#fffffa] text-balance max-w-[740px]">
+                        <span class="hero-fade inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.08] border border-white/15 text-[11px] font-medium tracking-[0.02em] text-white/90 mb-4 sm:mb-5" style="animation-delay: 60ms">
+                            <span class="size-1.5 rounded-full bg-[#2563eb]"></span>
+                            <span>Stratégie digitale · Web · Systèmes</span>
+                        </span>
+
+                        <h1 class="text-[clamp(2rem,8.4vw,5.2rem)] font-semibold leading-[1.06] tracking-[-0.035em] text-[#fffffa] text-balance max-w-[740px]">
                             @foreach ($heroWords as $i => $word)
-                                <span class="hero-word mr-[0.22em]" style="animation-delay: {{ 120 + ($i * 65) }}ms">{{ $word }}</span>
+                                <span class="hero-word mr-[0.22em]" style="animation-delay: {{ 80 + ($i * 45) }}ms">{{ $word }}</span>
                             @endforeach
                         </h1>
 
-                        <p class="hero-word mt-4 sm:mt-6 text-sm sm:text-base lg:text-[17px] text-white/85 leading-relaxed max-w-[560px]" style="animation-delay: 680ms">
+                        <p class="hero-fade mt-4 sm:mt-6 text-[15px] sm:text-base lg:text-[17px] text-white/80 leading-[1.6] max-w-[560px]" style="animation-delay: 220ms">
                             {{ $heroSubtitle }}
                         </p>
 
-                        <div class="hero-word mt-6 sm:mt-8 flex flex-wrap items-center gap-3 sm:gap-4" style="animation-delay: 820ms">
-                            <a href="#services" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-[#2563eb]/30 hover:scale-[1.02] active:scale-[0.98] transition-all">
+                        <div class="hero-fade mt-6 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3" style="animation-delay: 300ms">
+                            <a href="#services" class="inline-flex items-center justify-center sm:w-auto w-full gap-2.5 px-6 py-3.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-sm font-semibold shadow-lg shadow-[#2563eb]/30 hover:scale-[1.02] active:scale-[0.98] transition-all">
                                 <span>{{ $heroPrimaryCta }}</span>
                                 <span class="size-1.5 rounded-full bg-white"></span>
                             </a>
-                            <a href="#case-study" class="group inline-flex items-center gap-1.5 px-4 py-3 text-xs sm:text-sm font-medium text-white/95 hover:text-white transition-colors">
+                            <a href="#case-study" class="group inline-flex items-center justify-center sm:w-auto w-full gap-2 px-5 py-3.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-sm font-medium text-white transition-colors">
                                 <span>{{ $heroSecondaryCta }}</span>
                                 <x-icon-arrow direction="right" class="size-3.5" />
                             </a>
@@ -62,27 +68,27 @@
                 </div>
 
                 {{-- Bottom Row: Social Proof Left + Kora Exact Floating White Case Study Card Right --}}
-                <div class="pt-4 sm:pt-6 flex flex-col lg:flex-row items-start lg:items-end justify-between gap-4 lg:gap-6">
-                    <div class="space-y-3">
+                <div class="border-t border-white/[0.08] pt-4 sm:border-0 sm:pt-6 flex flex-col lg:flex-row items-start lg:items-end justify-between gap-4 lg:gap-6">
+                    <div class="space-y-3 w-full lg:w-auto">
                         <div class="flex items-center gap-3">
-                            <div class="flex -space-x-2">
-                                <span class="size-7 rounded-full bg-[#0d1118] border-2 border-white/80 text-[10px] font-bold text-white flex items-center justify-center">MF</span>
-                                <span class="size-7 rounded-full bg-[#2563eb] border-2 border-white/80 text-[10px] font-bold text-white flex items-center justify-center">DG</span>
-                                <span class="size-7 rounded-full bg-slate-800 border-2 border-white/80 text-[10px] font-bold text-white flex items-center justify-center">OG</span>
-                                <span class="size-7 rounded-full bg-indigo-700 border-2 border-white/80 text-[10px] font-bold text-white flex items-center justify-center">KT</span>
+                            <div class="flex -space-x-2 shrink-0">
+                                <span class="size-7 rounded-full bg-[#0d1118] ring-2 ring-[#0d1118] border border-white/20 text-[10px] leading-none font-bold text-white flex items-center justify-center">MF</span>
+                                <span class="size-7 rounded-full bg-[#2563eb] ring-2 ring-[#0d1118] text-[10px] leading-none font-bold text-white flex items-center justify-center">DG</span>
+                                <span class="size-7 rounded-full bg-slate-800 ring-2 ring-[#0d1118] border border-white/20 text-[10px] leading-none font-bold text-white flex items-center justify-center">OG</span>
+                                <span class="size-7 rounded-full bg-indigo-700 ring-2 ring-[#0d1118] text-[10px] leading-none font-bold text-white flex items-center justify-center">KT</span>
                             </div>
-                            <div class="flex items-center gap-1">
+                            <div class="hidden sm:flex items-center gap-1">
                                 @for ($s = 0; $s < 5; $s++)
                                     <span class="size-1.5 rounded-full bg-[#60a5fa]"></span>
                                 @endfor
                             </div>
-                            <span class="text-xs text-white/90 font-medium">{{ $proofLabel }}</span>
+                            <span class="text-xs text-white/90 font-medium leading-snug">{{ $proofLabel }}</span>
                         </div>
 
                         @if (!empty($clientLogos))
-                            <div class="flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-1 text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-white/70 font-semibold">
+                            <div class="flex flex-wrap items-center gap-1.5 sm:gap-x-6 sm:gap-y-1 uppercase font-semibold">
                                 @foreach ($clientLogos as $logo)
-                                    <span>{{ $logo }}</span>
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] tracking-[0.12em] text-white/75 sm:bg-transparent sm:border-0 sm:p-0 sm:text-[11px] sm:tracking-[0.18em] sm:text-white/70">{{ $logo }}</span>
                                 @endforeach
                             </div>
                         @endif

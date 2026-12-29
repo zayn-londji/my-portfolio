@@ -69,24 +69,27 @@
     scrollbar-width: none;
 }
 
-/* Staggered Hero Word Reveal */
+/* Staggered Hero Word Reveal (no blur filter to prevent iOS WebKit stuck blurry text) */
 @keyframes heroWordIn {
     0% {
         opacity: 0;
-        filter: blur(6px);
-        transform: translateY(10px);
+        transform: translate3d(0, 10px, 0);
     }
     100% {
         opacity: 1;
-        filter: blur(0);
-        transform: translateY(0);
+        transform: none;
     }
 }
 
 .hero-word {
     display: inline-block;
     opacity: 0;
-    animation: heroWordIn 0.55s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
+    animation: heroWordIn 0.48s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
+}
+
+.hero-fade {
+    opacity: 0;
+    animation: heroWordIn 0.45s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
 }
 
 /* Smooth Ambient Orb Motion for Dark Hero & Pre-Footer */
