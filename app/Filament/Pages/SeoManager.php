@@ -103,41 +103,52 @@ class SeoManager extends Page implements HasSchemas
                                     ->hiddenLabel()
                                     ->content(function (): HtmlString {
                                         $report = app(SeoService::class)->auditReport();
-                                        $score = $report['score'];
-                                        $scoreColor = match (true) {
-                                            $score >= 90 => 'text-emerald-600 dark:text-emerald-400',
-                                            $score >= 75 => 'text-blue-600 dark:text-blue-400',
-                                            $score >= 55 => 'text-amber-600 dark:text-amber-400',
-                                            default => 'text-rose-600 dark:text-rose-400',
-                                        };
-                                        $badgeBg = match (true) {
-                                            $score >= 90 => 'bg-emerald-100 text-emerald-800',
-                                            $score >= 75 => 'bg-blue-100 text-blue-800',
-                                            $score >= 55 => 'bg-amber-100 text-amber-800',
-                                            default => 'bg-rose-100 text-rose-800',
+                                        $score = (int) $report['score'];
+                                        $tone = match (true) {
+                                            $score >= 90 => 'is-emerald',
+                                            $score >= 75 => 'is-blue',
+                                            $score >= 55 => 'is-amber',
+                                            default => 'is-rose',
                                         };
 
                                         $checksHtml = collect($report['checks'])->map(function (array $check): string {
                                             $icon = $check['ok']
-                                                ? '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">✓</span>'
-                                                : '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">!</span>';
+                                                ? '<span class="zseo-icon zseo-icon-ok">✓</span>'
+                                                : '<span class="zseo-icon zseo-icon-warn">!</span>';
 
-                                            return '<div class="flex items-start gap-3 py-2.5 border-b border-gray-100 dark:border-gray-800 last:border-0">'
+                                            return '<div class="zseo-check-item">'
                                                 .$icon
-                                                .'<div><p class="text-sm font-semibold text-gray-900 dark:text-white">'.e($check['label']).'</p>'
-                                                .'<p class="text-xs text-gray-500 dark:text-gray-400">'.e($check['detail']).'</p></div>'
+                                                .'<div class="zseo-check-body">'
+                                                .'<p class="zseo-check-title">'.e($check['label']).'</p>'
+                                                .'<p class="zseo-check-detail">'.e($check['detail']).'</p>'
+                                                .'</div>'
                                                 .'</div>';
                                         })->implode('');
 
-                                        $issuesHtml = '';
-                                        if (empty($report['issues'])) {
-                                            $issuesHtml = '<div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-800 dark:text-emerald-200">Aucune alerte détectée. Votre socle SEO technique et éditorial est propre.</div>';
+                                        $issues = collect($report['issues']);
+                                        $errorCount = $issues->where('severity', 'error')->count();
+                                        $warningCount = $issues->where('severity', 'warning')->count();
+                                        $infoCount = $issues->whereNotIn('severity', ['error', 'warning'])->count();
+
+                                        $summaryPills = '';
+                                        if ($errorCount > 0) {
+                                            $summaryPills .= '<span class="zseo-pill is-error">'.$errorCount.' critique'.($errorCount > 1 ? 's' : '').'</span>';
+                                        }
+                                        if ($warningCount > 0) {
+                                            $summaryPills .= '<span class="zseo-pill is-warning">'.$warningCount.' attention</span>';
+                                        }
+                                        if ($infoCount > 0) {
+                                            $summaryPills .= '<span class="zseo-pill is-info">'.$infoCount.' conseil'.($infoCount > 1 ? 's' : '').'</span>';
+                                        }
+
+                                        if ($issues->isEmpty()) {
+                                            $issuesHtml = '<div class="zseo-empty-ok">Aucune alerte détectée. Votre socle SEO technique et éditorial est propre.</div>';
                                         } else {
-                                            $rows = collect($report['issues'])->map(function (array $issue): string {
-                                                $sevStyle = match ($issue['severity']) {
-                                                    'error' => 'bg-rose-100 text-rose-800',
-                                                    'warning' => 'bg-amber-100 text-amber-800',
-                                                    default => 'bg-slate-100 text-slate-700',
+                                            $rows = $issues->map(function (array $issue): string {
+                                                $sevTone = match ($issue['severity']) {
+                                                    'error' => 'is-error',
+                                                    'warning' => 'is-warning',
+                                                    default => 'is-info',
                                                 };
                                                 $sevLabel = match ($issue['severity']) {
                                                     'error' => 'Critique',
@@ -145,47 +156,53 @@ class SeoManager extends Page implements HasSchemas
                                                     default => 'Conseil',
                                                 };
                                                 $actionLink = $issue['edit_url']
-                                                    ? '<a href="'.e($issue['edit_url']).'" class="text-xs font-semibold text-blue-600 hover:underline whitespace-nowrap">Corriger</a>'
+                                                    ? '<a href="'.e($issue['edit_url']).'" class="zseo-action-btn">Corriger</a>'
                                                     : '';
 
-                                                return '<tr class="border-b border-gray-100 dark:border-gray-800 last:border-0">'
-                                                    .'<td class="py-3 pr-3 align-top"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold '.$sevStyle.'">'.$sevLabel.'</span></td>'
-                                                    .'<td class="py-3 pr-3 align-top text-xs font-medium text-gray-500 whitespace-nowrap">'.e($issue['category']).'</td>'
-                                                    .'<td class="py-3 pr-3 align-top"><p class="text-sm font-semibold text-gray-900 dark:text-white">'.e($issue['title']).'</p><p class="text-xs text-gray-500 dark:text-gray-400">'.e($issue['detail']).'</p></td>'
-                                                    .'<td class="py-3 align-top text-right">'.$actionLink.'</td>'
-                                                    .'</tr>';
+                                                return '<div class="zseo-issue-row">'
+                                                    .'<div class="zseo-issue-main">'
+                                                    .'<div class="zseo-issue-meta">'
+                                                    .'<span class="zseo-pill '.$sevTone.'">'.$sevLabel.'</span>'
+                                                    .'<span class="zseo-cat-chip">'.e($issue['category']).'</span>'
+                                                    .'</div>'
+                                                    .'<p class="zseo-issue-title">'.e($issue['title']).'</p>'
+                                                    .'<p class="zseo-issue-detail">'.e($issue['detail']).'</p>'
+                                                    .'</div>'
+                                                    .$actionLink
+                                                    .'</div>';
                                             })->implode('');
 
-                                            $issuesHtml = '<div class="overflow-x-auto"><table class="w-full text-left">'.$rows.'</table></div>';
+                                            $issuesHtml = '<div class="zseo-issues-scroll">'.$rows.'</div>';
                                         }
 
                                         return new HtmlString(
-                                            '<div class="space-y-6">'
-                                            .'<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">'
-                                            .'<div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4">'
-                                            .'<p class="text-xs font-medium text-gray-500">Score santé SEO</p>'
-                                            .'<div class="mt-2 flex items-center gap-2"><span class="text-3xl font-bold '.$scoreColor.'">'.$score.'/100</span><span class="px-2 py-0.5 rounded-full text-xs font-semibold '.$badgeBg.'">'.e($report['grade']).'</span></div>'
+                                            '<div class="zseo-stack">'
+                                            .'<div class="zseo-kpi-grid">'
+                                            .'<div class="zseo-card">'
+                                            .'<p class="zseo-kpi-label">Score santé SEO</p>'
+                                            .'<div class="zseo-kpi-row"><span class="zseo-kpi-value '.$tone.'">'.$score.'/100</span><span class="zseo-pill '.$tone.'">'.e($report['grade']).'</span></div>'
+                                            .'<div class="zseo-progress"><div class="zseo-progress-bar '.$tone.'" style="width: '.min(100, max(0, $score)).'%;"></div></div>'
                                             .'</div>'
-                                            .'<div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4">'
-                                            .'<p class="text-xs font-medium text-gray-500">URLs dans le Sitemap</p>'
-                                            .'<p class="mt-2 text-3xl font-bold text-gray-900 dark:text-white">'.$report['indexable_urls_count'].'</p>'
+                                            .'<div class="zseo-card">'
+                                            .'<p class="zseo-kpi-label">URLs dans le Sitemap</p>'
+                                            .'<div class="zseo-kpi-row"><span class="zseo-kpi-value">'.$report['indexable_urls_count'].'</span></div>'
                                             .'</div>'
-                                            .'<div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4">'
-                                            .'<p class="text-xs font-medium text-gray-500">Redirections actives</p>'
-                                            .'<p class="mt-2 text-3xl font-bold text-gray-900 dark:text-white">'.$report['active_redirects_count'].'</p>'
+                                            .'<div class="zseo-card">'
+                                            .'<p class="zseo-kpi-label">Redirections actives</p>'
+                                            .'<div class="zseo-kpi-row"><span class="zseo-kpi-value">'.$report['active_redirects_count'].'</span></div>'
                                             .'</div>'
-                                            .'<div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4">'
-                                            .'<p class="text-xs font-medium text-gray-500">Contenus en noindex</p>'
-                                            .'<p class="mt-2 text-3xl font-bold text-gray-900 dark:text-white">'.$report['noindex_count'].'</p>'
+                                            .'<div class="zseo-card">'
+                                            .'<p class="zseo-kpi-label">Contenus en noindex</p>'
+                                            .'<div class="zseo-kpi-row"><span class="zseo-kpi-value">'.$report['noindex_count'].'</span></div>'
                                             .'</div>'
                                             .'</div>'
-                                            .'<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">'
-                                            .'<div class="lg:col-span-5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-5">'
-                                            .'<h3 class="text-sm font-bold text-gray-900 dark:text-white mb-2">Contrôles techniques globaux</h3>'
-                                            .$checksHtml
+                                            .'<div class="zseo-split">'
+                                            .'<div class="zseo-card">'
+                                            .'<div class="zseo-card-header"><h3 class="zseo-card-title">Contrôles techniques globaux</h3></div>'
+                                            .'<div class="zseo-check-list">'.$checksHtml.'</div>'
                                             .'</div>'
-                                            .'<div class="lg:col-span-7 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-5">'
-                                            .'<h3 class="text-sm font-bold text-gray-900 dark:text-white mb-2">Alertes &amp; optimisations ('.count($report['issues']).')</h3>'
+                                            .'<div class="zseo-card">'
+                                            .'<div class="zseo-card-header"><h3 class="zseo-card-title">Alertes &amp; optimisations ('.$issues->count().')</h3><div class="zseo-summary-pills">'.$summaryPills.'</div></div>'
                                             .$issuesHtml
                                             .'</div>'
                                             .'</div>'
@@ -210,10 +227,10 @@ class SeoManager extends Page implements HasSchemas
                                                 $url = e(app(SeoService::class)->baseUrl().'/');
 
                                                 return new HtmlString(
-                                                    '<div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 space-y-1">'
-                                                    .'<div class="text-xs text-gray-500">'.$url.'</div>'
-                                                    .'<div class="text-base font-semibold text-blue-700 dark:text-blue-400">'.Str::limit($title, 65).'</div>'
-                                                    .'<div class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">'.Str::limit($desc, 165).'</div>'
+                                                    '<div class="zseo-serp-card">'
+                                                    .'<div class="zseo-serp-url">'.$url.'</div>'
+                                                    .'<div class="zseo-serp-title">'.Str::limit($title, 65).'</div>'
+                                                    .'<div class="zseo-serp-desc">'.Str::limit($desc, 165).'</div>'
                                                     .'</div>'
                                                 );
                                             }),
@@ -323,9 +340,9 @@ class SeoManager extends Page implements HasSchemas
                                                 $current = $seo->resolveImageUrl($get('seo_default_og_image') ?: '/images/brand/og-default.png');
 
                                                 return new HtmlString(
-                                                    '<div class="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden bg-gray-900 max-w-md">'
-                                                    .'<img src="'.e((string) $current).'" alt="Aperçu OG" class="w-full h-auto block">'
-                                                    .'<div class="px-3 py-2 text-[11px] text-gray-300 bg-gray-900">'.e((string) $current).'</div>'
+                                                    '<div class="zseo-og-card">'
+                                                    .'<img src="'.e((string) $current).'" alt="Aperçu OG" class="zseo-og-img">'
+                                                    .'<div class="zseo-og-caption">'.e((string) $current).'</div>'
                                                     .'</div>'
                                                 );
                                             })
@@ -398,7 +415,7 @@ class SeoManager extends Page implements HasSchemas
                                                 );
 
                                                 return new HtmlString(
-                                                    '<pre class="rounded-xl bg-gray-950 text-gray-100 p-4 text-xs overflow-x-auto leading-relaxed">'.e((string) $json).'</pre>'
+                                                    '<pre class="zseo-code-block">'.e((string) $json).'</pre>'
                                                 );
                                             }),
                                     ]),
@@ -434,7 +451,7 @@ class SeoManager extends Page implements HasSchemas
                                                 Placeholder::make('robots_preview')
                                                     ->hiddenLabel()
                                                     ->content(fn (): HtmlString => new HtmlString(
-                                                        '<pre class="rounded-xl bg-gray-950 text-gray-100 p-4 text-xs overflow-x-auto leading-relaxed">'.e(app(SeoService::class)->robotsTxt()).'</pre>'
+                                                        '<pre class="zseo-code-block">'.e(app(SeoService::class)->robotsTxt()).'</pre>'
                                                     )),
                                             ]),
                                     ]),

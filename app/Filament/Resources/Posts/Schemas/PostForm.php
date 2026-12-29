@@ -130,11 +130,11 @@ class PostForm
                                         $linksCount = preg_match_all('/\[[^\]]+\]\([^)]+\)/', $md);
 
                                         return new HtmlString(
-                                            '<div class="flex flex-wrap items-center gap-3 text-xs">'
-                                            .'<span class="px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 font-semibold">'.$words.' mots</span>'
-                                            .'<span class="px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 font-semibold">~'.$minutes.' min de lecture</span>'
-                                            .'<span class="px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 font-semibold">'.$h2Count.' H2 · '.$h3Count.' H3</span>'
-                                            .'<span class="px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 font-semibold">'.$linksCount.' lien(s)</span>'
+                                            '<div class="zseo-metrics-bar">'
+                                            .'<span class="zseo-metric-pill">'.$words.' mots</span>'
+                                            .'<span class="zseo-metric-pill">~'.$minutes.' min de lecture</span>'
+                                            .'<span class="zseo-metric-pill">'.$h2Count.' H2 · '.$h3Count.' H3</span>'
+                                            .'<span class="zseo-metric-pill">'.$linksCount.' lien(s)</span>'
                                             .'</div>'
                                         );
                                     })
@@ -406,10 +406,10 @@ class PostForm
                                                 $desc = e($get('meta_description') ?: ($get('excerpt') ?: 'Rédigez une meta description claire (130–160 caractères) pour maximiser votre taux de clic dans Google.'));
 
                                                 return new HtmlString(
-                                                    '<div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 space-y-1.5">'
-                                                    .'<div class="text-xs text-gray-500">https://zaynlondji.com › blog › '.$slug.'</div>'
-                                                    .'<div class="text-base font-semibold text-blue-700 dark:text-blue-400 leading-snug">'.Str::limit($title, 65).'</div>'
-                                                    .'<div class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">'.Str::limit($desc, 165).'</div>'
+                                                    '<div class="zseo-serp-card">'
+                                                    .'<div class="zseo-serp-url">https://zaynlondji.com › blog › '.$slug.'</div>'
+                                                    .'<div class="zseo-serp-title">'.Str::limit($title, 65).'</div>'
+                                                    .'<div class="zseo-serp-desc">'.Str::limit($desc, 165).'</div>'
                                                     .'</div>'
                                                 );
                                             }),
@@ -456,18 +456,19 @@ class PostForm
                                                 $score = collect($checks)->where('ok', true)->count();
                                                 $total = count($checks);
                                                 $pct = (int) round(($score / $total) * 100);
-                                                $badgeColor = $pct >= 80 ? 'bg-emerald-100 text-emerald-800' : ($pct >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+                                                $badgeTone = $pct >= 80 ? 'is-emerald' : ($pct >= 50 ? 'is-amber' : 'is-rose');
 
                                                 $rows = collect($checks)->map(function (array $c): string {
-                                                    $dot = $c['ok'] ? '<span class="text-emerald-600 font-bold">✓</span>' : '<span class="text-amber-500 font-bold">•</span>';
+                                                    $dot = $c['ok'] ? '<span class="zseo-checklist-dot-ok">✓</span>' : '<span class="zseo-checklist-dot-warn">•</span>';
 
-                                                    return '<li class="flex items-center gap-2 text-xs">'.$dot.'<span>'.e($c['label']).'</span></li>';
+                                                    return '<li class="zseo-checklist-li">'.$dot.'<span>'.e($c['label']).'</span></li>';
                                                 })->implode('');
 
                                                 return new HtmlString(
-                                                    '<div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 space-y-2.5">'
-                                                    .'<div class="flex items-center justify-between"><span class="text-xs font-semibold">Score SEO</span><span class="px-2.5 py-0.5 rounded-full text-xs font-bold '.$badgeColor.'">'.$pct.'% ('.$score.'/'.$total.')</span></div>'
-                                                    .'<ul class="space-y-1">'.$rows.'</ul>'
+                                                    '<div class="zseo-checklist-card">'
+                                                    .'<div class="zseo-checklist-head"><span class="zseo-checklist-label">Score SEO</span><span class="zseo-pill '.$badgeTone.'">'.$pct.'% ('.$score.'/'.$total.')</span></div>'
+                                                    .'<div class="zseo-progress" style="margin-top:0;"><div class="zseo-progress-bar '.$badgeTone.'" style="width: '.$pct.'%;"></div></div>'
+                                                    .'<ul class="zseo-checklist-ul">'.$rows.'</ul>'
                                                     .'</div>'
                                                 );
                                             }),

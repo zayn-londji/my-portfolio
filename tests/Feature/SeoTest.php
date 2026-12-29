@@ -209,7 +209,11 @@ class SeoTest extends TestCase
     {
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
 
-        $this->actingAs($admin)->get('/admin/seo-manager')->assertOk()->assertSee('Centre de pilotage SEO');
+        $this->actingAs($admin)->get('/admin/seo-manager')
+            ->assertOk()
+            ->assertSee('Centre de pilotage SEO')
+            ->assertSee('zseo-kpi-grid', false)
+            ->assertSee('--zseo-surface', false);
         $this->actingAs($admin)->get('/admin/redirects')->assertOk();
         $this->actingAs($admin)->get('/admin/redirects/create')->assertOk();
         $this->actingAs($admin)->get('/admin/case-studies/create')->assertOk()->assertSee('SEO & Aperçu SERP');

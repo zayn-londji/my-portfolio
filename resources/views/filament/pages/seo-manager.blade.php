@@ -1,8 +1,8 @@
 <x-filament-panels::page>
-    <form wire:submit="save" class="space-y-6">
+    <form wire:submit="save" class="zseo-page-form">
         {{ $this->form }}
 
-        <div class="flex justify-end">
+        <div class="zseo-form-actions">
             <x-filament::button type="submit" size="lg">
                 Enregistrer la configuration SEO
             </x-filament::button>

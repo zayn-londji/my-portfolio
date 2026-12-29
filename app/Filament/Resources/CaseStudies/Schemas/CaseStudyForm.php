@@ -180,10 +180,10 @@ class CaseStudyForm
                                                 $base = e(app(SeoService::class)->baseUrl());
 
                                                 return new HtmlString(
-                                                    '<div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 space-y-1.5">'
-                                                    .'<div class="text-xs text-gray-500">'.$base.' › etudes-de-cas › '.$slug.'</div>'
-                                                    .'<div class="text-base font-semibold text-blue-700 dark:text-blue-400 leading-snug">'.Str::limit($title, 65).'</div>'
-                                                    .'<div class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">'.Str::limit($desc, 165).'</div>'
+                                                    '<div class="zseo-serp-card">'
+                                                    .'<div class="zseo-serp-url">'.$base.' › etudes-de-cas › '.$slug.'</div>'
+                                                    .'<div class="zseo-serp-title">'.Str::limit($title, 65).'</div>'
+                                                    .'<div class="zseo-serp-desc">'.Str::limit($desc, 165).'</div>'
                                                     .'</div>'
                                                 );
                                             }),
@@ -206,13 +206,14 @@ class CaseStudyForm
                                                 $score = collect($checks)->where('ok', true)->count();
                                                 $total = count($checks);
                                                 $pct = (int) round(($score / $total) * 100);
-                                                $badgeColor = $pct >= 75 ? 'bg-emerald-100 text-emerald-800' : ($pct >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
-                                                $rows = collect($checks)->map(fn (array $c): string => '<li class="flex items-center gap-2 text-xs">'.($c['ok'] ? '<span class="text-emerald-600 font-bold">✓</span>' : '<span class="text-amber-500 font-bold">•</span>').'<span>'.e($c['label']).'</span></li>')->implode('');
+                                                $badgeTone = $pct >= 75 ? 'is-emerald' : ($pct >= 50 ? 'is-amber' : 'is-rose');
+                                                $rows = collect($checks)->map(fn (array $c): string => '<li class="zseo-checklist-li">'.($c['ok'] ? '<span class="zseo-checklist-dot-ok">✓</span>' : '<span class="zseo-checklist-dot-warn">•</span>').'<span>'.e($c['label']).'</span></li>')->implode('');
 
                                                 return new HtmlString(
-                                                    '<div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 space-y-2.5">'
-                                                    .'<div class="flex items-center justify-between"><span class="text-xs font-semibold">Score SEO</span><span class="px-2.5 py-0.5 rounded-full text-xs font-bold '.$badgeColor.'">'.$pct.'% ('.$score.'/'.$total.')</span></div>'
-                                                    .'<ul class="space-y-1">'.$rows.'</ul>'
+                                                    '<div class="zseo-checklist-card">'
+                                                    .'<div class="zseo-checklist-head"><span class="zseo-checklist-label">Score SEO</span><span class="zseo-pill '.$badgeTone.'">'.$pct.'% ('.$score.'/'.$total.')</span></div>'
+                                                    .'<div class="zseo-progress" style="margin-top:0;"><div class="zseo-progress-bar '.$badgeTone.'" style="width: '.$pct.'%;"></div></div>'
+                                                    .'<ul class="zseo-checklist-ul">'.$rows.'</ul>'
                                                     .'</div>'
                                                 );
                                             }),
