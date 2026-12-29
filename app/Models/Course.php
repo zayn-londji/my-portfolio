@@ -6,11 +6,13 @@ use App\Models\Concerns\TracksSlugRedirects;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Course extends Model
 {
     use TracksSlugRedirects;
+    use SoftDeletes;
 
     public static function seoPathPrefix(): string
     {

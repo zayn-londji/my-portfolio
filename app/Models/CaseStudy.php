@@ -5,10 +5,12 @@ namespace App\Models;
 use App\Models\Concerns\TracksSlugRedirects;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class CaseStudy extends Model
 {
     use TracksSlugRedirects;
+    use SoftDeletes;
 
     public static function seoPathPrefix(): string
     {
