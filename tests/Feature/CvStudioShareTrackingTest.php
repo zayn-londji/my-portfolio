@@ -134,11 +134,18 @@ class CvStudioShareTrackingTest extends TestCase
 
         $packResp = $this->get(route('cv.share.pack-pdf', ['token' => $link->token]))
             ->assertOk()
-            ->assertHeader('Content-Type', 'application/pdf');
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $this->assertStringStartsWith('%PDF', $packResp->getContent());
 
+        $letterResp = $this->get(route('cv.share.letter-pdf', ['token' => $link->token]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $this->assertStringStartsWith('%PDF', $letterResp->getContent());
+
         $link->refresh();
-        $this->assertSame(2, $link->downloads_count);
+        $this->assertSame(3, $link->downloads_count);
         $this->assertDatabaseHas('resume_share_events', [
             'share_link_id' => $link->id,
             'event_type' => 'pdf_downloaded',
@@ -240,7 +247,17 @@ class CvStudioShareTrackingTest extends TestCase
             ->assertOk()
             ->assertSee('Ce CV est protégé');
 
-        $this->get(route('cv.share.pdf', ['token' => $protected->token]))->assertForbidden();
+        $this->get(route('cv.share.pdf', ['token' => $protected->token]))
+            ->assertForbidden()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+
+        $this->get(route('cv.share.photo', ['token' => $protected->token]))
+            ->assertForbidden()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+
+        $this->get('/cv/partage/token-inconnu')
+            ->assertNotFound()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
 
         $this->post(route('cv.share.unlock', ['token' => $protected->token]), ['password' => 'wrong'])
             ->assertSessionHasErrors('password');
@@ -251,6 +268,67 @@ class CvStudioShareTrackingTest extends TestCase
         $this->get(route('cv.share.show', ['token' => $protected->token]))
             ->assertOk()
             ->assertSee('Zayn LONDJI');
+    }
+
+    public function test_authenticated_member_browsing_is_not_added_to_recruiter_journey(): void
+    {
+        $owner = User::factory()->create(['is_admin' => true]);
+        $resume = $this->makeResume($owner);
+        $link = $resume->shareLinks()->create([
+            'user_id' => $owner->id,
+            'label' => 'Lien de suivi privé',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($owner)
+            ->withCookie(CvShareTrackingService::COOKIE_NAME, $link->token)
+            ->get('/services')
+            ->assertOk();
+
+        $this->assertDatabaseMissing('resume_share_events', [
+            'share_link_id' => $link->id,
+            'event_type' => 'page_visited',
+        ]);
+    }
+
+    public function test_custom_share_link_expiry_must_be_a_future_datetime(): void
+    {
+        $owner = User::factory()->create(['is_admin' => true]);
+        $resume = $this->makeResume($owner);
+
+        Livewire::actingAs($owner)
+            ->test(CvStudioEditor::class, ['resume' => $resume])
+            ->set('proSubTab', 'share')
+            ->set('newLinkLabel', 'Lien expiration personnalisée')
+            ->set('newLinkExpiryPreset', 'custom')
+            ->set('newLinkCustomExpiry', now()->subDay()->format('Y-m-d\\TH:i'))
+            ->call('createShareLink')
+            ->assertHasErrors(['newLinkCustomExpiry']);
+
+        $this->assertDatabaseMissing('resume_share_links', [
+            'resume_id' => $resume->id,
+            'label' => 'Lien expiration personnalisée',
+        ]);
+    }
+
+    public function test_pdf_export_throttle_response_keeps_the_noindex_header(): void
+    {
+        $owner = User::factory()->create(['is_admin' => true]);
+        $resume = $this->makeResume($owner);
+        $link = $resume->shareLinks()->create([
+            'user_id' => $owner->id,
+            'label' => 'Lien PDF limité',
+            'is_active' => true,
+            'password_hash' => Hash::make('motdepasse'),
+        ]);
+
+        for ($attempt = 0; $attempt < 20; $attempt++) {
+            $this->get(route('cv.share.pdf', ['token' => $link->token]))->assertForbidden();
+        }
+
+        $this->get(route('cv.share.pdf', ['token' => $link->token]))
+            ->assertStatus(429)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
 
     public function test_admin_can_view_share_links_and_timeline_in_filament(): void

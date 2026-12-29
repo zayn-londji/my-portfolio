@@ -28,7 +28,23 @@
         $coverPath = $caseStudy->cover_image ?: 'images/mockups/marius-feudjio.webp';
         $resolveMediaUrl = static function (string $path): string {
             $value = trim($path);
-            if (preg_match('#^https?://#i', $value) === 1 || str_starts_with($value, '/')) {
+            if (preg_match('#^https?://#i', $value) === 1) {
+                return $value;
+            }
+
+            $isRootRelativeImage = str_starts_with($value, '/images/');
+            $localPath = $isRootRelativeImage ? ltrim($value, '/') : $value;
+            if (str_starts_with($localPath, 'images/') && ! is_file(public_path($localPath))) {
+                $webpPath = preg_replace('/\.(?:jpe?g|png)$/i', '.webp', $localPath);
+                if (is_string($webpPath) && $webpPath !== $localPath && is_file(public_path($webpPath))) {
+                    $localPath = $webpPath;
+                }
+            }
+
+            if ($isRootRelativeImage || str_starts_with($localPath, 'images/')) {
+                return asset($localPath);
+            }
+            if (str_starts_with($value, '/')) {
                 return $value;
             }
             if (str_starts_with($value, 'images/') || str_starts_with($value, 'storage/')) {
@@ -254,8 +270,11 @@
                                 </p>
                                 <div class="mt-7 pt-6 border-t border-white/10 flex items-center gap-3.5">
                                     @if (!empty($clientQuote['image']))
-                                        @php $quoteAvatarDims = app(\App\Services\SeoService::class)->imageDimensions($clientQuote['image']); @endphp
-                                    <img src="{{ asset($clientQuote['image']) }}" alt="Portrait de {{ $clientQuote['author'] }}" @if(!empty($quoteAvatarDims['width'])) width="{{ $quoteAvatarDims['width'] }}" height="{{ $quoteAvatarDims['height'] }}" @endif loading="lazy" decoding="async" class="size-10 rounded-full object-cover object-top border border-white/20">
+                                        @php
+                                            $quoteAvatarUrl = $resolveMediaUrl($clientQuote['image']);
+                                            $quoteAvatarDims = app(\App\Services\SeoService::class)->imageDimensions($quoteAvatarUrl);
+                                        @endphp
+                                    <img src="{{ $quoteAvatarUrl }}" alt="Portrait de {{ $clientQuote['author'] }}" @if(!empty($quoteAvatarDims['width'])) width="{{ $quoteAvatarDims['width'] }}" height="{{ $quoteAvatarDims['height'] }}" @endif loading="lazy" decoding="async" class="size-10 rounded-full object-cover object-top border border-white/20">
                                     @else
                                         <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-white text-xs font-bold border border-white/20" aria-hidden="true">{{ $clientQuote['initials'] }}</span>
                                     @endif

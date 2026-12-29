@@ -961,6 +961,12 @@ class CvStudioEditor extends Component
             'newLinkRecipientCompany' => ['nullable', 'string', 'max:160'],
             'newLinkWelcomeNote' => ['nullable', 'string', 'max:1000'],
             'newLinkPassword' => ['nullable', 'string', 'min:4', 'max:120'],
+            'newLinkExpiryPreset' => ['required', 'in:7,14,30,custom,never'],
+            'newLinkCustomExpiry' => [
+                $this->newLinkExpiryPreset === 'custom' ? 'required' : 'nullable',
+                'date_format:Y-m-d\\TH:i',
+                'after:now',
+            ],
         ]);
 
         $expiresAt = match ($this->newLinkExpiryPreset) {

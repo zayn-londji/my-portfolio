@@ -13,10 +13,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class CvPublicShareController extends Controller
+class CvPublicShareController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware(\App\Http\Middleware\NoIndexCvShareResponses::class),
+            new Middleware(\App\Http\Middleware\ThrottleCvSharePdfRequests::class, only: ['pdf', 'packPdf', 'letterPdf']),
+        ];
+    }
+
     public function show(
         Request $request,
         string $token,

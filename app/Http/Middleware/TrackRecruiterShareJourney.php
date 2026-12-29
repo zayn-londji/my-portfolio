@@ -34,7 +34,7 @@ class TrackRecruiterShareJourney
         $response = $next($request);
 
         // Zero overhead for regular visitors without the recruiter referral cookie
-        if (! $request->cookies->has(CvShareTrackingService::COOKIE_NAME)) {
+        if (! $request->cookies->has(CvShareTrackingService::COOKIE_NAME) || $request->user() !== null) {
             return $response;
         }
 
@@ -47,7 +47,12 @@ class TrackRecruiterShareJourney
         }
 
         $trimmedPath = trim($request->path(), '/');
-        foreach (self::EXCLUDED_PREFIXES as $prefix) {
+        $excludedPrefixes = array_filter([
+            ...self::EXCLUDED_PREFIXES,
+            trim((string) config('app.admin_path'), '/'),
+        ]);
+
+        foreach ($excludedPrefixes as $prefix) {
             if ($trimmedPath === $prefix || str_starts_with($trimmedPath, $prefix.'/')) {
                 return $response;
             }

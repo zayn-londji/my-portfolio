@@ -1013,6 +1013,7 @@
                             </div>
                             @if ($newLinkExpiryPreset === 'custom')
                                 <input type="datetime-local" wire:model="newLinkCustomExpiry" class="w-full rounded-xl border border-black/15 px-3 py-1.5 text-xs">
+                                @error('newLinkCustomExpiry') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
                             @endif
                             @error('newLinkPassword') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
 
