@@ -384,6 +384,8 @@ class CvStudioTest extends TestCase
             ->set('design.margin_top_mm', 22)
             ->set('design.margin_bottom_mm', 19)
             ->set('design.bullet_gap', 5)
+            ->set('design.summary_line_height', 1.72)
+            ->set('design.header_gap', 12)
             ->set('design.social_links_placement', 'sidebar')
             ->set('design.tags_style', 'subtle');
 
@@ -394,6 +396,8 @@ class CvStudioTest extends TestCase
         $this->assertSame(26, $resume->design['section_gap']);
         $this->assertSame(17, $resume->design['item_gap']);
         $this->assertSame(5, $resume->design['bullet_gap']);
+        $this->assertEquals(1.72, $resume->design['summary_line_height']);
+        $this->assertSame(12, $resume->design['header_gap']);
         $this->assertSame('sidebar', $resume->design['social_links_placement']);
         $this->assertSame('subtle', $resume->design['tags_style']);
         $this->assertSame(22, $resume->design['margin_top_mm']);

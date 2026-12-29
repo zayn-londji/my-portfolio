@@ -31,6 +31,8 @@
     $bFont = $bodyFont ?? 'dejavusans';
     $scale = max(0.84, min(1.18, ((int) ($design['font_size_scale'] ?? 100)) / 100));
     $lh = max(1.20, min(1.85, (float) ($design['line_height'] ?? 1.48)));
+    $summaryLh = max(1.20, min(2.00, (float) ($design['summary_line_height'] ?? 1.62)));
+    $headerGapPt = max(3, min(20, (int) ($design['header_gap'] ?? 9)));
     $fs = static fn (float $pt): string => round($pt * $scale, 2).'pt';
 
     $enabledSections = array_values(array_filter($sections ?? [], fn ($s) => (bool) ($s['enabled'] ?? true)));
@@ -107,8 +109,13 @@
     $twoColSidePages = $splitByPageBreak($sidebarSections);
     $twoColBodyPageCount = max(count($twoColBodyPages), count($twoColSidePages));
     $twoColMainPageCount = max(count($twoColMainPages), count($twoColSidePages));
+    $singleColSections = array_map(
+        fn ($s) => ($s['column'] ?? 'main') === 'sidebar' ? array_merge($s, ['page_break_before' => false]) : $s,
+        $enabledSections
+    );
+    $execPages = $splitByPageBreak($singleColSections);
 
-    // Continuous full-page SVG background for 2-column templates (repeats cleanly on Page 2+)
+    // Continuous full-page SVG background for 2-column & Kora cream templates (repeats cleanly on Page 2+)
     $hasFullBg = in_array($templateKey, ['timeline-ribbon', 'modern-left', 'modern-right', 'tech-compact'], true);
     $bgSvgPath = null;
     if ($hasFullBg) {
@@ -116,6 +123,11 @@
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 100 100" preserveAspectRatio="none">'
             .'<rect x="0" y="0" width="100" height="100" fill="#ffffff"/>'
             .'<rect x="'.$x.'" y="0" width="'.$sidebarW.'" height="100" fill="'.$sidebarBg.'"/>'
+            .'</svg>';
+        $bgSvgPath = 'data:image/svg+xml;base64,'.base64_encode($svg);
+    } elseif ($templateKey === 'kora-editorial') {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 100 100" preserveAspectRatio="none">'
+            .'<rect x="0" y="0" width="100" height="100" fill="#f5f5e9"/>'
             .'</svg>';
         $bgSvgPath = 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
@@ -165,15 +177,25 @@
                 </td>
             @endif
             <td style="width: {{ $showPhoto ? $mainW : 100 }}%; padding: {{ $topPt }}pt {{ $mPt }}pt 16pt {{ $showPhoto ? '16pt' : $mPt.'pt' }}; vertical-align: middle;">
-                <div style="font-family: {{ $hFont }}; font-size: {{ $fs(21.5) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
-                @if (filled($basics['headline'] ?? ''))
-                    <div style="font-family: {{ $hFont }}; font-size: {{ $fs(10.0) }}; font-weight: bold; color: {{ $accent }}; margin-top: 4pt; line-height: 1.25;">{{ $basics['headline'] }}</div>
-                @endif
-                @if ($summarySection)
-                    <div style="font-size: {{ $fs(8.35) }}; color: {{ $textColor }}; margin-top: 7.5pt; line-height: {{ round($lh + 0.04, 2) }};">{!! $schema->formatRichText($summarySection['content'] ?? '') !!}</div>
-                @elseif (filled($basics['tagline'] ?? ''))
-                    <div style="font-size: {{ $fs(8.25) }}; color: {{ $mutedColor }}; margin-top: 5pt;">{{ $basics['tagline'] }}</div>
-                @endif
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                    <tr>
+                        <td style="font-family: {{ $hFont }}; font-size: {{ $fs(21.5) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</td>
+                    </tr>
+                    @if (filled($basics['headline'] ?? ''))
+                        <tr>
+                            <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-family: {{ $hFont }}; font-size: {{ $fs(10.0) }}; font-weight: bold; color: {{ $accent }}; line-height: 1.28;">{{ $basics['headline'] }}</td>
+                        </tr>
+                    @endif
+                    @if ($summarySection)
+                        <tr>
+                            <td style="padding-top: {{ $headerGapPt }}pt; font-size: {{ $fs(8.35) }}; color: {{ $textColor }}; line-height: {{ $summaryLh }};">{!! $schema->formatRichText($summarySection['content'] ?? '') !!}</td>
+                        </tr>
+                    @elseif (filled($basics['tagline'] ?? ''))
+                        <tr>
+                            <td style="padding-top: {{ round($headerGapPt * 0.75, 1) }}pt; font-size: {{ $fs(8.25) }}; color: {{ $mutedColor }}; line-height: {{ $lh }};">{{ $basics['tagline'] }}</td>
+                        </tr>
+                    @endif
+                </table>
             </td>
         </tr>
     </table>
@@ -230,7 +252,7 @@
             <tr>
                 <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $pIdx > 0 ? $topPt.'pt' : '15pt' }} 13pt {{ $bottomPt }}pt {{ $marginMm }}mm;">
                     @if ($showSideSocials)
-                        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; page-break-after: avoid;">
+                        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
                             <tr><td style="font-family: {{ $hFont }}; font-size: {{ $fs(8.3) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: {{ $sideTitleColor }}; padding-bottom: 4.5pt; border-bottom: 0.75pt solid {{ $sideRuleColor }};">{{ $ui['social_links'] }}</td></tr>
                             <tr><td style="padding-top: 8pt; font-size: 0; line-height: 0;"></td></tr>
                         </table>
@@ -258,6 +280,7 @@
                                 'allowInlinePageBreak' => false,
                                 'headingFont' => $hFont,
                                 'fs' => $fs,
+                                'summaryLh' => $summaryLh,
                             ])
                         @endforeach
                     @elseif (! $showSideSocials)
@@ -275,6 +298,7 @@
                                 'allowInlinePageBreak' => false,
                                 'headingFont' => $hFont,
                                 'fs' => $fs,
+                                'summaryLh' => $summaryLh,
                             ])
                         @endforeach
                     @else
@@ -295,13 +319,21 @@
                 </td>
             @endif
             <td valign="middle" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm 10mm {{ $showPhoto ? '14pt' : $marginMm.'mm' }};">
-                <div style="font-family: {{ $hFont }}; font-size: {{ $fs(21.5) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.06;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
-                @if (filled($basics['headline'] ?? ''))
-                    <div style="font-family: {{ $hFont }}; font-size: {{ $fs(8.8) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1.2pt; color: {{ $mutedColor }}; margin-top: 4pt;">{{ $basics['headline'] }}</div>
-                @endif
-                @if ($summarySection)
-                    <div style="font-size: {{ $fs(8.3) }}; color: {{ $textColor }}; margin-top: 7pt; line-height: {{ $lh }};">{!! $schema->formatRichText($summarySection['content'] ?? '') !!}</div>
-                @endif
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                    <tr>
+                        <td style="font-family: {{ $hFont }}; font-size: {{ $fs(21.5) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.06;">{{ $basics['full_name'] ?: 'Votre Nom' }}</td>
+                    </tr>
+                    @if (filled($basics['headline'] ?? ''))
+                        <tr>
+                            <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-family: {{ $hFont }}; font-size: {{ $fs(8.8) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1.2pt; color: {{ $mutedColor }}; line-height: 1.28;">{{ $basics['headline'] }}</td>
+                        </tr>
+                    @endif
+                    @if ($summarySection)
+                        <tr>
+                            <td style="padding-top: {{ $headerGapPt }}pt; font-size: {{ $fs(8.3) }}; color: {{ $textColor }}; line-height: {{ $summaryLh }};">{!! $schema->formatRichText($summarySection['content'] ?? '') !!}</td>
+                        </tr>
+                    @endif
+                </table>
             </td>
         </tr>
     </table>
@@ -318,26 +350,52 @@
             <tr>
                 <td width="{{ $sidebarW }}%" valign="top" style="padding: {{ $pIdx > 0 ? $topPt.'pt' : '15pt' }} 13pt {{ $bottomPt }}pt {{ $marginMm }}mm; border-right: 0.75pt solid {{ $ruleColor }};">
                     @if ($pIdx === 0)
-                        <div style="font-family: {{ $hFont }}; font-size: {{ $fs(8.5) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 0.9pt; color: {{ $primary }}; margin-bottom: 6pt;">{{ $ui['contact'] }}</div>
+                        @php
+                            $otSplitSocials = ($socialPlacement === 'sidebar' && count($socialContactItems) > 0);
+                            $otCoreList = $otSplitSocials ? $coreContactItems : $contactItems;
+                        @endphp
                         <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
-                            @foreach ($contactItems as $ct)
+                            <tr><td style="font-family: {{ $hFont }}; font-size: {{ $fs(8.3) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: {{ $primary }}; padding-bottom: 4.5pt; border-bottom: 0.75pt solid {{ $ruleColor }};">{{ $ui['contact'] }}</td></tr>
+                            <tr><td style="padding-top: 8pt; font-size: 0; line-height: 0;"></td></tr>
+                        </table>
+                        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                            @foreach ($otCoreList as $ct)
                                 <tr>
                                     @if ($showIcons)
-                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: 4pt;">
-                                            <img src="{{ $pdfService->svgIconDataUri($ct['icon'], $accent) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt;" alt="">
+                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: 4.2pt;">
+                                            <img src="{{ $pdfService->svgIconDataUri($ct['icon'], $accent) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; display: block;" alt="">
                                         </td>
                                     @endif
-                                    <td valign="middle" style="font-size: {{ $fs(7.55) }}; color: {{ $mutedColor }}; padding-bottom: 4pt;">
+                                    <td valign="middle" style="font-size: {{ $fs(7.55) }}; color: {{ $mutedColor }}; padding-bottom: 4.2pt;">
                                         @if ($ct['url']) <a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a> @else {{ $ct['label'] }} @endif
                                     </td>
                                 </tr>
                             @endforeach
                         </table>
+                        @if ($otSplitSocials)
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td style="padding-top: {{ round($sectionGap * 0.85, 1) }}pt; font-size: 0; line-height: 0;"></td></tr></table>
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                <tr><td style="font-family: {{ $hFont }}; font-size: {{ $fs(8.3) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: {{ $primary }}; padding-bottom: 4.5pt; border-bottom: 0.75pt solid {{ $ruleColor }};">{{ $ui['social_links'] }}</td></tr>
+                                <tr><td style="padding-top: 8pt; font-size: 0; line-height: 0;"></td></tr>
+                            </table>
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                @foreach ($socialContactItems as $si => $sct)
+                                    <tr>
+                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: {{ $si === count($socialContactItems) - 1 ? '0' : '4.2pt' }};">
+                                            <img src="{{ $pdfService->svgIconDataUri($sct['icon'], $accent) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; display: block;" alt="">
+                                        </td>
+                                        <td valign="middle" style="font-size: {{ $fs(7.55) }}; color: {{ $textColor }}; padding-bottom: {{ $si === count($socialContactItems) - 1 ? '0' : '4.2pt' }};">
+                                            <a href="{{ $sct['url'] }}">{{ $sct['label'] }}</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </table>
+                        @endif
                     @endif
 
                     @if (count($sidePageSections) > 0)
                         @foreach ($sidePageSections as $sIdx => $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => false, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs])
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => false, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                         @endforeach
                     @elseif ($pIdx > 0)
                         &nbsp;
@@ -346,7 +404,7 @@
                 <td width="{{ $mainW }}%" valign="top" style="padding: {{ $pIdx > 0 ? $topPt.'pt' : '15pt' }} {{ $marginMm }}mm {{ $bottomPt }}pt 18pt;">
                     @if (count($pageSections) > 0)
                         @foreach ($pageSections as $mIdx => $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'useTimeline' => true, 'timelineVariant' => 'solid', 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs])
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'useTimeline' => true, 'timelineVariant' => 'solid', 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                         @endforeach
                     @else
                         &nbsp;
@@ -358,22 +416,56 @@
 
 @elseif ($templateKey === 'harvard-ats')
     {{-- 3. HARVARD / ATS PURE --}}
+    @php
+        $hContactList = $socialPlacement === 'icons-only' ? $coreContactItems : $contactItems;
+    @endphp
     <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom: 1.2pt solid {{ $primary }};">
         <tr>
-            <td align="{{ $showPhoto ? 'left' : 'center' }}" valign="middle" style="padding-bottom: 10pt;">
-                <div style="font-family: {{ $hFont }}; font-size: {{ $fs(20.5) }}; font-weight: bold; color: {{ $primary }};">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
-                @if (filled($basics['headline'] ?? ''))
-                    <div style="font-size: {{ $fs(9.5) }}; color: {{ $mutedColor }}; margin-top: 2.5pt;">{{ $basics['headline'] }}</div>
-                @endif
-                <div style="font-size: {{ $fs(7.6) }}; color: {{ $mutedColor }}; margin-top: 6pt;">
-                    @foreach ($contactItems as $ci => $ct)
-                        @if ($ci > 0) &nbsp;&nbsp;|&nbsp;&nbsp; @endif
-                        <span style="white-space: nowrap;">@if ($showIcons)<img src="{{ $pdfService->svgIconDataUri($ct['icon'], $primary) }}" style="width: {{ round($iconSz - 0.5, 1) }}pt; height: {{ round($iconSz - 0.5, 1) }}pt; vertical-align: middle;" alt="">&nbsp;@endif@if ($ct['url'])<a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a>@else{{ $ct['label'] }}@endif</span>
-                    @endforeach
-                </div>
+            <td align="{{ $showPhoto ? 'left' : 'center' }}" valign="middle" style="padding-bottom: 11pt;">
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                    <tr>
+                        <td align="{{ $showPhoto ? 'left' : 'center' }}" style="font-family: {{ $hFont }}; font-size: {{ $fs(20.5) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</td>
+                    </tr>
+                    @if (filled($basics['headline'] ?? ''))
+                        <tr>
+                            <td align="{{ $showPhoto ? 'left' : 'center' }}" style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-size: {{ $fs(9.5) }}; color: {{ $mutedColor }}; line-height: 1.28;">{{ $basics['headline'] }}</td>
+                        </tr>
+                    @endif
+                    <tr>
+                        <td align="{{ $showPhoto ? 'left' : 'center' }}" style="padding-top: {{ $headerGapPt }}pt;">
+                            <table align="{{ $showPhoto ? 'left' : 'center' }}" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                <tr>
+                                    @foreach ($hContactList as $ci => $ct)
+                                        @if ($ci > 0)
+                                            <td valign="middle" style="font-size: {{ $fs(7.3) }}; color: #cbd5e1; padding: 0 7pt;">|</td>
+                                        @endif
+                                        @if ($showIcons)
+                                            <td valign="middle" style="padding-right: 3pt;">
+                                                <img src="{{ $pdfService->svgIconDataUri($ct['icon'], $primary) }}" style="width: {{ round($iconSz - 0.5, 1) }}pt; height: {{ round($iconSz - 0.5, 1) }}pt; display: block;" alt="">
+                                            </td>
+                                        @endif
+                                        <td valign="middle" style="font-size: {{ $fs(7.3) }}; color: {{ $mutedColor }}; white-space: nowrap;">
+                                            @if ($ct['url'])<a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a>@else{{ $ct['label'] }}@endif
+                                        </td>
+                                    @endforeach
+                                    @if ($socialPlacement === 'icons-only' && count($socialContactItems) > 0)
+                                        @if (count($hContactList) > 0)
+                                            <td valign="middle" style="font-size: {{ $fs(7.3) }}; color: #cbd5e1; padding: 0 7pt;">|</td>
+                                        @endif
+                                        @foreach ($socialContactItems as $si => $sct)
+                                            <td valign="middle" style="{{ $si > 0 ? 'padding-left: 5pt;' : '' }}">
+                                                <a href="{{ $sct['url'] }}"><img src="{{ $pdfService->svgIconDataUri($sct['icon'], $primary) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; display: block;" alt=""></a>
+                                            </td>
+                                        @endforeach
+                                    @endif
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
             </td>
             @if ($showPhoto)
-                <td width="76" align="right" valign="middle" style="padding-bottom: 10pt;">
+                <td width="76" align="right" valign="middle" style="padding-bottom: 11pt;">
                     <img src="{{ $photoPath }}" style="width: 20mm; height: 22mm; border: 0.75pt solid #cbd5e1;" alt="">
                 </td>
             @endif
@@ -381,26 +473,37 @@
     </table>
     <table width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding-top: {{ round($sectionGap * 0.85, 1) }}pt; font-size: 0; line-height: 0;"></td></tr></table>
 
-    @foreach ($enabledSections as $sIdx => $section)
-        @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $sIdx === 0, 'headingFont' => $hFont, 'fs' => $fs])
+    @foreach ($singleColSections as $sIdx => $section)
+        @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $sIdx === 0, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
     @endforeach
 
 @elseif ($templateKey === 'executive')
     {{-- 4. EXECUTIVE DIRIGEANT --}}
+    @php
+        $execContactList = $socialPlacement === 'icons-only' ? $coreContactItems : $contactItems;
+    @endphp
     <div style="background-color: {{ $accent }}; height: 4pt; font-size: 0; line-height: 0;"></div>
     <table width="100%" cellpadding="0" cellspacing="0">
         <tr>
-            <td valign="middle" style="padding: {{ $marginTopMm }}mm {{ $showPhoto ? '12pt' : $marginMm.'mm' }} 9pt {{ $marginMm }}mm;">
-                <div style="font-family: {{ $hFont }}; font-size: {{ $fs(21.5) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.06;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
-                @if (filled($basics['headline'] ?? ''))
-                    <div style="font-family: {{ $hFont }}; font-size: {{ $fs(10.0) }}; font-weight: bold; color: {{ $accent }}; margin-top: 3pt;">{{ $basics['headline'] }}</div>
-                @endif
-                @if (filled($basics['tagline'] ?? ''))
-                    <div style="font-size: {{ $fs(8.1) }}; color: {{ $mutedColor }}; margin-top: 3pt;">{{ $basics['tagline'] }}</div>
-                @endif
+            <td valign="middle" style="padding: {{ $marginTopMm }}mm {{ $showPhoto ? '12pt' : $marginMm.'mm' }} 10pt {{ $marginMm }}mm;">
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                    <tr>
+                        <td style="font-family: {{ $hFont }}; font-size: {{ $fs(21.5) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.06;">{{ $basics['full_name'] ?: 'Votre Nom' }}</td>
+                    </tr>
+                    @if (filled($basics['headline'] ?? ''))
+                        <tr>
+                            <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-family: {{ $hFont }}; font-size: {{ $fs(10.0) }}; font-weight: bold; color: {{ $accent }}; line-height: 1.28;">{{ $basics['headline'] }}</td>
+                        </tr>
+                    @endif
+                    @if (filled($basics['tagline'] ?? ''))
+                        <tr>
+                            <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-size: {{ $fs(8.1) }}; color: {{ $mutedColor }}; line-height: {{ $lh }};">{{ $basics['tagline'] }}</td>
+                        </tr>
+                    @endif
+                </table>
             </td>
             @if ($showPhoto)
-                <td width="95" align="right" valign="middle" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm 9pt 0;">
+                <td width="95" align="right" valign="middle" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm 10pt 0;">
                     <img src="{{ $photoPath }}" style="width: 21mm; height: 23mm; border: 0.75pt solid #cbd5e1;" alt="">
                 </td>
             @endif
@@ -409,11 +512,34 @@
 
     <table width="100%" cellpadding="0" cellspacing="0" style="border-top: 0.6pt solid {{ $ruleColor }}; border-bottom: 0.6pt solid {{ $ruleColor }}; background-color: #f8fafc;">
         <tr>
-            <td style="padding: 6.5pt {{ $marginMm }}mm; font-size: {{ $fs(7.2) }}; color: {{ $mutedColor }};">
-                @foreach ($contactItems as $ci => $ct)
-                    @if ($ci > 0) <span style="color: #cbd5e1;">&nbsp;&nbsp;|&nbsp;&nbsp;</span> @endif
-                    <span style="white-space: nowrap;">@if ($showIcons)<img src="{{ $pdfService->svgIconDataUri($ct['icon'], $accent) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; vertical-align: middle;" alt="">&nbsp;@endif@if ($ct['url'])<a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a>@else{{ $ct['label'] }}@endif</span>
-                @endforeach
+            <td style="padding: 7pt {{ $marginMm }}mm;">
+                <table cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                    <tr>
+                        @foreach ($execContactList as $ci => $ct)
+                            @if ($ci > 0)
+                                <td valign="middle" style="font-size: {{ $fs(7.1) }}; color: #cbd5e1; padding: 0 7pt;">|</td>
+                            @endif
+                            @if ($showIcons)
+                                <td valign="middle" style="padding-right: 3pt;">
+                                    <img src="{{ $pdfService->svgIconDataUri($ct['icon'], $accent) }}" style="width: {{ round($iconSz - 0.3, 1) }}pt; height: {{ round($iconSz - 0.3, 1) }}pt; display: block;" alt="">
+                                </td>
+                            @endif
+                            <td valign="middle" style="font-size: {{ $fs(7.1) }}; color: {{ $mutedColor }}; white-space: nowrap;">
+                                @if ($ct['url'])<a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a>@else{{ $ct['label'] }}@endif
+                            </td>
+                        @endforeach
+                        @if ($socialPlacement === 'icons-only' && count($socialContactItems) > 0)
+                            @if (count($execContactList) > 0)
+                                <td valign="middle" style="font-size: {{ $fs(7.1) }}; color: #cbd5e1; padding: 0 7pt;">|</td>
+                            @endif
+                            @foreach ($socialContactItems as $si => $sct)
+                                <td valign="middle" style="{{ $si > 0 ? 'padding-left: 5pt;' : '' }}">
+                                    <a href="{{ $sct['url'] }}"><img src="{{ $pdfService->svgIconDataUri($sct['icon'], $accent) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; display: block;" alt=""></a>
+                                </td>
+                            @endforeach
+                        @endif
+                    </tr>
+                </table>
             </td>
         </tr>
     </table>
@@ -436,11 +562,16 @@
         </div>
     @endif
 
-    <div style="padding: 14pt {{ $marginMm }}mm {{ $marginBottomMm }}mm {{ $marginMm }}mm;">
-        @foreach ($enabledSections as $sIdx => $section)
-            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $sIdx === 0, 'headingFont' => $hFont, 'fs' => $fs])
-        @endforeach
-    </div>
+    @foreach ($execPages as $epIdx => $epSections)
+        @if ($epIdx > 0)
+            <pagebreak />
+        @endif
+        <div style="padding: {{ $epIdx > 0 ? $topPt.'pt' : '14pt' }} {{ $marginMm }}mm {{ $marginBottomMm }}mm {{ $marginMm }}mm;">
+            @foreach ($epSections as $sIdx => $section)
+                @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $sIdx === 0, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
+            @endforeach
+        </div>
+    @endforeach
 
 @elseif ($templateKey === 'modern-left')
     {{-- 5. MODERN SPLIT LEFT --}}
@@ -461,26 +592,52 @@
                                 <img src="{{ $photoPath }}" style="width: 26mm; height: 26mm; border-radius: {{ $photoRadius }}; border: 2pt solid {{ $isDarkSidebar ? '#334155' : '#cbd5e1' }};" alt="">
                             </div>
                         @endif
-                        <div style="font-family: {{ $hFont }}; font-size: {{ $fs(8.2) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: {{ $sideTitleColor }}; border-bottom: 0.75pt solid {{ $sideRuleColor }}; padding-bottom: 4pt; margin-bottom: 7.5pt;">{{ $ui['contact'] }}</div>
+                        @php
+                            $mlSplitSocials = ($socialPlacement === 'sidebar' && count($socialContactItems) > 0);
+                            $mlCoreList = $mlSplitSocials ? $coreContactItems : $contactItems;
+                        @endphp
                         <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
-                            @foreach ($contactItems as $ct)
+                            <tr><td style="font-family: {{ $hFont }}; font-size: {{ $fs(8.2) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: {{ $sideTitleColor }}; padding-bottom: 4.5pt; border-bottom: 0.75pt solid {{ $sideRuleColor }};">{{ $ui['contact'] }}</td></tr>
+                            <tr><td style="padding-top: 8pt; font-size: 0; line-height: 0;"></td></tr>
+                        </table>
+                        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                            @foreach ($mlCoreList as $ct)
                                 <tr>
                                     @if ($showIcons)
-                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: 4pt;">
-                                            <img src="{{ $pdfService->svgIconDataUri($ct['icon'], $sideIconColor) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt;" alt="">
+                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: 4.2pt;">
+                                            <img src="{{ $pdfService->svgIconDataUri($ct['icon'], $sideIconColor) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; display: block;" alt="">
                                         </td>
                                     @endif
-                                    <td valign="middle" style="font-size: {{ $fs(7.5) }}; color: {{ $sideContactColor }}; padding-bottom: 4pt;">
+                                    <td valign="middle" style="font-size: {{ $fs(7.5) }}; color: {{ $sideContactColor }}; padding-bottom: 4.2pt;">
                                         @if ($ct['url']) <a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a> @else {{ $ct['label'] }} @endif
                                     </td>
                                 </tr>
                             @endforeach
                         </table>
+                        @if ($mlSplitSocials)
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td style="padding-top: {{ round($sectionGap * 0.85, 1) }}pt; font-size: 0; line-height: 0;"></td></tr></table>
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                <tr><td style="font-family: {{ $hFont }}; font-size: {{ $fs(8.2) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: {{ $sideTitleColor }}; padding-bottom: 4.5pt; border-bottom: 0.75pt solid {{ $sideRuleColor }};">{{ $ui['social_links'] }}</td></tr>
+                                <tr><td style="padding-top: 8pt; font-size: 0; line-height: 0;"></td></tr>
+                            </table>
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                @foreach ($socialContactItems as $si => $sct)
+                                    <tr>
+                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: {{ $si === count($socialContactItems) - 1 ? '0' : '4.2pt' }};">
+                                            <img src="{{ $pdfService->svgIconDataUri($sct['icon'], $sideIconColor) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; display: block;" alt="">
+                                        </td>
+                                        <td valign="middle" style="font-size: {{ $fs(7.5) }}; color: {{ $sideContactColor }}; padding-bottom: {{ $si === count($socialContactItems) - 1 ? '0' : '4.2pt' }};">
+                                            <a href="{{ $sct['url'] }}">{{ $sct['label'] }}</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </table>
+                        @endif
                     @endif
 
                     @if (count($sidePageSections) > 0)
                         @foreach ($sidePageSections as $sIdx => $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs])
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                         @endforeach
                     @elseif ($pIdx > 0)
                         &nbsp;
@@ -488,20 +645,28 @@
                 </td>
                 <td width="{{ $mainW }}%" valign="top" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm {{ $marginBottomMm }}mm 18pt;">
                     @if ($pIdx === 0)
-                        <div style="border-bottom: 1.5pt solid {{ $accent }}; padding-bottom: 10pt; margin-bottom: {{ round($sectionGap * 0.85) }}pt;">
-                            <div style="font-family: {{ $hFont }}; font-size: {{ $fs(20) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
+                        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; border-bottom: 1.5pt solid {{ $accent }};">
+                            <tr>
+                                <td style="font-family: {{ $hFont }}; font-size: {{ $fs(20) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</td>
+                            </tr>
                             @if (filled($basics['headline'] ?? ''))
-                                <div style="font-family: {{ $hFont }}; font-size: {{ $fs(9.8) }}; font-weight: bold; color: {{ $accent }}; margin-top: 3pt;">{{ $basics['headline'] }}</div>
+                                <tr>
+                                    <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-family: {{ $hFont }}; font-size: {{ $fs(9.8) }}; font-weight: bold; color: {{ $accent }}; line-height: 1.28;">{{ $basics['headline'] }}</td>
+                                </tr>
                             @endif
                             @if (filled($basics['tagline'] ?? ''))
-                                <div style="font-size: {{ $fs(8.0) }}; color: {{ $mutedColor }}; margin-top: 3pt;">{{ $basics['tagline'] }}</div>
+                                <tr>
+                                    <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-size: {{ $fs(8.0) }}; color: {{ $mutedColor }}; line-height: {{ $lh }};">{{ $basics['tagline'] }}</td>
+                                </tr>
                             @endif
-                        </div>
+                            <tr><td style="padding-top: 10pt; font-size: 0; line-height: 0;"></td></tr>
+                        </table>
+                        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td style="padding-top: {{ round($sectionGap * 0.85, 1) }}pt; font-size: 0; line-height: 0;"></td></tr></table>
                     @endif
 
                     @if (count($pageSections) > 0)
                         @foreach ($pageSections as $mIdx => $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs])
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                         @endforeach
                     @elseif ($pIdx > 0)
                         &nbsp;
@@ -525,20 +690,28 @@
             <tr>
                 <td width="{{ $mainW }}%" valign="top" style="padding: {{ $marginTopMm }}mm 18pt {{ $marginBottomMm }}mm {{ $marginMm }}mm;">
                     @if ($pIdx === 0)
-                        <div style="border-bottom: 1.5pt solid {{ $primary }}; padding-bottom: 10pt; margin-bottom: {{ round($sectionGap * 0.85) }}pt;">
-                            <div style="font-family: {{ $hFont }}; font-size: {{ $fs(20) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
+                        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; border-bottom: 1.5pt solid {{ $primary }};">
+                            <tr>
+                                <td style="font-family: {{ $hFont }}; font-size: {{ $fs(20) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</td>
+                            </tr>
                             @if (filled($basics['headline'] ?? ''))
-                                <div style="font-family: {{ $hFont }}; font-size: {{ $fs(9.8) }}; font-weight: bold; color: {{ $accent }}; margin-top: 3pt;">{{ $basics['headline'] }}</div>
+                                <tr>
+                                    <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-family: {{ $hFont }}; font-size: {{ $fs(9.8) }}; font-weight: bold; color: {{ $accent }}; line-height: 1.28;">{{ $basics['headline'] }}</td>
+                                </tr>
                             @endif
                             @if (filled($basics['tagline'] ?? ''))
-                                <div style="font-size: {{ $fs(8.0) }}; color: {{ $mutedColor }}; margin-top: 3pt;">{{ $basics['tagline'] }}</div>
+                                <tr>
+                                    <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-size: {{ $fs(8.0) }}; color: {{ $mutedColor }}; line-height: {{ $lh }};">{{ $basics['tagline'] }}</td>
+                                </tr>
                             @endif
-                        </div>
+                            <tr><td style="padding-top: 10pt; font-size: 0; line-height: 0;"></td></tr>
+                        </table>
+                        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td style="padding-top: {{ round($sectionGap * 0.85, 1) }}pt; font-size: 0; line-height: 0;"></td></tr></table>
                     @endif
 
                     @if (count($pageSections) > 0)
                         @foreach ($pageSections as $mIdx => $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs])
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                         @endforeach
                     @elseif ($pIdx > 0)
                         &nbsp;
@@ -551,26 +724,52 @@
                                 <img src="{{ $photoPath }}" style="width: 26mm; height: 26mm; border-radius: {{ $photoRadius }}; border: 2pt solid #cbd5e1;" alt="">
                             </div>
                         @endif
-                        <div style="font-family: {{ $hFont }}; font-size: {{ $fs(8.2) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: {{ $sideTitleColor }}; border-bottom: 0.75pt solid {{ $sideRuleColor }}; padding-bottom: 4pt; margin-bottom: 7.5pt;">{{ $ui['contact'] }}</div>
+                        @php
+                            $mrSplitSocials = ($socialPlacement === 'sidebar' && count($socialContactItems) > 0);
+                            $mrCoreList = $mrSplitSocials ? $coreContactItems : $contactItems;
+                        @endphp
                         <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
-                            @foreach ($contactItems as $ct)
+                            <tr><td style="font-family: {{ $hFont }}; font-size: {{ $fs(8.2) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: {{ $sideTitleColor }}; padding-bottom: 4.5pt; border-bottom: 0.75pt solid {{ $sideRuleColor }};">{{ $ui['contact'] }}</td></tr>
+                            <tr><td style="padding-top: 8pt; font-size: 0; line-height: 0;"></td></tr>
+                        </table>
+                        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                            @foreach ($mrCoreList as $ct)
                                 <tr>
                                     @if ($showIcons)
-                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: 4pt;">
-                                            <img src="{{ $pdfService->svgIconDataUri($ct['icon'], $sideIconColor) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt;" alt="">
+                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: 4.2pt;">
+                                            <img src="{{ $pdfService->svgIconDataUri($ct['icon'], $sideIconColor) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; display: block;" alt="">
                                         </td>
                                     @endif
-                                    <td valign="middle" style="font-size: {{ $fs(7.5) }}; color: {{ $sideContactColor }}; padding-bottom: 4pt;">
+                                    <td valign="middle" style="font-size: {{ $fs(7.5) }}; color: {{ $sideContactColor }}; padding-bottom: 4.2pt;">
                                         @if ($ct['url']) <a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a> @else {{ $ct['label'] }} @endif
                                     </td>
                                 </tr>
                             @endforeach
                         </table>
+                        @if ($mrSplitSocials)
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td style="padding-top: {{ round($sectionGap * 0.85, 1) }}pt; font-size: 0; line-height: 0;"></td></tr></table>
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                <tr><td style="font-family: {{ $hFont }}; font-size: {{ $fs(8.2) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: {{ $sideTitleColor }}; padding-bottom: 4.5pt; border-bottom: 0.75pt solid {{ $sideRuleColor }};">{{ $ui['social_links'] }}</td></tr>
+                                <tr><td style="padding-top: 8pt; font-size: 0; line-height: 0;"></td></tr>
+                            </table>
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                @foreach ($socialContactItems as $si => $sct)
+                                    <tr>
+                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: {{ $si === count($socialContactItems) - 1 ? '0' : '4.2pt' }};">
+                                            <img src="{{ $pdfService->svgIconDataUri($sct['icon'], $sideIconColor) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; display: block;" alt="">
+                                        </td>
+                                        <td valign="middle" style="font-size: {{ $fs(7.5) }}; color: {{ $sideContactColor }}; padding-bottom: {{ $si === count($socialContactItems) - 1 ? '0' : '4.2pt' }};">
+                                            <a href="{{ $sct['url'] }}">{{ $sct['label'] }}</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </table>
+                        @endif
                     @endif
 
                     @if (count($sidePageSections) > 0)
                         @foreach ($sidePageSections as $sIdx => $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs])
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                         @endforeach
                     @elseif ($pIdx > 0)
                         &nbsp;
@@ -604,18 +803,26 @@
                 </table>
             </td>
             <td width="72%" valign="bottom" style="padding-bottom: 12pt;">
-                <div style="font-family: {{ $hFont }}; font-size: {{ $fs(22) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.02;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
-                @if (filled($basics['headline'] ?? ''))
-                    <div style="font-family: {{ $hFont }}; font-size: {{ $fs(9.8) }}; font-weight: bold; color: {{ $accent }}; margin-top: 4pt;">{{ $basics['headline'] }}</div>
-                @endif
-                @if (filled($basics['tagline'] ?? ''))
-                    <div style="font-size: {{ $fs(8.0) }}; color: {{ $mutedColor }}; margin-top: 3pt;">{{ $basics['tagline'] }}</div>
-                @endif
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                    <tr>
+                        <td style="font-family: {{ $hFont }}; font-size: {{ $fs(22) }}; font-weight: bold; color: {{ $primary }}; line-height: 1.04;">{{ $basics['full_name'] ?: 'Votre Nom' }}</td>
+                    </tr>
+                    @if (filled($basics['headline'] ?? ''))
+                        <tr>
+                            <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-family: {{ $hFont }}; font-size: {{ $fs(9.8) }}; font-weight: bold; color: {{ $accent }}; line-height: 1.28;">{{ $basics['headline'] }}</td>
+                        </tr>
+                    @endif
+                    @if (filled($basics['tagline'] ?? ''))
+                        <tr>
+                            <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-size: {{ $fs(8.0) }}; color: {{ $mutedColor }}; line-height: {{ $lh }};">{{ $basics['tagline'] }}</td>
+                        </tr>
+                    @endif
+                </table>
             </td>
         </tr>
     </table>
 
-    @foreach ($enabledSections as $sIdx => $section)
+    @foreach ($singleColSections as $sIdx => $section)
         @php
             $sItems = array_values(array_filter($section['items'] ?? [], fn ($it) => (bool) ($it['enabled'] ?? true)));
             $hasContent = $section['type'] === 'summary' ? filled($section['content'] ?? '') : (filled($section['content'] ?? '') || count($sItems) > 0);
@@ -625,13 +832,13 @@
             @if ($pageBreak)
                 <pagebreak />
             @endif
-            <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom: {{ $sIdx === count($enabledSections) - 1 ? 'none' : '0.7pt solid #d4d4d8' }};">
+            <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom: {{ $sIdx === count($singleColSections) - 1 ? 'none' : '0.7pt solid #d4d4d8' }};">
                 <tr>
                     <td width="28%" valign="top" style="font-family: {{ $hFont }}; padding: {{ round($sectionGap * 0.72) }}pt 12pt {{ round($sectionGap * 0.68) }}pt 0; font-size: {{ $fs(7.4) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: {{ $primary }};">
                         {{ $section['title'] }}
                     </td>
                     <td width="72%" valign="top" style="padding: {{ round($sectionGap * 0.72) }}pt 0 {{ round($sectionGap * 0.68) }}pt 0;">
-                        @include('cv.mpdf.section', ['section' => array_merge($section, ['page_break_before' => false]), 'isFirst' => true, 'hideHeading' => true, 'headingFont' => $hFont, 'fs' => $fs])
+                        @include('cv.mpdf.section', ['section' => array_merge($section, ['page_break_before' => false]), 'isFirst' => true, 'hideHeading' => true, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                     </td>
                 </tr>
             </table>
@@ -643,14 +850,24 @@
     <table width="100%" cellpadding="0" cellspacing="0" style="background-color: {{ $primary }};">
         <tr>
             <td valign="middle" style="padding: 15pt 18pt;">
-                <div style="font-size: {{ $fs(6.8) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1.2pt; color: #93c5fd; margin-bottom: 4pt;">{{ $ui['profile'] }}</div>
-                <div style="font-family: {{ $hFont }}; font-size: {{ $fs(19.5) }}; font-weight: bold; color: #ffffff; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
-                @if (filled($basics['headline'] ?? ''))
-                    <div style="font-family: {{ $hFont }}; font-size: {{ $fs(9.5) }}; font-weight: bold; color: #60a5fa; margin-top: 3pt;">{{ $basics['headline'] }}</div>
-                @endif
-                @if (filled($basics['tagline'] ?? ''))
-                    <div style="font-size: {{ $fs(7.8) }}; color: #cbd5e1; margin-top: 3pt;">{{ $basics['tagline'] }}</div>
-                @endif
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                    <tr>
+                        <td style="font-size: {{ $fs(6.8) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 1.2pt; color: #93c5fd;">{{ $ui['profile'] }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding-top: 5pt; font-family: {{ $hFont }}; font-size: {{ $fs(19.5) }}; font-weight: bold; color: #ffffff; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</td>
+                    </tr>
+                    @if (filled($basics['headline'] ?? ''))
+                        <tr>
+                            <td style="padding-top: {{ round($headerGapPt * 0.65, 1) }}pt; font-family: {{ $hFont }}; font-size: {{ $fs(9.5) }}; font-weight: bold; color: #60a5fa; line-height: 1.28;">{{ $basics['headline'] }}</td>
+                        </tr>
+                    @endif
+                    @if (filled($basics['tagline'] ?? ''))
+                        <tr>
+                            <td style="padding-top: {{ round($headerGapPt * 0.6, 1) }}pt; font-size: {{ $fs(7.8) }}; color: #cbd5e1; line-height: {{ $lh }};">{{ $basics['tagline'] }}</td>
+                        </tr>
+                    @endif
+                </table>
             </td>
             @if ($showPhoto)
                 <td width="82" align="right" valign="middle" style="padding: 12pt 14pt 12pt 0;">
@@ -674,32 +891,60 @@
             <tr>
                 <td width="{{ $sidebarW }}%" valign="top" style="background-color: {{ $hasSideCard ? $sidebarBg : 'transparent' }}; border: {{ $hasSideCard ? '0.6pt solid #e5e5da' : 'none' }}; padding: 13pt 12pt;">
                     @if ($pIdx === 0)
-                        <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 7pt;">
+                        @php
+                            $koraSplitSocials = ($socialPlacement === 'sidebar' && count($socialContactItems) > 0);
+                            $koraCoreList = $koraSplitSocials ? $coreContactItems : $contactItems;
+                        @endphp
+                        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
                             <tr>
                                 <td width="3" style="width: 3pt; background-color: {{ $accent }}; font-size: 0; line-height: 0;"></td>
                                 <td width="7" style="width: 7pt; font-size: 0; line-height: 0;"></td>
                                 <td style="font-family: {{ $hFont }}; font-size: {{ $fs(8.2) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 0.9pt; color: {{ $sideTitleColor }};">{{ $ui['contact'] }}</td>
                             </tr>
+                            <tr><td colspan="3" style="padding-top: 7pt; font-size: 0; line-height: 0;"></td></tr>
                         </table>
                         <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
-                            @foreach ($contactItems as $ct)
+                            @foreach ($koraCoreList as $ct)
                                 <tr>
                                     @if ($showIcons)
-                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: 3.5pt;">
-                                            <img src="{{ $pdfService->svgIconDataUri($ct['icon'], $sideIconColor) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt;" alt="">
+                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: 3.8pt;">
+                                            <img src="{{ $pdfService->svgIconDataUri($ct['icon'], $sideIconColor) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; display: block;" alt="">
                                         </td>
                                     @endif
-                                    <td valign="middle" style="font-size: {{ $fs(7.4) }}; color: {{ $sideContactColor }}; padding-bottom: 3.5pt;">
+                                    <td valign="middle" style="font-size: {{ $fs(7.4) }}; color: {{ $sideContactColor }}; padding-bottom: 3.8pt;">
                                         @if ($ct['url']) <a href="{{ $ct['url'] }}">{{ $ct['label'] }}</a> @else {{ $ct['label'] }} @endif
                                     </td>
                                 </tr>
                             @endforeach
                         </table>
+                        @if ($koraSplitSocials)
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td style="padding-top: {{ round($sectionGap * 0.8, 1) }}pt; font-size: 0; line-height: 0;"></td></tr></table>
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                <tr>
+                                    <td width="3" style="width: 3pt; background-color: {{ $accent }}; font-size: 0; line-height: 0;"></td>
+                                    <td width="7" style="width: 7pt; font-size: 0; line-height: 0;"></td>
+                                    <td style="font-family: {{ $hFont }}; font-size: {{ $fs(8.2) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 0.9pt; color: {{ $sideTitleColor }};">{{ $ui['social_links'] }}</td>
+                                </tr>
+                                <tr><td colspan="3" style="padding-top: 7pt; font-size: 0; line-height: 0;"></td></tr>
+                            </table>
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                @foreach ($socialContactItems as $si => $sct)
+                                    <tr>
+                                        <td width="13" valign="middle" style="width: 13pt; padding-bottom: {{ $si === count($socialContactItems) - 1 ? '0' : '3.8pt' }};">
+                                            <img src="{{ $pdfService->svgIconDataUri($sct['icon'], $sideIconColor) }}" style="width: {{ $iconSz }}pt; height: {{ $iconSz }}pt; display: block;" alt="">
+                                        </td>
+                                        <td valign="middle" style="font-size: {{ $fs(7.4) }}; color: {{ $sideContactColor }}; padding-bottom: {{ $si === count($socialContactItems) - 1 ? '0' : '3.8pt' }};">
+                                            <a href="{{ $sct['url'] }}">{{ $sct['label'] }}</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </table>
+                        @endif
                     @endif
 
                     @if (count($sidePageSections) > 0)
                         @foreach ($sidePageSections as $sIdx => $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs])
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                         @endforeach
                     @elseif ($pIdx > 0)
                         &nbsp;
@@ -709,7 +954,7 @@
                 <td width="{{ $mainW - 3 }}%" valign="top" style="background-color: #ffffff; border: 0.6pt solid #e5e7eb; padding: 13pt 15pt;">
                     @if (count($pageSections) > 0)
                         @foreach ($pageSections as $mIdx => $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs])
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                         @endforeach
                     @else
                         &nbsp;
@@ -723,16 +968,37 @@
     {{-- 9. TECH / PRODUCT COMPACT --}}
     <table width="100%" cellpadding="0" cellspacing="0" style="background-color: {{ $primary }}; border-bottom: 2.5pt solid {{ $accent }};">
         <tr>
-            <td valign="middle" style="padding: {{ $marginTopMm }}mm 12pt 11pt {{ $marginMm }}mm;">
-                <div style="font-family: {{ $hFont }}; font-size: {{ $fs(17.5) }}; font-weight: bold; color: #ffffff;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
-                @if (filled($basics['headline'] ?? ''))
-                    <div style="font-size: {{ $fs(9) }}; color: #a5b4fc; margin-top: 2pt;">{{ $basics['headline'] }}</div>
-                @endif
+            <td valign="middle" style="padding: {{ $marginTopMm }}mm 12pt 12pt {{ $marginMm }}mm;">
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                    <tr>
+                        <td style="font-family: {{ $hFont }}; font-size: {{ $fs(17.5) }}; font-weight: bold; color: #ffffff; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</td>
+                    </tr>
+                    @if (filled($basics['headline'] ?? ''))
+                        <tr>
+                            <td style="padding-top: {{ round($headerGapPt * 0.55, 1) }}pt; font-size: {{ $fs(9) }}; color: #a5b4fc; line-height: 1.28;">{{ $basics['headline'] }}</td>
+                        </tr>
+                    @endif
+                </table>
             </td>
-            <td align="right" valign="middle" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm 11pt 8pt; font-size: {{ $fs(7.4) }}; color: #e2e8f0; line-height: 1.5;">
-                @if (filled($basics['email'] ?? '')) <div>{{ $basics['email'] }}</div> @endif
-                @if (filled($basics['phone'] ?? '')) <div>{{ $basics['phone'] }}</div> @endif
-                @if (filled($basics['location'] ?? '')) <div>{{ $basics['location'] }}</div> @endif
+            <td align="right" valign="middle" style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm 12pt 8pt;">
+                <table align="right" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                    @foreach ([
+                        ['val' => $basics['email'] ?? '', 'icon' => 'mail'],
+                        ['val' => $basics['phone'] ?? '', 'icon' => 'phone'],
+                        ['val' => $basics['location'] ?? '', 'icon' => 'location'],
+                    ] as $tcIdx => $tc)
+                        @if (filled($tc['val']))
+                            <tr>
+                                <td align="right" valign="middle" style="font-size: {{ $fs(7.4) }}; color: #e2e8f0; padding-bottom: {{ $tcIdx === 2 ? '0' : '2.8pt' }};">{{ $tc['val'] }}</td>
+                                @if ($showIcons)
+                                    <td width="12" valign="middle" style="width: 12pt; padding-left: 4pt; padding-bottom: {{ $tcIdx === 2 ? '0' : '2.8pt' }};">
+                                        <img src="{{ $pdfService->svgIconDataUri($tc['icon'], '#a5b4fc') }}" style="width: {{ round($iconSz - 0.6, 1) }}pt; height: {{ round($iconSz - 0.6, 1) }}pt; display: block;" alt="">
+                                    </td>
+                                @endif
+                            </tr>
+                        @endif
+                    @endforeach
+                </table>
             </td>
         </tr>
     </table>
@@ -755,18 +1021,21 @@
                             </div>
                         @endif
                         @if (count($socialContactItems) > 0 || filled($basics['mobility'] ?? ''))
-                            <div style="font-family: {{ $hFont }}; font-size: {{ $fs(8.0) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 0.9pt; color: {{ $sideTitleColor }}; border-bottom: 0.7pt solid {{ $sideRuleColor }}; padding-bottom: 3.5pt; margin-bottom: 6pt;">{{ $ui['social_links'] }}</div>
+                            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                <tr><td style="font-family: {{ $hFont }}; font-size: {{ $fs(8.0) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 0.9pt; color: {{ $sideTitleColor }}; padding-bottom: 4pt; border-bottom: 0.7pt solid {{ $sideRuleColor }};">{{ $ui['social_links'] }}</td></tr>
+                                <tr><td style="padding-top: 7pt; font-size: 0; line-height: 0;"></td></tr>
+                            </table>
                             <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
                                 @if (filled($basics['mobility'] ?? ''))
                                     <tr>
-                                        @if ($showIcons)<td width="12" style="width: 12pt; padding-bottom: 3pt;"><img src="{{ $pdfService->svgIconDataUri('mobility', $sideIconColor) }}" style="width: {{ round($iconSz - 0.5, 1) }}pt; height: {{ round($iconSz - 0.5, 1) }}pt;" alt=""></td>@endif
-                                        <td style="font-size: {{ $fs(7.3) }}; color: {{ $sideContactColor }}; padding-bottom: 3pt;">{{ $basics['mobility'] }}</td>
+                                        @if ($showIcons)<td width="12" valign="middle" style="width: 12pt; padding-bottom: 3.5pt;"><img src="{{ $pdfService->svgIconDataUri('mobility', $sideIconColor) }}" style="width: {{ round($iconSz - 0.5, 1) }}pt; height: {{ round($iconSz - 0.5, 1) }}pt; display: block;" alt=""></td>@endif
+                                        <td valign="middle" style="font-size: {{ $fs(7.3) }}; color: {{ $sideContactColor }}; padding-bottom: 3.5pt;">{{ $basics['mobility'] }}</td>
                                     </tr>
                                 @endif
                                 @foreach ($socialContactItems as $sct)
                                     <tr>
-                                        @if ($showIcons)<td width="12" style="width: 12pt; padding-bottom: 3pt;"><img src="{{ $pdfService->svgIconDataUri($sct['icon'], $sideIconColor) }}" style="width: {{ round($iconSz - 0.5, 1) }}pt; height: {{ round($iconSz - 0.5, 1) }}pt;" alt=""></td>@endif
-                                        <td style="font-size: {{ $fs(7.3) }}; color: {{ $sideContactColor }}; padding-bottom: 3pt;"><a href="{{ $sct['url'] }}">{{ $sct['label'] }}</a></td>
+                                        @if ($showIcons)<td width="12" valign="middle" style="width: 12pt; padding-bottom: 3.5pt;"><img src="{{ $pdfService->svgIconDataUri($sct['icon'], $sideIconColor) }}" style="width: {{ round($iconSz - 0.5, 1) }}pt; height: {{ round($iconSz - 0.5, 1) }}pt; display: block;" alt=""></td>@endif
+                                        <td valign="middle" style="font-size: {{ $fs(7.3) }}; color: {{ $sideContactColor }}; padding-bottom: 3.5pt;"><a href="{{ $sct['url'] }}">{{ $sct['label'] }}</a></td>
                                     </tr>
                                 @endforeach
                             </table>
@@ -775,7 +1044,7 @@
 
                     @if (count($sidePageSections) > 0)
                         @foreach ($sidePageSections as $sIdx => $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs])
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => ($pIdx > 0 && $sIdx === 0), 'inSidebar' => true, 'isDark' => $isDarkSidebar, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                         @endforeach
                     @elseif ($pIdx > 0)
                         &nbsp;
@@ -784,7 +1053,7 @@
                 <td width="{{ $mainW }}%" valign="top" style="padding: {{ $pIdx > 0 ? $topPt.'pt' : '13pt' }} {{ $marginMm }}mm {{ $bottomPt }}pt 16pt;">
                     @if (count($pageSections) > 0)
                         @foreach ($pageSections as $mIdx => $section)
-                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs])
+                            @include('cv.mpdf.section', ['section' => $section, 'isFirst' => $mIdx === 0, 'allowInlinePageBreak' => false, 'headingFont' => $hFont, 'fs' => $fs, 'summaryLh' => $summaryLh])
                         @endforeach
                     @elseif ($pIdx > 0)
                         &nbsp;

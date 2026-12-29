@@ -65,7 +65,7 @@
     <div style="{{ $hasTopRule ? "border-top: 0.75pt solid {$ruleColor}; padding-top: ".round($sectionGap * 0.62, 1)."pt;" : '' }}">
         @unless ($hideHeading)
             @if ($dividerStyle === 'accent-bar')
-                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; page-break-after: avoid;">
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
                     <tr>
                         <td width="3" style="width: 3pt; background-color: {{ $aColor }}; font-size: 0; line-height: 0;"></td>
                         <td width="7" style="width: 7pt; font-size: 0; line-height: 0;"></td>
@@ -74,7 +74,7 @@
                     <tr><td colspan="3" style="padding-top: {{ $headingGapPt }}pt; font-size: 0; line-height: 0;"></td></tr>
                 </table>
             @else
-                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; page-break-after: avoid;">
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
                     <tr><td style="{{ $headingStyle }}">{{ $section['title'] }}</td></tr>
                     <tr><td style="padding-top: {{ $headingGapPt }}pt; font-size: 0; line-height: 0;"></td></tr>
                 </table>
@@ -82,7 +82,7 @@
         @endunless
 
         @if ($type === 'summary')
-            <div style="font-size: {{ $fs(8.7) }}; color: {{ $tColor }}; line-height: {{ round($lh + 0.04, 2) }};">
+            <div style="font-size: {{ $fs(8.7) }}; color: {{ $tColor }}; line-height: {{ $summaryLh ?? max(1.20, min(2.00, (float) ($design['summary_line_height'] ?? 1.62))) }};">
                 {!! $schema->formatRichText($section['content'] ?? '') !!}
             </div>
         @else

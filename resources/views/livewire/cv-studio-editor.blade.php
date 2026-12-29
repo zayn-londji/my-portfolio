@@ -57,7 +57,7 @@
                 <span class="hidden sm:inline">Mes CV</span>
             </a>
             @if (auth()->user()?->is_admin)
-                <a href="/admin/resumes" class="hidden md:inline-flex items-center px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-white/75 transition-colors shrink-0">
+                <a href="{{ url('/'.config('app.admin_path').'/resumes') }}" class="hidden md:inline-flex items-center px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-white/75 transition-colors shrink-0">
                     Admin
                 </a>
             @endif
@@ -689,6 +689,14 @@
                             <label class="block">
                                 <div class="flex justify-between mb-1"><span>Interligne</span><strong>{{ $design['line_height'] ?? 1.48 }}</strong></div>
                                 <input type="range" min="1.15" max="1.8" step="0.02" wire:model.live="design.line_height" class="w-full accent-[#2563eb]">
+                            </label>
+                            <label class="block">
+                                <div class="flex justify-between mb-1"><span>Interligne du résumé</span><strong>{{ $design['summary_line_height'] ?? 1.62 }}</strong></div>
+                                <input type="range" min="1.2" max="2.0" step="0.02" wire:model.live="design.summary_line_height" class="w-full accent-[#2563eb]">
+                            </label>
+                            <label class="block">
+                                <div class="flex justify-between mb-1"><span>Aération de l’en-tête</span><strong>{{ $design['header_gap'] ?? 9 }} px</strong></div>
+                                <input type="range" min="3" max="20" step="1" wire:model.live="design.header_gap" class="w-full accent-[#2563eb]">
                             </label>
                             <label class="block">
                                 <div class="flex justify-between mb-1"><span>Marge haute (Top)</span><strong>{{ $design['margin_top_mm'] ?? 16 }} mm</strong></div>

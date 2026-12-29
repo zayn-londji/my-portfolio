@@ -673,6 +673,8 @@ class CvSchemaService
             'density' => 'balanced',
             'font_size_scale' => 100,
             'line_height' => 1.48,
+            'summary_line_height' => 1.62,
+            'header_gap' => 9,
             'margin_mm' => 13,
             'margin_top_mm' => 16,
             'margin_bottom_mm' => 14,
@@ -943,6 +945,8 @@ class CvSchemaService
 
         $merged['font_size_scale'] = max(85, min(115, (int) ($merged['font_size_scale'] ?? 100)));
         $merged['line_height'] = round(max(1.15, min(1.80, (float) ($merged['line_height'] ?? 1.48))), 2);
+        $merged['summary_line_height'] = round(max(1.20, min(2.00, (float) ($merged['summary_line_height'] ?? 1.62))), 2);
+        $merged['header_gap'] = max(3, min(20, (int) ($merged['header_gap'] ?? 9)));
         $merged['margin_mm'] = max(6, min(24, (int) ($merged['margin_mm'] ?? 13)));
         $merged['margin_top_mm'] = max(8, min(28, (int) ($merged['margin_top_mm'] ?? 16)));
         $merged['margin_bottom_mm'] = max(8, min(28, (int) ($merged['margin_bottom_mm'] ?? 14)));

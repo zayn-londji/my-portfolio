@@ -18,10 +18,20 @@
 
     <div class="cv-ot-body">
         <aside class="cv-sidebar {{ $isDarkSidebar ? 'cv-is-dark' : '' }}">
+            @php
+                $socialPlacement = $design['social_links_placement'] ?? 'ribbon';
+                $hasSocials = filled($schema->safeUrl($basics['website'] ?? '')) || collect($basics['links'] ?? [])->contains(fn ($l) => filled($schema->safeUrl($l['url'] ?? '')));
+            @endphp
             <div class="cv-section">
                 <h2 class="cv-section-title">{{ $ui['contact'] }}</h2>
-                @include('cv.partials.contact-list', ['basics' => $basics, 'design' => $design, 'schema' => $schema, 'stack' => true])
+                @include('cv.partials.contact-list', ['basics' => $basics, 'design' => $design, 'schema' => $schema, 'stack' => true, 'mode' => ($socialPlacement === 'sidebar' && $hasSocials) ? 'core' : 'all'])
             </div>
+            @if ($socialPlacement === 'sidebar' && $hasSocials)
+                <section class="cv-section cv-sidebar-socials">
+                    <h2 class="cv-section-title">{{ $ui['social_links'] }}</h2>
+                    @include('cv.partials.contact-list', ['basics' => $basics, 'design' => array_merge($design, ['show_icons' => true]), 'schema' => $schema, 'stack' => true, 'mode' => 'social'])
+                </section>
+            @endif
 
             @foreach ($sidebarSections as $section)
                 @include('cv.partials.section-content', [

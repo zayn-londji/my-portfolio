@@ -424,6 +424,8 @@ class ZaynMasterResumeSeeder extends Seeder
             'density' => 'balanced',
             'font_size_scale' => 95,
             'line_height' => 1.48,
+            'summary_line_height' => 1.65,
+            'header_gap' => 9,
             'margin_mm' => 14,
             'margin_top_mm' => 17,
             'margin_bottom_mm' => 15,

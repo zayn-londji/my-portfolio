@@ -6,10 +6,11 @@
                 <div class="cv-headline">{{ $basics['headline'] }}</div>
             @endif
         </div>
-        <div style="text-align:right; color:rgba(255,255,255,0.88); font-size:0.79em; line-height:1.45; max-width:46%;">
-            @if (filled($basics['email'] ?? '')) <div>{{ $basics['email'] }}</div> @endif
-            @if (filled($basics['phone'] ?? '')) <div>{{ $basics['phone'] }}</div> @endif
-            @if (filled($basics['location'] ?? '')) <div>{{ $basics['location'] }}</div> @endif
+        <div style="text-align:right; color:rgba(255,255,255,0.88); font-size:0.79em; line-height:1.55; max-width:46%;">
+            @php $showIcons = (bool) ($design['show_icons'] ?? true); @endphp
+            @if (filled($basics['email'] ?? '')) <div style="display:flex; align-items:center; justify-content:flex-end; gap:5px;"><span>{{ $basics['email'] }}</span>@if ($showIcons) @include('cv.partials.icons', ['icon' => 'mail']) @endif</div> @endif
+            @if (filled($basics['phone'] ?? '')) <div style="display:flex; align-items:center; justify-content:flex-end; gap:5px;"><span>{{ $basics['phone'] }}</span>@if ($showIcons) @include('cv.partials.icons', ['icon' => 'phone']) @endif</div> @endif
+            @if (filled($basics['location'] ?? '')) <div style="display:flex; align-items:center; justify-content:flex-end; gap:5px;"><span>{{ $basics['location'] }}</span>@if ($showIcons) @include('cv.partials.icons', ['icon' => 'location']) @endif</div> @endif
         </div>
     </header>
 
@@ -22,9 +23,9 @@
             @endif
 
             @if (filled($basics['website'] ?? '') || count($basics['links'] ?? []) > 0 || filled($basics['mobility'] ?? ''))
-                <div class="cv-section">
-                    <h2 class="cv-section-title">{{ $ui['links'] }}</h2>
-                    @include('cv.partials.contact-list', ['basics' => array_merge($basics, ['email' => '', 'phone' => '', 'location' => '']), 'design' => $design, 'schema' => $schema, 'stack' => true])
+                <div class="cv-section cv-sidebar-socials">
+                    <h2 class="cv-section-title">{{ $ui['social_links'] }}</h2>
+                    @include('cv.partials.contact-list', ['basics' => array_merge($basics, ['email' => '', 'phone' => '', 'location' => '']), 'design' => $design, 'schema' => $schema, 'stack' => true, 'mode' => 'all'])
                 </div>
             @endif
 

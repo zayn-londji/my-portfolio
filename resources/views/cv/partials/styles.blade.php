@@ -13,7 +13,9 @@
         --cv-font-heading: {!! ($fontPairing['heading'] ?? "'Plus Jakarta Sans', ui-sans-serif, sans-serif") !!};
         --cv-font-body: {!! ($fontPairing['body'] ?? "'Plus Jakarta Sans', ui-sans-serif, sans-serif") !!};
         --cv-scale: {{ ((int) ($design['font_size_scale'] ?? 100)) / 100 }};
-        --cv-lh: {{ (float) ($design['line_height'] ?? 1.45) }};
+        --cv-lh: {{ (float) ($design['line_height'] ?? 1.48) }};
+        --cv-summary-lh: {{ (float) ($design['summary_line_height'] ?? 1.62) }};
+        --cv-header-gap: {{ (int) ($design['header_gap'] ?? 9) }}px;
         --cv-margin: {{ (int) ($design['margin_mm'] ?? 13) }}mm;
         --cv-margin-top: {{ (int) ($design['margin_top_mm'] ?? 16) }}mm;
         --cv-margin-bottom: {{ (int) ($design['margin_bottom_mm'] ?? 14) }}mm;
@@ -199,7 +201,7 @@
     .cv-summary-text {
         font-size: 0.93em;
         color: var(--cv-text);
-        line-height: calc(var(--cv-lh) + 0.04);
+        line-height: var(--cv-summary-lh);
     }
 
     .cv-item {
@@ -561,13 +563,13 @@
         font-size: 1.04em;
         font-weight: 700;
         color: var(--cv-accent);
-        margin-top: 4px;
+        margin-top: calc(var(--cv-header-gap) * 0.65);
     }
     .cv-tpl-timeline-ribbon .cv-tr-summary {
-        margin-top: 9px;
+        margin-top: var(--cv-header-gap);
         font-size: 0.87em;
         color: var(--cv-text);
-        line-height: 1.46;
+        line-height: var(--cv-summary-lh);
     }
     .cv-tpl-timeline-ribbon .cv-tr-ribbon {
         border-top: 1px solid color-mix(in srgb, var(--cv-accent) 32%, transparent);
@@ -636,12 +638,12 @@
         text-transform: uppercase;
         letter-spacing: 0.14em;
         color: var(--cv-muted);
-        margin-top: 5px;
+        margin-top: calc(var(--cv-header-gap) * 0.65);
     }
     .cv-tpl-organic-timeline .cv-ot-summary {
-        margin-top: 10px;
+        margin-top: var(--cv-header-gap);
         font-size: 0.88em;
-        line-height: 1.48;
+        line-height: var(--cv-summary-lh);
         color: var(--cv-text);
         max-width: 96%;
     }
@@ -692,12 +694,12 @@
     .cv-tpl-harvard-ats .cv-headline {
         font-size: 0.96em;
         color: var(--cv-muted);
-        margin-top: 3px;
+        margin-top: calc(var(--cv-header-gap) * 0.65);
     }
     .cv-tpl-harvard-ats .cv-contact-list {
-        margin-top: 7px;
+        margin-top: var(--cv-header-gap);
     }
-    .cv-tpl-harvard-ats .cv-tag {
+    .cv-tpl-harvard-ats .cv-tags--subtle .cv-tag {
         background: transparent;
         border: 1px solid #d1d5db;
         color: var(--cv-text);
@@ -727,12 +729,12 @@
         font-size: 1.02em;
         font-weight: 600;
         color: var(--cv-accent);
-        margin-top: 5px;
+        margin-top: calc(var(--cv-header-gap) * 0.65);
     }
     .cv-tpl-executive .cv-tagline {
         font-size: 0.85em;
         color: var(--cv-muted);
-        margin-top: 4px;
+        margin-top: calc(var(--cv-header-gap) * 0.65);
     }
     .cv-tpl-executive .cv-exec-contact {
         padding: 8px var(--cv-margin);
@@ -799,7 +801,7 @@
         font-size: 0.96em;
         font-weight: 600;
         color: var(--cv-accent);
-        margin-top: 4px;
+        margin-top: calc(var(--cv-header-gap) * 0.65);
     }
 
     /* =====================================================================
@@ -832,7 +834,7 @@
         font-size: 1em;
         font-weight: 600;
         color: var(--cv-accent);
-        margin-top: 4px;
+        margin-top: calc(var(--cv-header-gap) * 0.65);
     }
 
     /* =====================================================================
@@ -860,7 +862,7 @@
         font-size: 0.96em;
         font-weight: 600;
         color: var(--cv-accent);
-        margin-top: 6px;
+        margin-top: calc(var(--cv-header-gap) * 0.65);
     }
     .cv-tpl-swiss-grid .cv-swiss-row {
         display: grid;
@@ -920,7 +922,7 @@
         font-size: 0.96em;
         font-weight: 600;
         color: #60a5fa;
-        margin-top: 4px;
+        margin-top: calc(var(--cv-header-gap) * 0.65);
     }
     .cv-tpl-kora-editorial .cv-kora-grid {
         display: flex;
@@ -971,7 +973,7 @@
         font-size: 0.9em;
         color: #a5b4fc;
         font-weight: 500;
-        margin-top: 2px;
+        margin-top: calc(var(--cv-header-gap) * 0.55);
     }
     .cv-tpl-tech-compact .cv-tech-grid {
         display: flex;

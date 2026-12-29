@@ -5,8 +5,8 @@
     $showIcons = (bool) ($design['show_icons'] ?? true);
     $websiteUrl = $schema->safeUrl($basics['website'] ?? '');
     $includeCore = in_array($mode, ['all', 'core'], true);
-    $includeSocial = $mode === 'social' || ($mode === 'all' && $placement !== 'sidebar');
-    $iconsOnlySocial = ($mode === 'all' && $placement === 'icons-only');
+    $includeSocial = in_array($mode, ['all', 'social'], true);
+    $iconsOnlySocial = ($mode === 'all' && ! $stack && $placement === 'icons-only');
 @endphp
 <div class="cv-contact-list {{ $stack ? 'cv-contact-list--stack' : '' }}">
     @if ($includeCore)

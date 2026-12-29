@@ -779,7 +779,7 @@ class CvStudioEditor extends Component
             if (in_array($k, [
                 'primary_color', 'accent_color', 'sidebar_bg', 'font_pairing',
                 'skills_style', 'photo_shape', 'sidebar_width',
-                'divider_style', 'section_gap', 'item_gap', 'bullet_gap', 'show_photo', 'show_icons',
+                'divider_style', 'section_gap', 'item_gap', 'bullet_gap', 'header_gap', 'summary_line_height', 'show_photo', 'show_icons',
                 'margin_top_mm', 'margin_bottom_mm', 'social_links_placement', 'tags_style',
             ], true)) {
                 $this->design[$k] = $v;
@@ -814,6 +814,8 @@ class CvStudioEditor extends Component
         if ($density === 'compact') {
             $this->design['font_size_scale'] = 93;
             $this->design['line_height'] = 1.38;
+            $this->design['summary_line_height'] = 1.48;
+            $this->design['header_gap'] = 6;
             $this->design['margin_mm'] = 10;
             $this->design['margin_top_mm'] = 12;
             $this->design['margin_bottom_mm'] = 11;
@@ -823,6 +825,8 @@ class CvStudioEditor extends Component
         } elseif ($density === 'airy') {
             $this->design['font_size_scale'] = 100;
             $this->design['line_height'] = 1.58;
+            $this->design['summary_line_height'] = 1.74;
+            $this->design['header_gap'] = 12;
             $this->design['margin_mm'] = 16;
             $this->design['margin_top_mm'] = 20;
             $this->design['margin_bottom_mm'] = 18;
@@ -832,6 +836,8 @@ class CvStudioEditor extends Component
         } else {
             $this->design['font_size_scale'] = 97;
             $this->design['line_height'] = 1.48;
+            $this->design['summary_line_height'] = 1.62;
+            $this->design['header_gap'] = 9;
             $this->design['margin_mm'] = 13;
             $this->design['margin_top_mm'] = 16;
             $this->design['margin_bottom_mm'] = 14;
