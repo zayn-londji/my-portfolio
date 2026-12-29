@@ -212,6 +212,7 @@
                                     <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[11px] font-semibold">
                                         <div class="flex items-center gap-1.5">
                                             <a href="{{ route('cv.export.pdf', $resume) }}" class="px-3 py-1.5 rounded-full bg-[#f7f7ed] hover:bg-[#2563eb] hover:text-white text-[#0d1118] transition-colors">PDF</a>
+                                            <a href="{{ route('cv.export.docx', $resume) }}" class="px-3 py-1.5 rounded-full bg-[#f7f7ed] hover:bg-[#0d1118] hover:text-white text-[#0d1118] transition-colors">DOCX</a>
                                             <a href="{{ route('cv.export.json', $resume) }}" class="px-3 py-1.5 rounded-full bg-[#f7f7ed] hover:bg-[#0d1118] hover:text-white text-[#0d1118] transition-colors">JSON</a>
                                             <a href="{{ route('cv.export.txt', $resume) }}" class="px-3 py-1.5 rounded-full bg-[#f7f7ed] hover:bg-[#0d1118] hover:text-white text-[#0d1118] transition-colors">ATS</a>
                                         </div>

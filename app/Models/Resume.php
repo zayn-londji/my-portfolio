@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\Cv\CvSchemaService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -26,6 +27,7 @@ class Resume extends Model
         'design',
         'ats_target_job',
         'share_enabled',
+        'share_allow_download',
         'share_token',
         'share_password_hash',
         'share_expires_at',
@@ -42,6 +44,7 @@ class Resume extends Model
             'sections' => 'array',
             'design' => 'array',
             'share_enabled' => 'boolean',
+            'share_allow_download' => 'boolean',
             'share_expires_at' => 'datetime',
             'share_views_count' => 'integer',
             'share_downloads_count' => 'integer',
@@ -70,6 +73,61 @@ class Resume extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function snapshots(): HasMany
+    {
+        return $this->hasMany(ResumeSnapshot::class)->latest('created_at')->latest('id');
+    }
+
+    public function coverLetters(): HasMany
+    {
+        return $this->hasMany(ResumeCoverLetter::class)->latest('updated_at');
+    }
+
+    public function createSnapshot(string $label): ResumeSnapshot
+    {
+        return $this->snapshots()->create([
+            'label' => Str::limit(trim($label) !== '' ? trim($label) : 'Version sauvegardée', 140, ''),
+            'template' => $this->template,
+            'locale' => $this->locale,
+            'basics' => $this->resolvedBasics(),
+            'sections' => $this->resolvedSections(),
+            'design' => $this->resolvedDesign(),
+            'created_at' => now(),
+        ]);
+    }
+
+    public function restoreSnapshot(ResumeSnapshot $snapshot, bool $backupCurrent = true): void
+    {
+        if ($backupCurrent) {
+            $this->createSnapshot('Avant restauration — '.now()->format('d/m H:i'));
+        }
+
+        $schema = app(CvSchemaService::class);
+        $locale = array_key_exists($snapshot->locale, $schema->locales()) ? $snapshot->locale : 'fr';
+        $template = $schema->templateExists($snapshot->template) ? $snapshot->template : 'timeline-ribbon';
+
+        $this->update([
+            'template' => $template,
+            'locale' => $locale,
+            'basics' => $schema->normalizeBasics((array) ($snapshot->basics ?? [])),
+            'sections' => $schema->normalizeSections((array) ($snapshot->sections ?? []), $locale),
+            'design' => $schema->normalizeDesign((array) ($snapshot->design ?? []), $template),
+        ]);
+    }
+
+    public function isShareAccessible(): bool
+    {
+        if (! $this->share_enabled || blank($this->share_token)) {
+            return false;
+        }
+
+        if ($this->share_expires_at !== null && $this->share_expires_at->isPast()) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

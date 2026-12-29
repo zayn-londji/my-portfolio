@@ -80,11 +80,17 @@
 ### Tests
 * `php artisan test --filter=ZaynSiteTest` → **6 tests / 36 assertions passés**.
 
-### Module Privé — CV Studio (Phase 1)
+### Module Privé — CV Studio (Phases 1 & 2)
 * **Strictement privé** (`noindex, nofollow, noarchive` via `EnsureCvStudioAccess` + `ResumePolicy`, absent des menus publics & `sitemap.xml`, photos stockées sur disque privé `local` sous `cv-photos/{user_id}/`).
 * **Activation par membre** dans Filament (`Users` → colonnes `cv_studio_enabled`, `cv_studio_max_resumes`, `cv_studio_expires_at`, toggle 1-clic dans `UsersTable`). Admins toujours en accès illimité.
-* **Ressource Back-Office** : groupe `CV Studio` → `ResumeResource` (`app/Filament/Resources/Resumes/`), actions *Ouvrir le Studio*, *PDF*, *JSON*, *Dupliquer*, *Importer JSON*.
+* **Ressource Back-Office** : groupe `CV Studio` → `ResumeResource` (`app/Filament/Resources/Resumes/`), actions *Ouvrir le Studio*, *PDF*, *Word (.docx)*, *JSON*, *Dupliquer*, *Importer JSON*.
 * **Éditeur Split-Screen Livewire 4** (`app/Livewire/CvStudioEditor.php`, route `/cv-studio/{resume:uuid}`) + hub membre (`/mon-espace/cv`, bloc sur `/mon-espace` affiché uniquement si autorisé) : autosave silencieux, drag & drop sections + flèches + saut de page volontaire (`P.2`), 13 types de sections, **9 templates interchangeables** (`timeline-ribbon`, `organic-timeline`, `harvard-ats`, `executive`, `modern-left`, `modern-right`, `swiss-grid`, `kora-editorial`, `tech-compact`), séparation typographique avancée (`divider_style`, `section_gap`, `item_gap`), adaptation automatique avec/sans photo (zéro espace vide), continuité multi-pages des barres latérales en PDF, indicateur live de nombre de pages & repère *Fin Page 1*, import 1-clic des `CaseStudy` réservé Admin.
+* **Outils Pro (Phase 2 — 100 % PHP sans IA)** :
+  * **Score Qualité & Matcher ATS** (`CvAtsAnalyzerService` : score `/100`, 6 critères, verbes d’action & KPIs, détection trous chronologiques, matcher d’offre FR/EN).
+  * **Lettre de motivation assortie** (`resume_cover_letters` + `ResumeCoverLetter`, aperçu live A4 + export **PDF Lettre** & **Pack PDF Duo CV + Lettre** fusionné via FPDI).
+  * **Export Word editable (`.docx`)** (`phpoffice/phpword:^1.4`, `CvDocxExportService`).
+  * **Snapshots & Bibliothèque CV Maître** (`resume_snapshots` + `ResumeSnapshot` : sauvegarde nommée, restauration avec backup auto, clonage de sections/items depuis un CV Maître).
+  * **Lien de partage privé sécurisé** (`CvPublicShareController`, `/cv/partage/{token}` : désactivé par défaut, `noindex`, mot de passe hashé & expiration optionnels, toggle téléchargement PDF, compteurs vues/téléchargements).
 * **Export PDF natif `mPDF` 100 % PHP (Coolify-ready)** (`mpdf/mpdf:^8.3`, `config/cv.php`, `app/Services/Cv/CvPdfExportService.php`, vues dédiées `resources/views/cv/mpdf/`) : même architecture éprouvée que `drilcon-erp`, zéro Chromium / Gotenberg requis sur Coolify, tableaux fluides, conversion auto WebP→PNG, continuité multi-pages des barres latérales par fond SVG `@page`. Fallback optionnel `print` (`/cv-studio/{uuid}/imprimer?auto=1`), `gotenberg` ou `chromium` toujours supportés. Exports `.json` (`zayn-cv/v1` + import JSON Resume) et `.txt` ATS inclus.
 
 ---

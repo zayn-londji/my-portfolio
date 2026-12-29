@@ -98,6 +98,12 @@ class ResumesTable
                     ->color('gray')
                     ->url(fn (Resume $record): string => route('cv.export.pdf', $record), shouldOpenInNewTab: true),
 
+                Action::make('exportDocx')
+                    ->label('Word')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->color('gray')
+                    ->url(fn (Resume $record): string => route('cv.export.docx', $record)),
+
                 Action::make('exportJson')
                     ->label('JSON')
                     ->icon(Heroicon::OutlinedCodeBracket)

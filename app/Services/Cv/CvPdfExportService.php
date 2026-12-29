@@ -3,6 +3,7 @@
 namespace App\Services\Cv;
 
 use App\Models\Resume;
+use App\Models\ResumeCoverLetter;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -363,5 +364,120 @@ class CvPdfExportService
         }
 
         return $slug.'.'.ltrim($ext, '.');
+    }
+
+    public function generateCoverLetterPdfBytes(Resume $resume, ResumeCoverLetter $letter): ?string
+    {
+        $tempDir = (string) config('cv.mpdf_temp_dir', storage_path('app/private/mpdf-temp'));
+        if (! is_dir($tempDir)) {
+            @mkdir($tempDir, 0775, true);
+        }
+
+        try {
+            $basics = $resume->resolvedBasics();
+            $design = $resume->resolvedDesign();
+            $locale = $resume->locale ?: 'fr';
+            $isLetter = ($design['page_format'] ?? 'A4') === 'letter';
+
+            $html = view('cv.mpdf.cover-letter', [
+                'resume' => $resume,
+                'letter' => $letter,
+                'basics' => $basics,
+                'design' => $design,
+                'locale' => $locale,
+                'schema' => $this->schema,
+                'pdfService' => $this,
+            ])->render();
+
+            $mpdf = new Mpdf([
+                'mode' => 'utf-8',
+                'format' => $isLetter ? 'Letter' : 'A4',
+                'orientation' => 'P',
+                'tempDir' => $tempDir,
+                'default_font' => ($design['font_pairing'] ?? '') === 'merriweather-inter' ? 'dejavuserif' : 'dejavusans',
+                'margin_left' => 0,
+                'margin_right' => 0,
+                'margin_top' => 0,
+                'margin_bottom' => 0,
+                'margin_header' => 0,
+                'margin_footer' => 0,
+                'autoScriptToLang' => true,
+            ]);
+
+            $mpdf->SetTitle((string) ($letter->title ?: 'Lettre de motivation'));
+            $mpdf->SetAuthor((string) ($basics['full_name'] ?: 'Zayn LONDJI'));
+            $mpdf->SetCreator('Zayn LONDJI — CV Studio');
+            $mpdf->WriteHTML($html);
+
+            $bytes = (string) $mpdf->Output('', Destination::STRING_RETURN);
+
+            return str_starts_with($bytes, '%PDF') ? $bytes : null;
+        } catch (Throwable $e) {
+            Log::warning('CV Cover Letter mPDF failed', ['message' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Merges the CV PDF and its matching Cover Letter PDF via FPDI (already bundled with mPDF)
+     * so each document keeps its own exact @page rules and sidebar SVG backgrounds.
+     */
+    public function generatePackPdfBytes(Resume $resume, ResumeCoverLetter $letter): ?string
+    {
+        $cvBytes = $this->renderWithMpdf($resume);
+        $letterBytes = $this->generateCoverLetterPdfBytes($resume, $letter);
+
+        if ($cvBytes === null || $letterBytes === null) {
+            return null;
+        }
+
+        $tempDir = (string) config('cv.mpdf_temp_dir', storage_path('app/private/mpdf-temp'));
+        if (! is_dir($tempDir)) {
+            @mkdir($tempDir, 0775, true);
+        }
+
+        $cvFile = $tempDir.DIRECTORY_SEPARATOR.'pack_cv_'.Str::uuid()->toString().'.pdf';
+        $letterFile = $tempDir.DIRECTORY_SEPARATOR.'pack_letter_'.Str::uuid()->toString().'.pdf';
+
+        try {
+            file_put_contents($cvFile, $cvBytes);
+            file_put_contents($letterFile, $letterBytes);
+
+            $design = $resume->resolvedDesign();
+            $isLetter = ($design['page_format'] ?? 'A4') === 'letter';
+
+            $merger = new Mpdf([
+                'mode' => 'utf-8',
+                'format' => $isLetter ? 'Letter' : 'A4',
+                'tempDir' => $tempDir,
+                'margin_left' => 0,
+                'margin_right' => 0,
+                'margin_top' => 0,
+                'margin_bottom' => 0,
+            ]);
+            $merger->SetTitle(($resume->title ?: 'CV').' + Lettre de motivation');
+
+            foreach ([$cvFile, $letterFile] as $file) {
+                $pageCount = $merger->setSourceFile($file);
+                for ($p = 1; $p <= $pageCount; $p++) {
+                    $tplId = $merger->importPage($p);
+                    $size = $merger->getTemplateSize($tplId);
+                    $merger->AddPage($size['orientation'], '', '', '', '', 0, 0, 0, 0, 0, 0, '', '', '', '', 0, 0, 0, 0, '', [$size['width'], $size['height']]);
+                    $merger->useTemplate($tplId);
+                }
+            }
+
+            $bytes = (string) $merger->Output('', Destination::STRING_RETURN);
+
+            return str_starts_with($bytes, '%PDF') ? $bytes : null;
+        } catch (Throwable $e) {
+            Log::warning('CV Pack PDF merge failed', ['message' => $e->getMessage()]);
+
+            return null;
+        } finally {
+            @unlink($cvFile);
+            @unlink($letterFile);
+        }
     }
 }

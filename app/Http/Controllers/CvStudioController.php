@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Resume;
+use App\Models\ResumeCoverLetter;
+use App\Services\Cv\CvDocxExportService;
 use App\Services\Cv\CvImportExportService;
 use App\Services\Cv\CvPdfExportService;
 use App\Services\Cv\CvSchemaService;
@@ -215,6 +217,55 @@ class CvStudioController extends Controller
 
         return response($txt, 200, [
             'Content-Type' => 'text/plain; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ]);
+    }
+
+    public function exportDocx(Resume $resume, CvDocxExportService $docxService, CvPdfExportService $pdfService): Response
+    {
+        Gate::authorize('export', $resume);
+
+        $resume->forceFill(['last_exported_at' => now()])->saveQuietly();
+        $bytes = $docxService->generateDocxBytes($resume);
+        $filename = $pdfService->safeFilename($resume, 'docx');
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ]);
+    }
+
+    public function exportCoverLetterPdf(Resume $resume, ResumeCoverLetter $letter, CvPdfExportService $pdfService): Response
+    {
+        Gate::authorize('export', $resume);
+        abort_unless((int) $letter->resume_id === (int) $resume->id, 404);
+
+        $bytes = $pdfService->generateCoverLetterPdfBytes($resume, $letter);
+        abort_if($bytes === null, 503, 'Impossible de générer la lettre en PDF.');
+
+        $filename = $pdfService->safeFilename($resume, 'lettre.pdf');
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ]);
+    }
+
+    public function exportPackPdf(Resume $resume, ResumeCoverLetter $letter, CvPdfExportService $pdfService): Response
+    {
+        Gate::authorize('export', $resume);
+        abort_unless((int) $letter->resume_id === (int) $resume->id, 404);
+
+        $bytes = $pdfService->generatePackPdfBytes($resume, $letter);
+        abort_if($bytes === null, 503, 'Impossible de générer le pack PDF.');
+
+        $filename = $pdfService->safeFilename($resume, 'pack-cv-lettre.pdf');
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
             'X-Robots-Tag' => 'noindex, nofollow, noarchive',
         ]);

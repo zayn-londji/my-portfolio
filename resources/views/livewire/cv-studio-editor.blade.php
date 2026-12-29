@@ -125,6 +125,10 @@
                         <x-icon-arrow direction="up-right" class="size-3.5 text-[#616161]" />
                     </a>
                     <div class="my-1 border-t border-black/[0.06]"></div>
+                    <a href="{{ route('cv.export.docx', $resume) }}" class="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-[#f5f5e9] text-xs font-medium text-[#374151]">
+                        <span>Export Word editable</span>
+                        <span class="text-[10px] text-[#2563eb] font-semibold">.docx</span>
+                    </a>
                     <a href="{{ route('cv.export.json', $resume) }}" class="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-[#f5f5e9] text-xs font-medium text-[#374151]">
                         <span>Export JSON (zayn-cv/v1)</span>
                         <span class="text-[10px] text-[#9c9c9c]">.json</span>
@@ -153,15 +157,18 @@
         {{-- LEFT: Structured Editor Panel --}}
         <aside class="bg-[#f7f7ed] border-r border-black/10 flex flex-col min-h-0 lg:overflow-hidden" :class="mobilePane === 'editor' ? 'flex' : 'hidden lg:flex'">
             {{-- Editor Tabs --}}
-            <nav class="shrink-0 grid grid-cols-4 bg-white border-b border-black/[0.08] p-1.5 gap-1">
-                @foreach (['identity' => 'Identité', 'content' => 'Contenu', 'templates' => 'Templates', 'layout' => 'Design'] as $tabKey => $tabLabel)
+            <nav class="shrink-0 grid grid-cols-5 bg-white border-b border-black/[0.08] p-1.5 gap-1">
+                @foreach (['identity' => 'Identité', 'content' => 'Contenu', 'templates' => 'Modèles', 'layout' => 'Design', 'pro' => 'Outils'] as $tabKey => $tabLabel)
                     <button
                         type="button"
                         wire:click="setTab('{{ $tabKey }}')"
-                        class="py-2 px-1 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer"
+                        class="py-2 px-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer relative"
                         :class="'{{ $activeTab }}' === '{{ $tabKey }}' ? 'bg-[#0d1118] text-white shadow-sm' : 'text-[#4b5563] hover:bg-[#f5f5e9]'"
                     >
                         {{ $tabLabel }}
+                        @if ($tabKey === 'pro')
+                            <span class="ml-0.5 text-[9px] font-bold {{ $atsAnalysis['score'] >= 80 ? 'text-emerald-400' : 'text-amber-400' }}">{{ $atsAnalysis['score'] }}</span>
+                        @endif
                     </button>
                 @endforeach
             </nav>
@@ -728,26 +735,321 @@
                         </div>
                     </div>
                 @endif
+
+                @if ($activeTab === 'pro')
+                    {{-- Sub-nav Outils Phase 2 --}}
+                    <div class="grid grid-cols-4 gap-1 bg-white rounded-2xl p-1 border border-black/[0.06]">
+                        @foreach (['ats' => 'ATS', 'letter' => 'Lettre', 'versions' => 'Versions', 'share' => 'Partage'] as $sk => $sl)
+                            <button
+                                type="button"
+                                wire:click="setProSubTab('{{ $sk }}')"
+                                class="py-1.5 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer {{ $proSubTab === $sk ? 'bg-[#2563eb] text-white' : 'text-[#4b5563] hover:bg-[#f5f5e9]' }}"
+                            >
+                                {{ $sl }}
+                            </button>
+                        @endforeach
+                    </div>
+
+                    @if ($proFlash)
+                        <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-medium text-emerald-900">
+                            {{ $proFlash }}
+                        </div>
+                    @endif
+
+                    {{-- 1. ATS & JOB MATCHER --}}
+                    @if ($proSubTab === 'ats')
+                        <div class="rounded-2xl bg-[#0d1118] text-white p-4 flex items-center justify-between gap-4">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-white/60">Score Qualité ATS</div>
+                                <div class="text-2xl font-extrabold tracking-tight mt-0.5">
+                                    {{ $atsAnalysis['score'] }}<span class="text-sm font-semibold text-white/50">/100</span>
+                                </div>
+                                <div class="text-[11px] text-white/70 mt-0.5">
+                                    {{ $atsAnalysis['grade'] }} · {{ $atsAnalysis['word_count'] }} mots · ~{{ $atsAnalysis['estimated_pages'] }}p
+                                </div>
+                            </div>
+                            <span class="px-3 py-1.5 rounded-full text-[11px] font-bold {{ $atsAnalysis['score'] >= 80 ? 'bg-emerald-500/20 text-emerald-300' : ($atsAnalysis['score'] >= 55 ? 'bg-amber-500/20 text-amber-200' : 'bg-rose-500/20 text-rose-200') }}">
+                                {{ $atsAnalysis['grade'] }}
+                            </span>
+                        </div>
+
+                        <div class="rounded-2xl bg-white border border-black/[0.06] p-4 space-y-2.5">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-[#2563eb]">Diagnostic détaillé</h3>
+                            @foreach ($atsAnalysis['checks'] as $chk)
+                                <div class="rounded-xl border p-2.5 {{ $chk['status'] === 'pass' ? 'bg-emerald-50/60 border-emerald-200/70' : ($chk['status'] === 'warn' ? 'bg-amber-50/60 border-amber-200/70' : 'bg-rose-50/60 border-rose-200/70') }}">
+                                    <div class="flex items-center justify-between gap-2 text-xs font-semibold text-[#0d1118]">
+                                        <span>{{ $chk['label'] }}</span>
+                                        <span class="text-[11px]">{{ $chk['points'] }}/{{ $chk['max_points'] }}</span>
+                                    </div>
+                                    <p class="mt-0.5 text-[11px] text-[#4b5563]">{{ $chk['hint'] }}</p>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="rounded-2xl bg-white border border-black/[0.06] p-4 space-y-3">
+                            <div>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-[#2563eb]">Matcher d’offre d’emploi</h3>
+                                <p class="text-[10.5px] text-[#616161] mt-0.5">Collez l’annonce ci-dessous pour comparer vos mots-clés (FR/EN, 100 % local).</p>
+                            </div>
+                            <textarea
+                                wire:model.live.debounce.500ms="atsTargetJob"
+                                rows="5"
+                                placeholder="Collez ici la description du poste visé..."
+                                class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs focus:outline-none focus:border-[#2563eb]"
+                            ></textarea>
+
+                            @if ($atsAnalysis['job_match'])
+                                @php $jm = $atsAnalysis['job_match']; @endphp
+                                <div class="pt-2 space-y-3">
+                                    <div>
+                                        <div class="flex items-center justify-between text-xs font-bold mb-1">
+                                            <span>Correspondance mots-clés</span>
+                                            <span class="{{ $jm['match_percent'] >= 70 ? 'text-emerald-700' : 'text-amber-700' }}">{{ $jm['match_percent'] }}%</span>
+                                        </div>
+                                        <div class="h-2 rounded-full bg-black/10 overflow-hidden">
+                                            <div class="h-full rounded-full {{ $jm['match_percent'] >= 70 ? 'bg-emerald-500' : 'bg-amber-500' }}" style="width: {{ $jm['match_percent'] }}%"></div>
+                                        </div>
+                                    </div>
+
+                                    @if (count($jm['missing_keywords']) > 0)
+                                        <div>
+                                            <div class="text-[10px] font-bold uppercase tracking-wider text-rose-700 mb-1.5">À intégrer ({{ count($jm['missing_keywords']) }})</div>
+                                            <div class="flex flex-wrap gap-1">
+                                                @foreach ($jm['missing_keywords'] as $mk)
+                                                    <span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-semibold">{{ $mk }}</span>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endif
+
+                                    @if (count($jm['matched_keywords']) > 0)
+                                        <div>
+                                            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1.5">Présents dans le CV ({{ count($jm['matched_keywords']) }})</div>
+                                            <div class="flex flex-wrap gap-1">
+                                                @foreach ($jm['matched_keywords'] as $mk)
+                                                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">{{ $mk }}</span>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
+                    {{-- 2. COVER LETTER --}}
+                    @if ($proSubTab === 'letter')
+                        <div class="rounded-2xl bg-white border border-black/[0.06] p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-[#2563eb]">Lettres assorties ({{ $coverLetters->count() }})</h3>
+                                <button type="button" wire:click="createCoverLetter" class="px-3 py-1 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[11px] font-semibold cursor-pointer">+ Nouvelle lettre</button>
+                            </div>
+                            @if ($coverLetters->isNotEmpty())
+                                <div class="flex flex-wrap gap-1.5">
+                                    @foreach ($coverLetters as $cl)
+                                        <button type="button" wire:click="selectCoverLetter({{ $cl->id }})" class="px-3 py-1 rounded-full text-[11px] font-semibold border cursor-pointer {{ $activeLetterId === $cl->id ? 'bg-[#0d1118] text-white border-[#0d1118]' : 'bg-[#f7f7ed] text-[#0d1118] border-black/10' }}">
+                                            {{ \Illuminate\Support\Str::limit($cl->title, 26) }}
+                                        </button>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="text-[11px] text-[#616161]">Créez une lettre qui hérite automatiquement des couleurs, polices et coordonnées de ce CV.</p>
+                            @endif
+                        </div>
+
+                        @if ($activeLetter)
+                            <div class="flex flex-wrap gap-2">
+                                <a href="{{ route('cv.letter.pdf', ['resume' => $resume, 'letter' => $activeLetter]) }}" class="flex-1 text-center py-2 rounded-full bg-[#0d1118] hover:bg-[#2563eb] text-white text-[11px] font-semibold transition-colors">PDF Lettre</a>
+                                <a href="{{ route('cv.letter.pack-pdf', ['resume' => $resume, 'letter' => $activeLetter]) }}" class="flex-1 text-center py-2 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[11px] font-semibold transition-colors">Pack PDF (CV + Lettre)</a>
+                            </div>
+
+                            <div class="rounded-2xl bg-white border border-black/[0.06] p-4 space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#737373]">Édition en direct</span>
+                                    <button type="button" wire:click="deleteCoverLetter({{ $activeLetter->id }})" wire:confirm="Supprimer cette lettre ?" class="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer">Supprimer</button>
+                                </div>
+                                <input type="text" wire:model.live.debounce.350ms="letterData.title" placeholder="Titre interne" class="w-full rounded-lg border border-black/15 px-3 py-1.5 text-xs font-semibold">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="text" wire:model.live.debounce.350ms="letterData.recipient_company" placeholder="Entreprise" class="rounded-lg border border-black/15 px-2.5 py-1.5 text-xs">
+                                    <input type="text" wire:model.live.debounce.350ms="letterData.recipient_name" placeholder="Destinataire" class="rounded-lg border border-black/15 px-2.5 py-1.5 text-xs">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="text" wire:model.live.debounce.350ms="letterData.recipient_role" placeholder="Fonction" class="rounded-lg border border-black/15 px-2.5 py-1.5 text-xs">
+                                    <input type="text" wire:model.live.debounce.350ms="letterData.location_date" placeholder="Ville, date" class="rounded-lg border border-black/15 px-2.5 py-1.5 text-xs">
+                                </div>
+                                <input type="text" wire:model.live.debounce.350ms="letterData.subject" placeholder="Objet" class="w-full rounded-lg border border-black/15 px-3 py-1.5 text-xs font-semibold">
+                                <input type="text" wire:model.live.debounce.350ms="letterData.salutation" placeholder="Madame, Monsieur," class="w-full rounded-lg border border-black/15 px-3 py-1.5 text-xs">
+                                <textarea wire:model.live.debounce.400ms="letterData.body" rows="8" placeholder="Séparez vos paragraphes par une ligne vide. **Gras** supporté." class="w-full rounded-lg border border-black/15 px-3 py-2 text-xs leading-relaxed"></textarea>
+                                <input type="text" wire:model.live.debounce.350ms="letterData.closing" placeholder="Formule de politesse" class="w-full rounded-lg border border-black/15 px-3 py-1.5 text-xs">
+                                <input type="text" wire:model.live.debounce.350ms="letterData.signature_name" placeholder="Signature" class="w-full rounded-lg border border-black/15 px-3 py-1.5 text-xs font-semibold">
+                            </div>
+                        @endif
+                    @endif
+
+                    {{-- 3. SNAPSHOTS & MASTER LIBRARY --}}
+                    @if ($proSubTab === 'versions')
+                        <div class="rounded-2xl bg-white border border-black/[0.06] p-4 space-y-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-[#2563eb]">Sauvegarder une version</h3>
+                            <div class="flex gap-2">
+                                <input type="text" wire:model="snapshotLabel" placeholder="Ex. Avant refonte CMO" class="flex-1 rounded-xl border border-black/15 px-3 py-2 text-xs">
+                                <button type="button" wire:click="createSnapshot" class="px-4 py-2 rounded-xl bg-[#0d1118] hover:bg-[#2563eb] text-white text-xs font-semibold cursor-pointer shrink-0">Créer</button>
+                            </div>
+                            <div class="space-y-2 max-h-60 overflow-y-auto">
+                                @forelse ($snapshots as $snap)
+                                    <div class="rounded-xl bg-[#f7f7ed] border border-black/[0.06] p-3 flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-[#0d1118] truncate">{{ $snap->label }}</div>
+                                            <div class="text-[10px] text-[#616161]">{{ $snap->created_at->format('d/m/Y H:i') }} · {{ $snap->summaryLabel() }}</div>
+                                        </div>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button type="button" wire:click="restoreSnapshot({{ $snap->id }})" wire:confirm="Restaurer cette version ? Une sauvegarde actuelle sera créée automatiquement." class="px-2.5 py-1 rounded-full bg-white hover:bg-[#2563eb] hover:text-white text-[10px] font-semibold text-[#0d1118] cursor-pointer">Restaurer</button>
+                                            <button type="button" wire:click="deleteSnapshot({{ $snap->id }})" class="px-1.5 text-rose-600 font-bold text-xs cursor-pointer">×</button>
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="text-[11px] text-[#737373]">Aucune version enregistrée pour ce CV.</p>
+                                @endforelse
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl bg-white border border-black/[0.06] p-4 space-y-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-[#2563eb]">Bibliothèque CV Maître</h3>
+                            @if ($masterResumes->isEmpty())
+                                <p class="text-[11px] text-[#737373]">Cochez <strong>« CV Maître »</strong> dans l’onglet Identité d’un de vos CV pour pouvoir picorer ses blocs ici.</p>
+                            @else
+                                <select wire:model.live="selectedMasterResumeId" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs">
+                                    @foreach ($masterResumes as $mr)
+                                        <option value="{{ $mr->id }}">{{ $mr->title }} ({{ strtoupper($mr->locale) }})</option>
+                                    @endforeach
+                                </select>
+                                @if ($selectedMaster)
+                                    <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                                        @foreach ($selectedMaster->resolvedSections() as $msec)
+                                            <div class="rounded-xl border border-black/[0.07] p-2.5 bg-[#f7f7ed]/70 space-y-1.5">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <span class="text-xs font-bold text-[#0d1118]">{{ $msec['title'] }}</span>
+                                                    <button type="button" wire:click="importSectionFromMaster({{ $selectedMaster->id }}, '{{ $msec['id'] }}')" class="px-2 py-0.5 rounded-full bg-white hover:bg-[#2563eb] hover:text-white text-[10px] font-semibold text-[#2563eb] cursor-pointer">+ Tout</button>
+                                                </div>
+                                                @foreach ($msec['items'] ?? [] as $mit)
+                                                    @php $label = $mit['role'] ?? $mit['degree'] ?? $mit['name'] ?? $mit['title'] ?? $mit['category'] ?? $mit['label'] ?? 'Élément'; @endphp
+                                                    <div class="flex items-center justify-between gap-2 text-[11px] bg-white rounded-lg px-2 py-1">
+                                                        <span class="truncate text-[#374151]">{{ $label }}</span>
+                                                        <button type="button" wire:click="importItemFromMaster({{ $selectedMaster->id }}, '{{ $msec['type'] }}', '{{ $mit['id'] }}')" class="text-[#2563eb] font-bold shrink-0 cursor-pointer">+</button>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            @endif
+                        </div>
+                    @endif
+
+                    {{-- 4. PRIVATE SHARE LINK --}}
+                    @if ($proSubTab === 'share')
+                        <div class="rounded-2xl bg-white border border-black/[0.06] p-4 space-y-4">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#2563eb]">Lien de partage privé</h3>
+                                    <p class="text-[10.5px] text-[#616161]">Désactivé par défaut · Strictement noindex</p>
+                                </div>
+                                <input type="checkbox" wire:model.live="shareEnabled" class="size-4 rounded border-black/20 text-[#2563eb] cursor-pointer">
+                            </div>
+
+                            @if ($shareEnabled && $resume->share_token)
+                                @php $shareUrl = route('cv.share.show', ['token' => $resume->share_token]); @endphp
+                                <div class="space-y-2" x-data="{ copied: false }">
+                                    <div class="flex gap-1.5">
+                                        <input type="text" readonly value="{{ $shareUrl }}" class="flex-1 rounded-xl bg-[#f5f5e9] border border-black/10 px-3 py-2 text-[11px] font-mono">
+                                        <button type="button" @click="navigator.clipboard?.writeText(@js($shareUrl)); copied = true; setTimeout(() => copied = false, 2000)" class="px-3 py-2 rounded-xl bg-[#0d1118] text-white text-[11px] font-semibold cursor-pointer shrink-0" x-text="copied ? 'Copié' : 'Copier'"></button>
+                                    </div>
+                                    <div class="flex items-center justify-between text-[11px]">
+                                        <a href="{{ $shareUrl }}" target="_blank" rel="noopener" class="text-[#2563eb] font-semibold hover:underline">Ouvrir le lien</a>
+                                        <button type="button" wire:click="regenerateShareToken" wire:confirm="Régénérer le lien invalidera l’ancienne URL. Continuer ?" class="text-[#616161] hover:text-rose-600 cursor-pointer">Régénérer le token</button>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-black/[0.06]">
+                                    <div class="rounded-xl bg-[#f7f7ed] p-3 text-center">
+                                        <div class="text-lg font-extrabold text-[#0d1118]">{{ $resume->share_views_count }}</div>
+                                        <div class="text-[10px] font-semibold text-[#616161]">Consultations</div>
+                                    </div>
+                                    <div class="rounded-xl bg-[#f7f7ed] p-3 text-center">
+                                        <div class="text-lg font-extrabold text-[#0d1118]">{{ $resume->share_downloads_count }}</div>
+                                        <div class="text-[10px] font-semibold text-[#616161]">Téléchargements PDF</div>
+                                    </div>
+                                </div>
+
+                                <label class="inline-flex items-center gap-2 text-xs text-[#374151] cursor-pointer">
+                                    <input type="checkbox" wire:model.live="shareAllowDownload" class="rounded border-black/20 text-[#2563eb]">
+                                    <span>Autoriser le téléchargement PDF</span>
+                                </label>
+
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-[#374151] mb-1">Expiration (optionnel)</label>
+                                    <input type="datetime-local" wire:model.live="shareExpiresAt" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs">
+                                </div>
+
+                                <div class="pt-2 border-t border-black/[0.06] space-y-2">
+                                    <div class="flex items-center justify-between text-[11px]">
+                                        <span class="font-semibold text-[#374151]">Mot de passe</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ filled($resume->share_password_hash) ? 'bg-emerald-100 text-emerald-800' : 'bg-black/5 text-[#616161]' }}">
+                                            {{ filled($resume->share_password_hash) ? 'Actif' : 'Aucun' }}
+                                        </span>
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <input type="password" wire:model="sharePasswordInput" placeholder="Nouveau mot de passe (min 4)" class="flex-1 rounded-xl border border-black/15 px-3 py-1.5 text-xs">
+                                        <button type="button" wire:click="setSharePassword" class="px-3 py-1.5 rounded-xl bg-[#2563eb] text-white text-[11px] font-semibold cursor-pointer">Définir</button>
+                                    </div>
+                                    @error('sharePasswordInput') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                                    @if (filled($resume->share_password_hash))
+                                        <button type="button" wire:click="clearSharePassword" class="text-[11px] text-rose-600 font-semibold hover:underline cursor-pointer">Retirer le mot de passe</button>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+                @endif
             </div>
         </aside>
 
         {{-- RIGHT: Live A4/Letter Paper Preview --}}
-        <main class="flex-1 min-w-0 overflow-auto p-4 sm:p-8 flex justify-center items-start bg-[#dcdcd0]" :class="mobilePane === 'preview' ? 'flex' : 'hidden lg:flex'">
+        <main class="flex-1 min-w-0 overflow-auto p-4 sm:p-8 flex flex-col items-center bg-[#dcdcd0]" :class="mobilePane === 'preview' ? 'flex' : 'hidden lg:flex'">
+            @if ($activeLetter)
+                <div class="mb-4 inline-flex items-center gap-1 rounded-full bg-[#0d1118]/90 p-1 text-[11px] font-semibold shadow-md">
+                    <button type="button" wire:click="setPreviewMode('cv')" class="px-3.5 py-1 rounded-full cursor-pointer transition-colors {{ $previewMode === 'cv' ? 'bg-white text-[#0d1118]' : 'text-white/75 hover:text-white' }}">
+                        Aperçu CV
+                    </button>
+                    <button type="button" wire:click="setPreviewMode('letter')" class="px-3.5 py-1 rounded-full cursor-pointer transition-colors {{ $previewMode === 'letter' ? 'bg-white text-[#0d1118]' : 'text-white/75 hover:text-white' }}">
+                        Aperçu Lettre
+                    </button>
+                </div>
+            @endif
+
             <div
                 class="origin-top transition-transform duration-150 relative"
                 :style="'transform: scale(' + zoom + '); margin-bottom: -' + Math.round((1 - zoom) * 40) + '%;'"
                 x-ref="sheetWrap"
             >
                 <div class="shadow-[0_20px_60px_rgba(13,17,24,0.22)] relative">
-                    @include('cv.partials.document', [
-                        'basics' => $basics,
-                        'sections' => $sections,
-                        'design' => $normalizedDesign,
-                        'locale' => $locale,
-                        'template' => $template,
-                        'photoUrl' => $photoUrl,
-                        'schema' => $schema,
-                    ])
+                    @if ($previewMode === 'letter' && $activeLetter)
+                        @include('cv.partials.cover-letter-preview', [
+                            'basics' => $basics,
+                            'design' => $normalizedDesign,
+                            'letterData' => $letterData,
+                            'schema' => $schema,
+                        ])
+                    @else
+                        @include('cv.partials.document', [
+                            'basics' => $basics,
+                            'sections' => $sections,
+                            'design' => $normalizedDesign,
+                            'locale' => $locale,
+                            'template' => $template,
+                            'photoUrl' => $photoUrl,
+                            'schema' => $schema,
+                        ])
+                    @endif
 
                     {{-- Live Page Break Marker (Page 1 -> Page 2) --}}
                     <template x-if="pageCount > 1">

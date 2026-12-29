@@ -4,9 +4,13 @@ namespace App\Livewire;
 
 use App\Models\CaseStudy;
 use App\Models\Resume;
+use App\Models\ResumeCoverLetter;
+use App\Models\ResumeSnapshot;
+use App\Services\Cv\CvAtsAnalyzerService;
 use App\Services\Cv\CvPdfExportService;
 use App\Services\Cv\CvSchemaService;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Component;
@@ -33,6 +37,8 @@ class CvStudioEditor extends Component
     public array $design = [];
 
     public string $activeTab = 'identity';
+    public string $proSubTab = 'ats';
+    public string $previewMode = 'cv'; // cv | letter
     public ?string $openSectionId = null;
     public $photoUpload = null;
     public ?string $savedAt = null;
@@ -43,6 +49,25 @@ class CvStudioEditor extends Component
     public bool $showCaseStudyPicker = false;
     /** @var array<int, int|string> */
     public array $selectedCaseStudyIds = [];
+
+    // Phase 2: ATS Matcher
+    public string $atsTargetJob = '';
+
+    // Phase 2: Cover Letter
+    public ?int $activeLetterId = null;
+    /** @var array<string, mixed> */
+    public array $letterData = [];
+
+    // Phase 2: Snapshots & Master Library
+    public string $snapshotLabel = '';
+    public ?int $selectedMasterResumeId = null;
+    public ?string $proFlash = null;
+
+    // Phase 2: Private Share Link
+    public bool $shareEnabled = false;
+    public bool $shareAllowDownload = true;
+    public ?string $shareExpiresAt = null;
+    public string $sharePasswordInput = '';
 
     public function mount(Resume $resume, CvSchemaService $schema, CvPdfExportService $pdfService): void
     {
@@ -60,11 +85,52 @@ class CvStudioEditor extends Component
         $this->savedAt = $resume->updated_at?->format('H:i:s');
         $this->activePdfDriver = $pdfService->activeDriver();
         $this->serverPdfAvailable = $pdfService->canGenerateServerPdf();
+
+        // Phase 2 state
+        $this->atsTargetJob = (string) ($resume->ats_target_job ?? '');
+        $this->shareEnabled = (bool) $resume->share_enabled;
+        $this->shareAllowDownload = (bool) $resume->share_allow_download;
+        $this->shareExpiresAt = $resume->share_expires_at?->format('Y-m-d\TH:i');
+
+        $firstLetter = $resume->coverLetters()->first();
+        if ($firstLetter) {
+            $this->loadLetterIntoState($firstLetter);
+        }
+
+        $firstMaster = Resume::where('user_id', $resume->user_id)
+            ->where('is_master', true)
+            ->whereKeyNot($resume->id)
+            ->first();
+        $this->selectedMasterResumeId = $firstMaster?->id;
     }
 
     public function updated(string $property): void
     {
-        $uiOnly = ['activeTab', 'openSectionId', 'photoUpload', 'showCaseStudyPicker', 'selectedCaseStudyIds', 'photoVersion'];
+        if (str_starts_with($property, 'letterData.')) {
+            $this->saveCoverLetter();
+
+            return;
+        }
+
+        if (in_array($property, ['shareEnabled', 'shareAllowDownload', 'shareExpiresAt'], true)) {
+            $this->saveShareSettings();
+
+            return;
+        }
+
+        if ($property === 'atsTargetJob') {
+            Gate::authorize('update', $this->resume);
+            $this->resume->forceFill(['ats_target_job' => $this->atsTargetJob])->saveQuietly();
+            $this->savedAt = now()->format('H:i:s');
+
+            return;
+        }
+
+        $uiOnly = [
+            'activeTab', 'proSubTab', 'previewMode', 'openSectionId', 'photoUpload',
+            'showCaseStudyPicker', 'selectedCaseStudyIds', 'photoVersion',
+            'snapshotLabel', 'selectedMasterResumeId', 'proFlash', 'sharePasswordInput', 'activeLetterId',
+        ];
         foreach ($uiOnly as $prefix) {
             if ($property === $prefix || str_starts_with($property, $prefix.'.')) {
                 return;
@@ -106,9 +172,334 @@ class CvStudioEditor extends Component
 
     public function setTab(string $tab): void
     {
-        if (in_array($tab, ['identity', 'content', 'templates', 'layout'], true)) {
+        if (in_array($tab, ['identity', 'content', 'templates', 'layout', 'pro'], true)) {
             $this->activeTab = $tab;
+            $this->proFlash = null;
+            if ($tab === 'pro' && $this->proSubTab === 'letter' && $this->activeLetterId !== null) {
+                $this->previewMode = 'letter';
+            } elseif ($tab !== 'pro') {
+                $this->previewMode = 'cv';
+            }
         }
+    }
+
+    public function setProSubTab(string $subTab): void
+    {
+        if (in_array($subTab, ['ats', 'letter', 'versions', 'share'], true)) {
+            $this->proSubTab = $subTab;
+            $this->proFlash = null;
+            $this->previewMode = ($subTab === 'letter' && $this->activeLetterId !== null) ? 'letter' : 'cv';
+        }
+    }
+
+    public function setPreviewMode(string $mode): void
+    {
+        $this->previewMode = $mode === 'letter' && $this->activeLetterId !== null ? 'letter' : 'cv';
+    }
+
+    // =========================================================================
+    // Phase 2: Cover Letter
+    // =========================================================================
+    public function createCoverLetter(): void
+    {
+        Gate::authorize('update', $this->resume);
+
+        $letter = ResumeCoverLetter::create(array_merge(
+            ResumeCoverLetter::defaultForResume($this->resume),
+            [
+                'resume_id' => $this->resume->id,
+                'user_id' => auth()->id(),
+            ]
+        ));
+
+        $this->loadLetterIntoState($letter);
+        $this->activeTab = 'pro';
+        $this->proSubTab = 'letter';
+        $this->previewMode = 'letter';
+        $this->proFlash = 'Lettre de motivation créée.';
+    }
+
+    public function selectCoverLetter(int $letterId): void
+    {
+        Gate::authorize('update', $this->resume);
+        $letter = $this->resume->coverLetters()->whereKey($letterId)->first();
+        if (! $letter) {
+            return;
+        }
+        $this->loadLetterIntoState($letter);
+        $this->previewMode = 'letter';
+    }
+
+    public function saveCoverLetter(): void
+    {
+        Gate::authorize('update', $this->resume);
+        if (! $this->activeLetterId) {
+            return;
+        }
+
+        $letter = $this->resume->coverLetters()->whereKey($this->activeLetterId)->first();
+        if (! $letter) {
+            return;
+        }
+
+        $letter->update([
+            'title' => Str::limit(trim((string) ($this->letterData['title'] ?? 'Lettre de motivation')) ?: 'Lettre de motivation', 180, ''),
+            'recipient_name' => (string) ($this->letterData['recipient_name'] ?? ''),
+            'recipient_role' => (string) ($this->letterData['recipient_role'] ?? ''),
+            'recipient_company' => (string) ($this->letterData['recipient_company'] ?? ''),
+            'recipient_address' => (string) ($this->letterData['recipient_address'] ?? ''),
+            'location_date' => (string) ($this->letterData['location_date'] ?? ''),
+            'subject' => (string) ($this->letterData['subject'] ?? ''),
+            'salutation' => (string) ($this->letterData['salutation'] ?? ''),
+            'body' => (string) ($this->letterData['body'] ?? ''),
+            'closing' => (string) ($this->letterData['closing'] ?? ''),
+            'signature_name' => (string) ($this->letterData['signature_name'] ?? ''),
+        ]);
+
+        $this->savedAt = now()->format('H:i:s');
+    }
+
+    public function deleteCoverLetter(int $letterId): void
+    {
+        Gate::authorize('update', $this->resume);
+        $letter = $this->resume->coverLetters()->whereKey($letterId)->first();
+        if (! $letter) {
+            return;
+        }
+
+        $letter->delete();
+        $next = $this->resume->coverLetters()->first();
+        if ($next) {
+            $this->loadLetterIntoState($next);
+        } else {
+            $this->activeLetterId = null;
+            $this->letterData = [];
+            $this->previewMode = 'cv';
+        }
+        $this->proFlash = 'Lettre supprimée.';
+    }
+
+    private function loadLetterIntoState(ResumeCoverLetter $letter): void
+    {
+        $this->activeLetterId = $letter->id;
+        $this->letterData = [
+            'title' => (string) $letter->title,
+            'recipient_name' => (string) ($letter->recipient_name ?? ''),
+            'recipient_role' => (string) ($letter->recipient_role ?? ''),
+            'recipient_company' => (string) ($letter->recipient_company ?? ''),
+            'recipient_address' => (string) ($letter->recipient_address ?? ''),
+            'location_date' => (string) ($letter->location_date ?? ''),
+            'subject' => (string) ($letter->subject ?? ''),
+            'salutation' => (string) ($letter->salutation ?? ''),
+            'body' => (string) ($letter->body ?? ''),
+            'closing' => (string) ($letter->closing ?? ''),
+            'signature_name' => (string) ($letter->signature_name ?? ''),
+        ];
+    }
+
+    // =========================================================================
+    // Phase 2: Snapshots & Master CV Library
+    // =========================================================================
+    public function createSnapshot(): void
+    {
+        Gate::authorize('update', $this->resume);
+        $this->persist();
+        $label = trim($this->snapshotLabel) !== '' ? trim($this->snapshotLabel) : 'Version du '.now()->format('d/m/Y H:i');
+        $this->resume->createSnapshot($label);
+        $this->snapshotLabel = '';
+        $this->proFlash = 'Version sauvegardée : '.$label;
+    }
+
+    public function restoreSnapshot(int $snapshotId): void
+    {
+        Gate::authorize('update', $this->resume);
+        $snapshot = $this->resume->snapshots()->whereKey($snapshotId)->first();
+        if (! $snapshot) {
+            return;
+        }
+
+        $this->resume->restoreSnapshot($snapshot, backupCurrent: true);
+        $this->resume->refresh();
+
+        $schema = app(CvSchemaService::class);
+        $this->locale = $this->resume->locale;
+        $this->template = $this->resume->template;
+        $this->basics = $schema->normalizeBasics((array) $this->resume->basics);
+        $this->sections = $schema->normalizeSections((array) $this->resume->sections, $this->locale);
+        $this->design = $schema->normalizeDesign((array) $this->resume->design, $this->template);
+        $this->openSectionId = $this->sections[0]['id'] ?? null;
+        $this->savedAt = now()->format('H:i:s');
+        $this->proFlash = 'Version restaurée (copie de sécurité créée automatiquement).';
+    }
+
+    public function deleteSnapshot(int $snapshotId): void
+    {
+        Gate::authorize('update', $this->resume);
+        $this->resume->snapshots()->whereKey($snapshotId)->delete();
+        $this->proFlash = 'Version supprimée.';
+    }
+
+    public function importSectionFromMaster(int $masterId, string $sectionId): void
+    {
+        Gate::authorize('update', $this->resume);
+        $master = $this->authorizedMasterResume($masterId);
+        if (! $master) {
+            return;
+        }
+
+        foreach ($master->resolvedSections() as $sec) {
+            if ($sec['id'] === $sectionId) {
+                $clone = $sec;
+                $clone['id'] = Str::uuid()->toString();
+                $clone['items'] = array_map(function (array $it): array {
+                    $it['id'] = Str::uuid()->toString();
+
+                    return $it;
+                }, $sec['items'] ?? []);
+                $this->sections[] = $clone;
+                $this->openSectionId = $clone['id'];
+                $this->persist();
+                $this->proFlash = 'Section « '.$clone['title'].' » importée depuis le CV Maître.';
+
+                return;
+            }
+        }
+    }
+
+    public function importItemFromMaster(int $masterId, string $sectionType, string $itemId): void
+    {
+        Gate::authorize('update', $this->resume);
+        $master = $this->authorizedMasterResume($masterId);
+        if (! $master) {
+            return;
+        }
+
+        $foundItem = null;
+        $sourceTitle = null;
+        foreach ($master->resolvedSections() as $sec) {
+            if ($sec['type'] !== $sectionType) {
+                continue;
+            }
+            foreach ($sec['items'] ?? [] as $it) {
+                if ($it['id'] === $itemId) {
+                    $foundItem = $it;
+                    $sourceTitle = $sec['title'];
+                    break 2;
+                }
+            }
+        }
+
+        if (! $foundItem) {
+            return;
+        }
+
+        $foundItem['id'] = Str::uuid()->toString();
+        $foundItem['enabled'] = true;
+
+        $targetIdx = null;
+        foreach ($this->sections as $i => $s) {
+            if ($s['type'] === $sectionType) {
+                $targetIdx = $i;
+                break;
+            }
+        }
+
+        if ($targetIdx === null) {
+            $schema = app(CvSchemaService::class);
+            $this->sections[] = [
+                'id' => Str::uuid()->toString(),
+                'type' => $sectionType,
+                'title' => $sourceTitle ?: $schema->defaultSectionTitle($sectionType, $this->locale),
+                'enabled' => true,
+                'page_break_before' => false,
+                'column' => $schema->sectionTypes()[$sectionType]['default_column'] ?? 'main',
+                'content' => '',
+                'items' => [],
+            ];
+            $targetIdx = count($this->sections) - 1;
+        }
+
+        $this->sections[$targetIdx]['items'][] = $foundItem;
+        $this->openSectionId = $this->sections[$targetIdx]['id'];
+        $this->persist();
+        $this->proFlash = 'Élément ajouté depuis votre CV Maître.';
+    }
+
+    private function authorizedMasterResume(int $masterId): ?Resume
+    {
+        $master = Resume::find($masterId);
+        if (! $master) {
+            return null;
+        }
+
+        if (! auth()->user()?->is_admin && (int) $master->user_id !== (int) auth()->id()) {
+            abort(403, 'Accès refusé à ce CV Maître.');
+        }
+
+        return $master;
+    }
+
+    // =========================================================================
+    // Phase 2: Private Share Link
+    // =========================================================================
+    public function saveShareSettings(): void
+    {
+        Gate::authorize('update', $this->resume);
+
+        $token = $this->resume->share_token;
+        if ($this->shareEnabled && blank($token)) {
+            $token = Str::random(32);
+        }
+
+        $expiresAt = filled($this->shareExpiresAt) ? \Illuminate\Support\Carbon::parse($this->shareExpiresAt) : null;
+
+        $this->resume->forceFill([
+            'share_enabled' => $this->shareEnabled,
+            'share_allow_download' => $this->shareAllowDownload,
+            'share_token' => $token,
+            'share_expires_at' => $expiresAt,
+        ])->save();
+
+        $this->resume->refresh();
+        $this->savedAt = now()->format('H:i:s');
+    }
+
+    public function regenerateShareToken(): void
+    {
+        Gate::authorize('update', $this->resume);
+        $this->resume->forceFill([
+            'share_token' => Str::random(32),
+            'share_enabled' => true,
+        ])->save();
+        $this->resume->refresh();
+        $this->shareEnabled = true;
+        $this->proFlash = 'Nouveau lien secret généré (l’ancien ne fonctionne plus).';
+    }
+
+    public function setSharePassword(): void
+    {
+        Gate::authorize('update', $this->resume);
+        $pwd = trim($this->sharePasswordInput);
+        if (mb_strlen($pwd) < 4) {
+            $this->addError('sharePasswordInput', 'Le mot de passe doit contenir au moins 4 caractères.');
+
+            return;
+        }
+
+        $this->resume->forceFill([
+            'share_password_hash' => Hash::make($pwd),
+        ])->save();
+        $this->resume->refresh();
+        $this->sharePasswordInput = '';
+        $this->proFlash = 'Mot de passe de protection activé.';
+    }
+
+    public function clearSharePassword(): void
+    {
+        Gate::authorize('update', $this->resume);
+        $this->resume->forceFill(['share_password_hash' => null])->save();
+        $this->resume->refresh();
+        $this->proFlash = 'Mot de passe retiré.';
     }
 
     public function toggleOpenSection(string $sectionId): void
@@ -537,7 +928,7 @@ class CvStudioEditor extends Component
         return null;
     }
 
-    public function render(CvSchemaService $schema)
+    public function render(CvSchemaService $schema, CvAtsAnalyzerService $atsAnalyzer)
     {
         $hasPhoto = $this->resume->hasValidPhotoPath() && Storage::disk('local')->exists($this->resume->photo_path);
         $photoUrl = $hasPhoto ? route('cv.photo', ['resume' => $this->resume, 'v' => $this->photoVersion]) : null;
@@ -545,6 +936,20 @@ class CvStudioEditor extends Component
         $activeTemplateMeta = $schema->templateMeta($this->template);
         $normalizedDesign = $schema->normalizeDesign($this->design, $this->template);
         $fontPairing = $schema->fontPairings()[$normalizedDesign['font_pairing']] ?? $schema->fontPairings()['jakarta-jakarta'];
+
+        // Phase 2 view data
+        $atsAnalysis = $atsAnalyzer->analyze($this->resume, $this->atsTargetJob);
+        $coverLetters = $this->resume->coverLetters()->get();
+        $activeLetter = $this->activeLetterId ? $coverLetters->firstWhere('id', $this->activeLetterId) : null;
+        $snapshots = $this->resume->snapshots()->get();
+        $masterResumes = Resume::where('user_id', $this->resume->user_id)
+            ->where('is_master', true)
+            ->whereKeyNot($this->resume->id)
+            ->latest('updated_at')
+            ->get();
+        $selectedMaster = $this->selectedMasterResumeId
+            ? $masterResumes->firstWhere('id', $this->selectedMasterResumeId)
+            : $masterResumes->first();
 
         return view('livewire.cv-studio-editor', [
             'schema' => $schema,
@@ -558,6 +963,12 @@ class CvStudioEditor extends Component
             'normalizedDesign' => $normalizedDesign,
             'photoUrl' => $photoUrl,
             'caseStudies' => $caseStudies,
+            'atsAnalysis' => $atsAnalysis,
+            'coverLetters' => $coverLetters,
+            'activeLetter' => $activeLetter,
+            'snapshots' => $snapshots,
+            'masterResumes' => $masterResumes,
+            'selectedMaster' => $selectedMaster,
         ]);
     }
 }

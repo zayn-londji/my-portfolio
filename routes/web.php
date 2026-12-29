@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CvPublicShareController;
 use App\Http\Controllers\CvStudioController;
 use App\Http\Controllers\MemberAreaController;
 use App\Http\Middleware\EnsureCvStudioAccess;
@@ -92,6 +93,19 @@ Route::middleware(['auth', EnsureCvStudioAccess::class])->group(function () {
     Route::get('/cv-studio/{resume}/photo', [CvStudioController::class, 'photo'])->name('cv.photo');
     Route::get('/cv-studio/{resume}/imprimer', [CvStudioController::class, 'print'])->name('cv.print');
     Route::get('/cv-studio/{resume}/export/pdf', [CvStudioController::class, 'exportPdf'])->name('cv.export.pdf');
+    Route::get('/cv-studio/{resume}/export/docx', [CvStudioController::class, 'exportDocx'])->name('cv.export.docx');
     Route::get('/cv-studio/{resume}/export/json', [CvStudioController::class, 'exportJson'])->name('cv.export.json');
     Route::get('/cv-studio/{resume}/export/txt', [CvStudioController::class, 'exportTxt'])->name('cv.export.txt');
+    Route::get('/cv-studio/{resume}/lettre/{letter}/pdf', [CvStudioController::class, 'exportCoverLetterPdf'])->name('cv.letter.pdf');
+    Route::get('/cv-studio/{resume}/lettre/{letter}/pack-pdf', [CvStudioController::class, 'exportPackPdf'])->name('cv.letter.pack-pdf');
+});
+
+// Liens privés de partage CV (strictement noindex, token secret, mot de passe & expiration optionnels)
+Route::prefix('cv/partage')->name('cv.share.')->group(function () {
+    Route::get('/{token}', [CvPublicShareController::class, 'show'])->name('show');
+    Route::post('/{token}/deverrouiller', [CvPublicShareController::class, 'unlock'])
+        ->middleware('throttle:10,1')
+        ->name('unlock');
+    Route::get('/{token}/pdf', [CvPublicShareController::class, 'pdf'])->name('pdf');
+    Route::get('/{token}/photo', [CvPublicShareController::class, 'photo'])->name('photo');
 });
