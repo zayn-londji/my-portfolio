@@ -36,6 +36,8 @@ class Redirect extends Model
             $redirect->from_path = self::normalizePath((string) $redirect->from_path);
             if ($redirect->status_code === 410) {
                 $redirect->to_url = null;
+            } elseif (trim((string) $redirect->to_url) === '') {
+                $redirect->to_url = '/';
             }
         });
 

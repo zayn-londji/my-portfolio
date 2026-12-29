@@ -608,6 +608,94 @@ class SeoService
         return $entries;
     }
 
+    /**
+     * @return array<string, array<string, string>>
+     */
+    public function destinationPageOptions(): array
+    {
+        $options = [
+            'Pages principales' => [
+                '/' => 'Accueil (/)',
+                '/services' => 'Services (/services)',
+                '/etudes-de-cas' => 'Études de cas (/etudes-de-cas)',
+                '/formations' => 'Formations (/formations)',
+                '/blog' => 'Blog (/blog)',
+                '/a-propos' => 'À propos (/a-propos)',
+                '/contact' => 'Contact (/contact)',
+            ],
+        ];
+
+        if (Schema::hasTable('case_studies')) {
+            $cases = [];
+            CaseStudy::published()
+                ->orderBy('sort_order')
+                ->get(['slug', 'client_name', 'title'])
+                ->each(function (CaseStudy $caseStudy) use (&$cases): void {
+                    $path = '/etudes-de-cas/'.$caseStudy->slug;
+                    $cases[$path] = "{$caseStudy->client_name} — {$caseStudy->title} ({$path})";
+                });
+
+            if ($cases !== []) {
+                $options['Études de cas'] = $cases;
+            }
+        }
+
+        if (Schema::hasTable('courses')) {
+            $courses = [];
+            Course::published()
+                ->orderByDesc('id')
+                ->get(['slug', 'title'])
+                ->each(function (Course $course) use (&$courses): void {
+                    $path = '/formations/'.$course->slug;
+                    $courses[$path] = "{$course->title} ({$path})";
+                });
+
+            if ($courses !== []) {
+                $options['Formations'] = $courses;
+            }
+        }
+
+        if (Schema::hasTable('posts')) {
+            $posts = [];
+            Post::published()
+                ->latest('published_at')
+                ->get(['slug', 'title'])
+                ->each(function (Post $post) use (&$posts): void {
+                    $path = '/blog/'.$post->slug;
+                    $posts[$path] = "{$post->title} ({$path})";
+                });
+
+            if ($posts !== []) {
+                $options['Articles de blog'] = $posts;
+            }
+        }
+
+        $options['Pages légales'] = [
+            '/mentions-legales' => 'Mentions légales (/mentions-legales)',
+            '/politique-de-confidentialite' => 'Politique de confidentialité (/politique-de-confidentialite)',
+            '/cookies' => 'Politique de cookies (/cookies)',
+            '/conditions-utilisation' => 'Conditions d’utilisation (/conditions-utilisation)',
+        ];
+
+        return $options;
+    }
+
+    public function hasDestinationPageOption(string $path): bool
+    {
+        $trimmed = trim($path);
+        if ($trimmed === '') {
+            return false;
+        }
+
+        foreach ($this->destinationPageOptions() as $group) {
+            if (array_key_exists($trimmed, $group)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function robotsTxt(): string
     {
         $baseUrl = $this->baseUrl();

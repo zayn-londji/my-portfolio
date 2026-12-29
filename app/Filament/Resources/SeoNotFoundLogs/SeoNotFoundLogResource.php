@@ -15,6 +15,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
@@ -105,25 +107,56 @@ class SeoNotFoundLogResource extends Resource
                     ->label('Créer 301')
                     ->icon(Heroicon::OutlinedArrowsRightLeft)
                     ->color('primary')
-                    ->form(fn (SeoNotFoundLog $record): array => [
-                        TextInput::make('to_url')
-                            ->label('Destination (chemin interne ou URL https://)')
-                            ->default(app(SeoService::class)->logicalParentPath($record->path) ?: '/')
-                            ->required()
-                            ->maxLength(255),
-                        Select::make('status_code')
-                            ->label('Code HTTP')
-                            ->options([
-                                301 => '301 Permanente',
-                                302 => '302 Temporaire',
-                                410 => '410 Supprimée (Gone)',
-                            ])
-                            ->default(301)
-                            ->required(),
-                    ])
+                    ->form(function (SeoNotFoundLog $record): array {
+                        $seo = app(SeoService::class);
+                        $suggestedParent = $seo->logicalParentPath($record->path);
+                        $defaultSelect = ($suggestedParent !== null && $seo->hasDestinationPageOption($suggestedParent))
+                            ? $suggestedParent
+                            : null;
+
+                        return [
+                            Select::make('status_code')
+                                ->label('Code HTTP')
+                                ->options([
+                                    301 => '301 Permanente',
+                                    302 => '302 Temporaire',
+                                    410 => '410 Supprimée (Gone)',
+                                ])
+                                ->default(301)
+                                ->required()
+                                ->live(),
+
+                            Select::make('destination_page')
+                                ->label('Choisir une page du site (recherche)')
+                                ->placeholder('Rechercher par titre, client ou URL… (laisser vide = Accueil /)')
+                                ->options(fn (): array => app(SeoService::class)->destinationPageOptions())
+                                ->searchable()
+                                ->preload()
+                                ->native(false)
+                                ->default($defaultSelect)
+                                ->visible(fn (Get $get): bool => (int) $get('status_code') !== 410)
+                                ->live()
+                                ->afterStateUpdated(fn (Set $set, ?string $state) => $set('to_url', filled($state) ? $state : '')),
+
+                            TextInput::make('to_url')
+                                ->label('Destination (laisser vide = racine /)')
+                                ->placeholder('/ (laisser vide pour la racine) ou https://...')
+                                ->default($suggestedParent ?? '')
+                                ->visible(fn (Get $get): bool => (int) $get('status_code') !== 410)
+                                ->maxLength(255),
+                        ];
+                    })
                     ->action(function (SeoNotFoundLog $record, array $data): void {
                         $statusCode = (int) ($data['status_code'] ?? 301);
-                        $toUrl = $statusCode === 410 ? null : trim((string) ($data['to_url'] ?? ''));
+                        if ($statusCode === 410) {
+                            $toUrl = null;
+                        } else {
+                            $rawTo = trim((string) ($data['to_url'] ?? ''));
+                            if ($rawTo === '') {
+                                $rawTo = trim((string) ($data['destination_page'] ?? ''));
+                            }
+                            $toUrl = $rawTo === '' ? '/' : $rawTo;
+                        }
 
                         if ($statusCode !== 410 && ($toUrl === null || ! Redirect::isSafeDestination($toUrl))) {
                             Notification::make()

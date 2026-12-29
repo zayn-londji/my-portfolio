@@ -3,11 +3,13 @@
 namespace App\Filament\Resources\Redirects\Schemas;
 
 use App\Models\Redirect;
+use App\Services\SeoService;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class RedirectForm
@@ -39,22 +41,43 @@ class RedirectForm
                             ->required()
                             ->live(),
 
-                        TextInput::make('to_url')
-                            ->label('URL de destination')
-                            ->placeholder('/etudes-de-cas ou https://...')
-                            ->helperText('Chemin relatif interne ou URL complète externe. Inutile pour un code 410.')
-                            ->maxLength(500)
-                            ->required(fn (Get $get): bool => (int) $get('status_code') !== 410)
+                        Select::make('destination_page')
+                            ->label('Choisir une page du site (recherche)')
+                            ->placeholder('Rechercher par titre, client ou URL… (laisser vide = Accueil /)')
+                            ->options(fn (): array => app(SeoService::class)->destinationPageOptions())
+                            ->searchable()
+                            ->preload()
+                            ->native(false)
+                            ->dehydrated(false)
+                            ->live()
                             ->visible(fn (Get $get): bool => (int) $get('status_code') !== 410)
+                            ->afterStateHydrated(function (Select $component, Get $get): void {
+                                $current = trim((string) $get('to_url'));
+                                if ($current !== '' && app(SeoService::class)->hasDestinationPageOption($current)) {
+                                    $component->state($current);
+                                }
+                            })
+                            ->afterStateUpdated(fn (Set $set, ?string $state) => $set('to_url', filled($state) ? $state : ''))
+                            ->helperText('Sélectionnez une page pour remplir automatiquement l’URL ci-dessous, ou laissez vide pour rediriger vers la racine (/).')
+                            ->columnSpanFull(),
+
+                        TextInput::make('to_url')
+                            ->label('URL de destination (laisser vide = racine /)')
+                            ->placeholder('/ (racine par défaut) ou https://...')
+                            ->helperText('Rempli automatiquement par le sélecteur ci-dessus. Laissez vide pour rediriger vers /, ou saisissez une URL externe http(s)://.')
+                            ->maxLength(500)
+                            ->visible(fn (Get $get): bool => (int) $get('status_code') !== 410)
+                            ->dehydrateStateUsing(fn (?string $state, Get $get): ?string => (int) $get('status_code') === 410 ? null : (trim((string) $state) === '' ? '/' : trim((string) $state)))
                             ->rule(function (Get $get): \Closure {
                                 return function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
                                     $from = Redirect::normalizePath((string) $get('from_path'));
-                                    $to = trim((string) $value);
-                                    if ($to !== '' && ! Redirect::isSafeDestination($to)) {
+                                    $to = trim((string) $value) === '' ? '/' : trim((string) $value);
+                                    if (! Redirect::isSafeDestination($to)) {
                                         $fail('Saisissez un chemin interne commençant par / ou une URL complète en http:// ou https://.');
+
                                         return;
                                     }
-                                    if ($to !== '' && Redirect::wouldCreateLoop($from, $to)) {
+                                    if (Redirect::wouldCreateLoop($from, $to)) {
                                         $fail('Cette destination créerait une boucle de redirection.');
                                     }
                                 };

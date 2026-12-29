@@ -273,4 +273,44 @@ class SeoTest extends TestCase
         $response = $this->get('/cycle-a');
         $this->assertFalse($response->isRedirection());
     }
+
+    public function test_destination_page_options_and_empty_destination_defaults_to_root(): void
+    {
+        $seo = app(\App\Services\SeoService::class);
+        $options = $seo->destinationPageOptions();
+
+        $this->assertArrayHasKey('Pages principales', $options);
+        $this->assertArrayHasKey('Études de cas', $options);
+        $this->assertArrayHasKey('Formations', $options);
+        $this->assertArrayHasKey('Articles de blog', $options);
+        $this->assertArrayHasKey('Pages légales', $options);
+        $this->assertArrayHasKey('/', $options['Pages principales']);
+        $this->assertArrayHasKey('/contact', $options['Pages principales']);
+        $this->assertTrue($seo->hasDestinationPageOption('/services'));
+
+        $caseStudy = CaseStudy::published()->firstOrFail();
+        $this->assertTrue($seo->hasDestinationPageOption('/etudes-de-cas/'.$caseStudy->slug));
+
+        $course = Course::published()->firstOrFail();
+        $this->assertTrue($seo->hasDestinationPageOption('/formations/'.$course->slug));
+
+        $post = Post::published()->firstOrFail();
+        $this->assertTrue($seo->hasDestinationPageOption('/blog/'.$post->slug));
+
+        $redirect = Redirect::create([
+            'from_path' => '/ancienne-landing-vide',
+            'to_url' => '',
+            'status_code' => 301,
+            'is_active' => true,
+        ]);
+        $redirect->refresh();
+        $this->assertSame('/', $redirect->to_url);
+        $this->get('/ancienne-landing-vide')->assertRedirect('/')->assertStatus(301);
+
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+        $this->actingAs($admin)->get('/admin/redirects/create')
+            ->assertOk()
+            ->assertSee('Choisir une page du site (recherche)');
+        $this->actingAs($admin)->get('/admin/seo-not-found-logs')->assertOk();
+    }
 }
