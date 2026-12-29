@@ -679,12 +679,16 @@
                                 <input type="range" min="6" max="24" step="1" wire:model.live="design.item_gap" class="w-full accent-[#2563eb]">
                             </label>
                             <label class="block">
+                                <div class="flex justify-between mb-1"><span>Espacement entre puces</span><strong>{{ $design['bullet_gap'] ?? 4 }} px</strong></div>
+                                <input type="range" min="1" max="10" step="1" wire:model.live="design.bullet_gap" class="w-full accent-[#2563eb]">
+                            </label>
+                            <label class="block">
                                 <div class="flex justify-between mb-1"><span>Taille du texte</span><strong>{{ $design['font_size_scale'] ?? 100 }}%</strong></div>
                                 <input type="range" min="85" max="115" step="1" wire:model.live="design.font_size_scale" class="w-full accent-[#2563eb]">
                             </label>
                             <label class="block">
-                                <div class="flex justify-between mb-1"><span>Interligne</span><strong>{{ $design['line_height'] ?? 1.45 }}</strong></div>
-                                <input type="range" min="1.15" max="1.7" step="0.02" wire:model.live="design.line_height" class="w-full accent-[#2563eb]">
+                                <div class="flex justify-between mb-1"><span>Interligne</span><strong>{{ $design['line_height'] ?? 1.48 }}</strong></div>
+                                <input type="range" min="1.15" max="1.8" step="0.02" wire:model.live="design.line_height" class="w-full accent-[#2563eb]">
                             </label>
                             <label class="block">
                                 <div class="flex justify-between mb-1"><span>Marge haute (Top)</span><strong>{{ $design['margin_top_mm'] ?? 16 }} mm</strong></div>
@@ -738,6 +742,25 @@
                                     <option value="bars">Barres de niveau</option>
                                     <option value="dots">Points (1-5)</option>
                                     <option value="ats-list">Texte pur ATS</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-[#374151] mb-1">Liens &amp; réseaux</label>
+                                <select wire:model.live="design.social_links_placement" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs">
+                                    <option value="ribbon">Dans le bandeau de contact</option>
+                                    <option value="icons-only">Icônes seules dans le bandeau</option>
+                                    <option value="sidebar">Section dédiée dans la sidebar</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-[#374151] mb-1">Style des tags</label>
+                                <select wire:model.live="design.tags_style" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs">
+                                    <option value="subtle">Épurés (gris perle)</option>
+                                    <option value="pills">Badges couleur accent</option>
+                                    <option value="text">Texte discret (séparés par ·)</option>
+                                    <option value="hidden">Masquer les tags</option>
                                 </select>
                             </div>
                         </div>

@@ -410,6 +410,7 @@ class CvSchemaService
                 'present' => 'Present',
                 'contact' => 'Contact',
                 'links' => 'Links',
+                'social_links' => 'Links & Social',
                 'profile' => 'Profile',
                 'mobility' => 'Availability / Mobility',
                 'key_figures' => 'Key Highlights',
@@ -419,6 +420,7 @@ class CvSchemaService
                 'present' => 'Actualidad',
                 'contact' => 'Contacto',
                 'links' => 'Enlaces',
+                'social_links' => 'Redes y Enlaces',
                 'profile' => 'Perfil',
                 'mobility' => 'Disponibilidad / Movilidad',
                 'key_figures' => 'Indicadores clave',
@@ -428,6 +430,7 @@ class CvSchemaService
                 'present' => 'Heute',
                 'contact' => 'Kontakt',
                 'links' => 'Links',
+                'social_links' => 'Links & Profile',
                 'profile' => 'Profil',
                 'mobility' => 'Verfügbarkeit / Mobilität',
                 'key_figures' => 'Kennzahlen',
@@ -437,6 +440,7 @@ class CvSchemaService
                 'present' => 'Aujourd’hui',
                 'contact' => 'Contact',
                 'links' => 'Liens',
+                'social_links' => 'Réseaux & Liens',
                 'profile' => 'Profil',
                 'mobility' => 'Disponibilité / Mobilité',
                 'key_figures' => 'Chiffres clés',
@@ -668,18 +672,21 @@ class CvSchemaService
             'page_format' => 'A4',
             'density' => 'balanced',
             'font_size_scale' => 100,
-            'line_height' => 1.45,
+            'line_height' => 1.48,
             'margin_mm' => 13,
             'margin_top_mm' => 16,
             'margin_bottom_mm' => 14,
             'sidebar_width' => 32,
             'section_gap' => 20,
             'item_gap' => 12,
+            'bullet_gap' => 4,
             'divider_style' => 'underline-thin',
             'date_format' => 'month_year',
             'show_photo' => true,
             'photo_shape' => 'rounded',
             'show_icons' => true,
+            'social_links_placement' => 'ribbon',
+            'tags_style' => 'subtle',
             'skills_style' => 'pills',
             'header_align' => 'left',
         ];
@@ -935,13 +942,14 @@ class CvSchemaService
             : 'balanced';
 
         $merged['font_size_scale'] = max(85, min(115, (int) ($merged['font_size_scale'] ?? 100)));
-        $merged['line_height'] = round(max(1.15, min(1.7, (float) ($merged['line_height'] ?? 1.45))), 2);
+        $merged['line_height'] = round(max(1.15, min(1.80, (float) ($merged['line_height'] ?? 1.48))), 2);
         $merged['margin_mm'] = max(6, min(24, (int) ($merged['margin_mm'] ?? 13)));
         $merged['margin_top_mm'] = max(8, min(28, (int) ($merged['margin_top_mm'] ?? 16)));
         $merged['margin_bottom_mm'] = max(8, min(28, (int) ($merged['margin_bottom_mm'] ?? 14)));
         $merged['sidebar_width'] = max(24, min(40, (int) ($merged['sidebar_width'] ?? 32)));
         $merged['section_gap'] = max(10, min(34, (int) ($merged['section_gap'] ?? 20)));
         $merged['item_gap'] = max(6, min(24, (int) ($merged['item_gap'] ?? 12)));
+        $merged['bullet_gap'] = max(1, min(10, (int) ($merged['bullet_gap'] ?? 4)));
         $merged['divider_style'] = in_array($merged['divider_style'], ['none', 'underline-thin', 'top-rule', 'accent-bar'], true)
             ? $merged['divider_style']
             : 'underline-thin';
@@ -955,6 +963,12 @@ class CvSchemaService
             ? $merged['photo_shape']
             : 'rounded';
         $merged['show_icons'] = (bool) ($merged['show_icons'] ?? true);
+        $merged['social_links_placement'] = in_array($merged['social_links_placement'] ?? 'ribbon', ['ribbon', 'icons-only', 'sidebar'], true)
+            ? $merged['social_links_placement']
+            : 'ribbon';
+        $merged['tags_style'] = in_array($merged['tags_style'] ?? 'subtle', ['subtle', 'pills', 'text', 'hidden'], true)
+            ? $merged['tags_style']
+            : 'subtle';
         $merged['skills_style'] = in_array($merged['skills_style'], ['pills', 'bars', 'dots', 'ats-list', 'bullet-list', 'grid-2'], true)
             ? $merged['skills_style']
             : 'pills';

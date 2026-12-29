@@ -3,6 +3,7 @@
     $items = array_values(array_filter($section['items'] ?? [], fn ($it) => (bool) ($it['enabled'] ?? true)));
     $dateFormat = $design['date_format'] ?? 'month_year';
     $skillsStyle = $design['skills_style'] ?? 'pills';
+    $tagsStyle = $design['tags_style'] ?? 'subtle';
     $hideHeading = $hideHeading ?? false;
     $useTimeline = ($useTimeline ?? false) && in_array($type, ['experience', 'education', 'volunteering'], true);
     $timelineVariant = $timelineVariant ?? 'hollow'; // hollow | solid
@@ -103,12 +104,16 @@
                                             @endforeach
                                         </ul>
                                     @endif
-                                    @if (count($tags) > 0)
-                                        <div class="cv-tags">
-                                            @foreach ($tags as $tag)
-                                                <span class="cv-tag">{{ $tag }}</span>
-                                            @endforeach
-                                        </div>
+                                    @if (count($tags) > 0 && $tagsStyle !== 'hidden')
+                                        @if ($tagsStyle === 'text')
+                                            <div class="cv-tags cv-tags--text">{{ implode(' · ', $tags) }}</div>
+                                        @else
+                                            <div class="cv-tags {{ $tagsStyle === 'subtle' ? 'cv-tags--subtle' : '' }}">
+                                                @foreach ($tags as $tag)
+                                                    <span class="cv-tag">{{ $tag }}</span>
+                                                @endforeach
+                                            </div>
+                                        @endif
                                     @endif
                                 </div>
                                 @break
@@ -182,12 +187,16 @@
                                     @if (filled($item['description'] ?? ''))
                                         <p class="cv-item-desc">{!! $schema->formatRichText($item['description'] ?? '') !!}</p>
                                     @endif
-                                    @if (count($tags) > 0)
-                                        <div class="cv-tags">
-                                            @foreach ($tags as $tag)
-                                                <span class="cv-tag">{{ $tag }}</span>
-                                            @endforeach
-                                        </div>
+                                    @if (count($tags) > 0 && $tagsStyle !== 'hidden')
+                                        @if ($tagsStyle === 'text')
+                                            <div class="cv-tags cv-tags--text">{{ implode(' · ', $tags) }}</div>
+                                        @else
+                                            <div class="cv-tags {{ $tagsStyle === 'subtle' ? 'cv-tags--subtle' : '' }}">
+                                                @foreach ($tags as $tag)
+                                                    <span class="cv-tag">{{ $tag }}</span>
+                                                @endforeach
+                                            </div>
+                                        @endif
                                     @endif
                                 </div>
                                 @break

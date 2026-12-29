@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 use Symfony\Component\Process\Process;
@@ -152,6 +154,8 @@ class CvPdfExportService
 
             [$photoPath, $tempPhoto] = $this->resolvePhotoPathForMpdf($resume, $tempDir);
 
+            $fontConfig = $this->buildMpdfFontConfig((string) ($design['font_pairing'] ?? 'jakarta-jakarta'));
+
             $html = view('cv.mpdf.document', [
                 'resume' => $resume,
                 'basics' => $basics,
@@ -162,6 +166,8 @@ class CvPdfExportService
                 'photoPath' => $photoPath,
                 'schema' => $this->schema,
                 'pdfService' => $this,
+                'headingFont' => $fontConfig['heading_font'],
+                'bodyFont' => $fontConfig['body_font'],
             ])->render();
 
             $fullBleed = in_array($template, ['timeline-ribbon', 'modern-left', 'modern-right', 'executive', 'tech-compact', 'organic-timeline'], true);
@@ -174,7 +180,9 @@ class CvPdfExportService
                 'format' => $isLetter ? 'Letter' : 'A4',
                 'orientation' => 'P',
                 'tempDir' => $tempDir,
-                'default_font' => ($design['font_pairing'] ?? '') === 'merriweather-inter' ? 'dejavuserif' : 'dejavusans',
+                'fontDir' => $fontConfig['fontDir'],
+                'fontdata' => $fontConfig['fontdata'],
+                'default_font' => $fontConfig['default_font'],
                 'margin_left' => $padSideMm,
                 'margin_right' => $padSideMm,
                 'margin_top' => $padTopMm,
@@ -259,6 +267,128 @@ class CvPdfExportService
         $b = (int) round(hexdec(substr($c1, 4, 2)) * (1 - $w) + hexdec(substr($c2, 4, 2)) * $w);
 
         return sprintf('#%02x%02x%02x', $r, $g, $b);
+    }
+
+    /**
+     * Registers bundled static OFL TrueType fonts for mPDF when present on disk.
+     *
+     * @return array{fontDir: array<int, string>, fontdata: array<string, mixed>, default_font: string, heading_font: string, body_font: string}
+     */
+    private function buildMpdfFontConfig(string $fontPairing): array
+    {
+        $defaultConfig = (new ConfigVariables())->getDefaults();
+        $defaultFontConfig = (new FontVariables())->getDefaults();
+
+        $fontDir = $defaultConfig['fontDir'];
+        $fontdata = $defaultFontConfig['fontdata'];
+
+        $cvFontDir = resource_path('fonts/cv');
+        $available = [];
+
+        if (is_dir($cvFontDir)) {
+            $fontDir[] = $cvFontDir;
+
+            $families = [
+                'jakarta' => [
+                    'R' => 'PlusJakartaSans-Regular.ttf',
+                    'B' => 'PlusJakartaSans-Bold.ttf',
+                    'I' => 'PlusJakartaSans-Italic.ttf',
+                    'BI' => 'PlusJakartaSans-BoldItalic.ttf',
+                ],
+                'inter' => [
+                    'R' => 'Inter-Regular.ttf',
+                    'B' => 'Inter-Bold.ttf',
+                    'I' => 'Inter-Italic.ttf',
+                    'BI' => 'Inter-BoldItalic.ttf',
+                ],
+                'dmsans' => [
+                    'R' => 'DMSans-Regular.ttf',
+                    'B' => 'DMSans-Bold.ttf',
+                    'I' => 'DMSans-Italic.ttf',
+                    'BI' => 'DMSans-BoldItalic.ttf',
+                ],
+                'merriweather' => [
+                    'R' => 'Merriweather-Regular.ttf',
+                    'B' => 'Merriweather-Bold.ttf',
+                    'I' => 'Merriweather-Italic.ttf',
+                    'BI' => 'Merriweather-BoldItalic.ttf',
+                ],
+            ];
+
+            foreach ($families as $key => $files) {
+                if (is_file($cvFontDir.DIRECTORY_SEPARATOR.$files['R']) && is_file($cvFontDir.DIRECTORY_SEPARATOR.$files['B'])) {
+                    $entry = [
+                        'R' => $files['R'],
+                        'B' => $files['B'],
+                    ];
+                    if (is_file($cvFontDir.DIRECTORY_SEPARATOR.$files['I'])) {
+                        $entry['I'] = $files['I'];
+                    }
+                    if (is_file($cvFontDir.DIRECTORY_SEPARATOR.$files['BI'])) {
+                        $entry['BI'] = $files['BI'];
+                    }
+                    $fontdata[$key] = $entry;
+                    $available[$key] = true;
+                }
+            }
+        }
+
+        $sansFallback = isset($available['jakarta'])
+            ? 'jakarta'
+            : (isset($available['inter']) ? 'inter' : 'dejavusans');
+        $interFallback = isset($available['inter']) ? 'inter' : $sansFallback;
+
+        [$heading, $body] = match ($fontPairing) {
+            'merriweather-inter' => [
+                isset($available['merriweather']) ? 'merriweather' : 'dejavuserif',
+                $interFallback,
+            ],
+            'inter-inter' => [$interFallback, $interFallback],
+            'dmsans-inter' => [
+                isset($available['dmsans']) ? 'dmsans' : $sansFallback,
+                $interFallback,
+            ],
+            'syne-jakarta' => [$sansFallback, $sansFallback],
+            'jetbrains-inter' => [$interFallback, $interFallback],
+            default => [$sansFallback, $sansFallback],
+        };
+
+        return [
+            'fontDir' => $fontDir,
+            'fontdata' => $fontdata,
+            'default_font' => $body,
+            'heading_font' => $heading,
+            'body_font' => $body,
+        ];
+    }
+
+    /**
+     * Generates a crisp vector SVG icon data-URI tinted for mPDF rendering.
+     */
+    public function svgIconDataUri(string $icon, string $hexColor = '#2563eb'): string
+    {
+        $color = $this->schema->sanitizeHexColor($hexColor, '#2563eb');
+        $icon = strtolower(trim($icon));
+
+        $inner = match ($icon) {
+            'mail' => '<rect width="20" height="16" x="2" y="4" rx="2" fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+            'phone' => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+            'location' => '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="10" r="3" fill="none" stroke="'.$color.'" stroke-width="2"/>',
+            'mobility' => '<circle cx="12" cy="12" r="10" fill="none" stroke="'.$color.'" stroke-width="2"/><path d="m16 12-4-4-4 4" fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 16V8" fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+            'globe' => '<circle cx="12" cy="12" r="10" fill="none" stroke="'.$color.'" stroke-width="2"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" fill="none" stroke="'.$color.'" stroke-width="2"/><path d="M2 12h20" fill="none" stroke="'.$color.'" stroke-width="2"/>',
+            'linkedin' => '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6ZM2 9h4v12H2z" fill="'.$color.'"/><circle cx="4" cy="4" r="2" fill="'.$color.'"/>',
+            'github' => '<path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.56 2.35 1.11 2.92.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.35 9.35 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z" fill="'.$color.'"/>',
+            'twitter', 'x' => '<path d="M18.9 2H22l-6.77 7.74L23.2 22h-6.24l-4.89-6.4L6.47 22H3.36l7.24-8.28L1 2h6.4l4.42 5.84L18.9 2Zm-1.09 18h1.73L6.48 3.9H4.63L17.81 20Z" fill="'.$color.'"/>',
+            'youtube' => '<path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33Z" fill="none" stroke="'.$color.'" stroke-width="2" stroke-linejoin="round"/><path d="m9.75 15.02 5.75-3.27-5.75-3.27v6.54Z" fill="'.$color.'"/>',
+            'instagram' => '<rect width="20" height="20" x="2" y="2" rx="5" fill="none" stroke="'.$color.'" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="'.$color.'" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="'.$color.'"/>',
+            'behance' => '<path d="M3 7h5.2a2.8 2.8 0 0 1 0 5.6H3V7Zm0 5.6h5.8a2.9 2.9 0 0 1 0 5.8H3v-5.8ZM15 8h5M14.5 14a3.5 3.5 0 1 1 7 0h-7Zm0 0c0 2 1.5 3.5 3.7 3.5 1.3 0 2.3-.5 2.9-1.2" fill="none" stroke="'.$color.'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+            'dribbble' => '<circle cx="12" cy="12" r="10" fill="none" stroke="'.$color.'" stroke-width="2"/><path d="M19.13 5.09C15.22 9.14 10 10.44 2.25 10.94M21.75 12.84c-6.62-1.41-12.14 1-16.38 6.32M8.56 2.75c4.37 6 6 9.42 8 17.72" fill="none" stroke="'.$color.'" stroke-width="1.8"/>',
+            default => '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+        };
+
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'.$inner.'</svg>';
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
     private function renderWithGotenberg(string $html, bool $isLetter): ?string
@@ -381,6 +511,8 @@ class CvPdfExportService
             $locale = $resume->locale ?: 'fr';
             $isLetter = ($design['page_format'] ?? 'A4') === 'letter';
 
+            $fontConfig = $this->buildMpdfFontConfig((string) ($design['font_pairing'] ?? 'jakarta-jakarta'));
+
             $html = view('cv.mpdf.cover-letter', [
                 'resume' => $resume,
                 'letter' => $letter,
@@ -389,6 +521,8 @@ class CvPdfExportService
                 'locale' => $locale,
                 'schema' => $this->schema,
                 'pdfService' => $this,
+                'headingFont' => $fontConfig['heading_font'],
+                'bodyFont' => $fontConfig['body_font'],
             ])->render();
 
             $mpdf = new Mpdf([
@@ -396,7 +530,9 @@ class CvPdfExportService
                 'format' => $isLetter ? 'Letter' : 'A4',
                 'orientation' => 'P',
                 'tempDir' => $tempDir,
-                'default_font' => ($design['font_pairing'] ?? '') === 'merriweather-inter' ? 'dejavuserif' : 'dejavusans',
+                'fontDir' => $fontConfig['fontDir'],
+                'fontdata' => $fontConfig['fontdata'],
+                'default_font' => $fontConfig['default_font'],
                 'margin_left' => 0,
                 'margin_right' => 0,
                 'margin_top' => 0,

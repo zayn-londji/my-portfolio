@@ -779,8 +779,8 @@ class CvStudioEditor extends Component
             if (in_array($k, [
                 'primary_color', 'accent_color', 'sidebar_bg', 'font_pairing',
                 'skills_style', 'photo_shape', 'sidebar_width',
-                'divider_style', 'section_gap', 'item_gap', 'show_photo', 'show_icons',
-                'margin_top_mm', 'margin_bottom_mm',
+                'divider_style', 'section_gap', 'item_gap', 'bullet_gap', 'show_photo', 'show_icons',
+                'margin_top_mm', 'margin_bottom_mm', 'social_links_placement', 'tags_style',
             ], true)) {
                 $this->design[$k] = $v;
             }
@@ -813,28 +813,31 @@ class CvStudioEditor extends Component
 
         if ($density === 'compact') {
             $this->design['font_size_scale'] = 93;
-            $this->design['line_height'] = 1.32;
+            $this->design['line_height'] = 1.38;
             $this->design['margin_mm'] = 10;
             $this->design['margin_top_mm'] = 12;
             $this->design['margin_bottom_mm'] = 11;
             $this->design['section_gap'] = 14;
-            $this->design['item_gap'] = 8;
+            $this->design['item_gap'] = 9;
+            $this->design['bullet_gap'] = 2;
         } elseif ($density === 'airy') {
-            $this->design['font_size_scale'] = 104;
-            $this->design['line_height'] = 1.54;
+            $this->design['font_size_scale'] = 100;
+            $this->design['line_height'] = 1.58;
             $this->design['margin_mm'] = 16;
             $this->design['margin_top_mm'] = 20;
             $this->design['margin_bottom_mm'] = 18;
             $this->design['section_gap'] = 26;
-            $this->design['item_gap'] = 15;
+            $this->design['item_gap'] = 17;
+            $this->design['bullet_gap'] = 6;
         } else {
-            $this->design['font_size_scale'] = 100;
-            $this->design['line_height'] = 1.45;
+            $this->design['font_size_scale'] = 97;
+            $this->design['line_height'] = 1.48;
             $this->design['margin_mm'] = 13;
             $this->design['margin_top_mm'] = 16;
             $this->design['margin_bottom_mm'] = 14;
             $this->design['section_gap'] = 20;
-            $this->design['item_gap'] = 12;
+            $this->design['item_gap'] = 13;
+            $this->design['bullet_gap'] = 4;
         }
 
         $this->persist();

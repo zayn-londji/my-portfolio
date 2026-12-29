@@ -20,6 +20,7 @@
         --cv-sidebar-w: {{ (int) ($design['sidebar_width'] ?? 32) }}%;
         --cv-section-gap: {{ (int) ($design['section_gap'] ?? 20) }}px;
         --cv-item-gap: {{ (int) ($design['item_gap'] ?? 12) }}px;
+        --cv-bullet-gap: {{ (int) ($design['bullet_gap'] ?? 4) }}px;
         --cv-rule: color-mix(in srgb, var(--cv-primary) 16%, transparent);
 
         box-sizing: border-box;
@@ -102,6 +103,27 @@
         align-items: center;
         gap: 6px;
         line-height: 1.3;
+    }
+
+    .cv-contact-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 9999px;
+        background: color-mix(in srgb, var(--cv-accent) 9%, transparent);
+        border: 1px solid color-mix(in srgb, var(--cv-accent) 24%, transparent);
+        color: var(--cv-accent);
+    }
+
+    .cv-sidebar-socials .cv-contact-list {
+        font-size: 0.8em;
+        color: var(--cv-text);
+    }
+    .cv-sidebar-socials .cv-icon {
+        color: var(--cv-accent);
+        opacity: 1;
     }
 
     /* Vertical Rhythm — Loi de proximité typographique */
@@ -240,7 +262,7 @@
     }
 
     .cv-bullets li {
-        margin-bottom: 3px;
+        margin-bottom: var(--cv-bullet-gap);
         font-size: 0.88em;
         line-height: var(--cv-lh);
     }
@@ -265,6 +287,24 @@
         color: var(--cv-accent);
         border: 1px solid color-mix(in srgb, var(--cv-accent) 22%, transparent);
         line-height: 1.35;
+    }
+
+    .cv-tags--subtle .cv-tag {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+        font-weight: 500;
+    }
+
+    .cv-tags--text {
+        display: block;
+        font-size: 0.74em;
+        color: var(--cv-muted);
+        letter-spacing: 0.01em;
+    }
+
+    .cv-tags--hidden {
+        display: none;
     }
 
     /* Timeline verticale professionnelle (zéro trait dans les nœuds creux) */
@@ -530,10 +570,10 @@
         line-height: 1.46;
     }
     .cv-tpl-timeline-ribbon .cv-tr-ribbon {
-        border-top: 1.5px solid var(--cv-accent);
-        border-bottom: 1.5px solid var(--cv-accent);
-        padding: 7px var(--cv-margin);
-        background: #ffffff;
+        border-top: 1px solid color-mix(in srgb, var(--cv-accent) 32%, transparent);
+        border-bottom: 1px solid color-mix(in srgb, var(--cv-accent) 32%, transparent);
+        padding: 9px var(--cv-margin);
+        background: #fafcff;
     }
     .cv-tpl-timeline-ribbon .cv-tr-ribbon .cv-contact-list {
         justify-content: center;

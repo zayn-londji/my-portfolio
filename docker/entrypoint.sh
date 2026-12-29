@@ -30,6 +30,8 @@ su -s /bin/sh www-data -c "php artisan optimize:clear"
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     echo "[entrypoint] Running database migrations..."
     su -s /bin/sh www-data -c "php artisan migrate --force"
+    echo "[entrypoint] Ensuring default admin Master CV is seeded..."
+    su -s /bin/sh www-data -c "php artisan db:seed --class=ZaynMasterResumeSeeder --force"
 fi
 
 # Warm production caches

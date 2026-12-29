@@ -317,6 +317,41 @@ class CvStudioTest extends TestCase
         ]);
         $multiPdfBytes = app(CvPdfExportService::class)->generatePdfBytes($resume);
         $this->assertStringStartsWith('%PDF', $multiPdfBytes);
+
+        // Verify sidebar social placement, subtle tags, bullet gap and bundled fonts
+        $resume->update([
+            'design' => array_merge($resume->resolvedDesign(), [
+                'social_links_placement' => 'sidebar',
+                'tags_style' => 'subtle',
+                'bullet_gap' => 5,
+                'font_pairing' => 'jakarta-jakarta',
+            ]),
+        ]);
+        $sidebarSocialPdf = app(CvPdfExportService::class)->generatePdfBytes($resume);
+        $this->assertStringStartsWith('%PDF', $sidebarSocialPdf);
+    }
+
+    public function test_zayn_master_resume_seeder_is_idempotent_and_preserves_manual_edits(): void
+    {
+        $admin = User::where('email', 'contact@zaynlondji.com')->first()
+            ?? User::factory()->create(['is_admin' => true, 'email' => 'contact@zaynlondji.com']);
+
+        // Remove any pre-existing master inside the transaction to test fresh seeding
+        Resume::withTrashed()->where('user_id', $admin->id)->where('is_master', true)->forceDelete();
+        Resume::withTrashed()->where('uuid', \Database\Seeders\ZaynMasterResumeSeeder::MASTER_UUID)->forceDelete();
+
+        $seeded = \Database\Seeders\ZaynMasterResumeSeeder::seedForAdmin(forceUpdate: false);
+        $this->assertNotNull($seeded);
+        $this->assertTrue((bool) $seeded->is_master);
+        $this->assertSame(1, $seeded->coverLetters()->count());
+        $this->assertSame(\Database\Seeders\ZaynMasterResumeSeeder::MASTER_UUID, $seeded->uuid);
+
+        $seeded->update(['title' => 'Titre Personnalisé Prod']);
+
+        $reseeded = \Database\Seeders\ZaynMasterResumeSeeder::seedForAdmin(forceUpdate: false);
+        $this->assertSame($seeded->id, $reseeded->id);
+        $this->assertSame('Titre Personnalisé Prod', $reseeded->fresh()->title);
+        $this->assertSame(1, $reseeded->coverLetters()->count());
     }
 
     public function test_pdf_export_falls_back_gracefully_when_driver_is_print(): void
@@ -347,14 +382,20 @@ class CvStudioTest extends TestCase
             ->set('design.divider_style', 'top-rule')
             ->set('design.skills_style', 'grid-2')
             ->set('design.margin_top_mm', 22)
-            ->set('design.margin_bottom_mm', 19);
+            ->set('design.margin_bottom_mm', 19)
+            ->set('design.bullet_gap', 5)
+            ->set('design.social_links_placement', 'sidebar')
+            ->set('design.tags_style', 'subtle');
 
         $resume->refresh();
         $this->assertSame('CV CMO Édité', $resume->title);
         $this->assertSame('timeline-ribbon', $resume->template);
         $this->assertSame('airy', $resume->design['density']);
         $this->assertSame(26, $resume->design['section_gap']);
-        $this->assertSame(15, $resume->design['item_gap']);
+        $this->assertSame(17, $resume->design['item_gap']);
+        $this->assertSame(5, $resume->design['bullet_gap']);
+        $this->assertSame('sidebar', $resume->design['social_links_placement']);
+        $this->assertSame('subtle', $resume->design['tags_style']);
         $this->assertSame(22, $resume->design['margin_top_mm']);
         $this->assertSame(19, $resume->design['margin_bottom_mm']);
         $this->assertSame('top-rule', $resume->design['divider_style']);

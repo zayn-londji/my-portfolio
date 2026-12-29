@@ -6,7 +6,9 @@
     $textColor = $design['text_color'] ?? '#1f2937';
     $mutedColor = $design['muted_color'] ?? '#5b6472';
     $ruleColor = $pdfService->mixHex($primary, '#ffffff', 0.82);
-    $bodyFont = ($design['font_pairing'] ?? '') === 'merriweather-inter' ? 'dejavuserif' : 'dejavusans';
+    $hFont = $headingFont ?? (($design['font_pairing'] ?? '') === 'merriweather-inter' ? 'dejavuserif' : 'dejavusans');
+    $bFont = $bodyFont ?? 'dejavusans';
+    $lh = max(1.30, min(1.85, (float) ($design['line_height'] ?? 1.54)));
     $marginMm = max(12, min(24, (int) ($design['margin_mm'] ?? 16)));
     $marginTopMm = max(12, min(28, (int) ($design['margin_top_mm'] ?? 16)));
     $marginBottomMm = max(12, min(28, (int) ($design['margin_bottom_mm'] ?? 14)));
@@ -15,12 +17,12 @@
         fn (string $p): bool => trim($p) !== ''
     ));
 
-    $contactParts = array_filter([
-        $basics['email'] ?? '',
-        $basics['phone'] ?? '',
-        $basics['location'] ?? '',
-        $schema->shortDisplayUrl($basics['website'] ?? ''),
-    ]);
+    $contactItems = array_values(array_filter([
+        filled($basics['email'] ?? '') ? ['icon' => 'mail', 'label' => $basics['email']] : null,
+        filled($basics['phone'] ?? '') ? ['icon' => 'phone', 'label' => $basics['phone']] : null,
+        filled($basics['location'] ?? '') ? ['icon' => 'location', 'label' => $basics['location']] : null,
+        filled($basics['website'] ?? '') ? ['icon' => 'globe', 'label' => $schema->shortDisplayUrl($basics['website'])] : null,
+    ]));
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale ?? 'fr' }}">
@@ -28,10 +30,10 @@
     <meta charset="utf-8">
     <style>
         body {
-            font-family: {{ $bodyFont }};
-            font-size: 9.8pt;
+            font-family: {{ $bFont }};
+            font-size: 9.6pt;
             color: {{ $textColor }};
-            line-height: 1.56;
+            line-height: {{ round($lh + 0.08, 2) }};
             margin: 0;
             padding: 0;
         }
@@ -40,21 +42,21 @@
 </head>
 <body>
     {{-- Accent Top Rule matching CV --}}
-    <div style="background-color: {{ $accent }}; height: 4pt; font-size: 1pt;">&nbsp;</div>
+    <div style="background-color: {{ $accent }}; height: 4pt; font-size: 0; line-height: 0;"></div>
 
     <div style="padding: {{ $marginTopMm }}mm {{ $marginMm }}mm {{ $marginBottomMm }}mm {{ $marginMm }}mm;">
         {{-- Sender Header --}}
         <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; border-bottom: 0.75pt solid {{ $ruleColor }};">
             <tr>
                 <td valign="bottom" style="padding-bottom: 10pt;">
-                    <div style="font-size: 19pt; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
+                    <div style="font-family: {{ $hFont }}; font-size: 19pt; font-weight: bold; color: {{ $primary }}; line-height: 1.08;">{{ $basics['full_name'] ?: 'Votre Nom' }}</div>
                     @if (filled($basics['headline'] ?? ''))
-                        <div style="font-size: 9.8pt; font-weight: bold; color: {{ $accent }}; margin-top: 3pt;">{{ $basics['headline'] }}</div>
+                        <div style="font-family: {{ $hFont }}; font-size: 9.6pt; font-weight: bold; color: {{ $accent }}; margin-top: 3pt;">{{ $basics['headline'] }}</div>
                     @endif
                 </td>
-                <td align="right" valign="bottom" style="padding-bottom: 10pt; font-size: 7.9pt; color: {{ $mutedColor }}; line-height: 1.45;">
-                    @foreach ($contactParts as $cp)
-                        <div>{{ $cp }}</div>
+                <td align="right" valign="bottom" style="padding-bottom: 10pt; font-size: 7.9pt; color: {{ $mutedColor }}; line-height: 1.55;">
+                    @foreach ($contactItems as $cp)
+                        <div>{{ $cp['label'] }}&nbsp;<img src="{{ $pdfService->svgIconDataUri($cp['icon'], $accent) }}" style="width: 8pt; height: 8pt; vertical-align: middle;" alt=""></div>
                     @endforeach
                 </td>
             </tr>
