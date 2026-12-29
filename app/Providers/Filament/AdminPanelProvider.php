@@ -10,6 +10,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -29,10 +30,23 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('Zayn LONDJI · Admin')
+            ->brandLogo(fn () => view('filament.brand.logo'))
+            ->darkModeBrandLogo(fn () => view('filament.brand.logo', ['dark' => true]))
+            ->brandLogoHeight('2rem')
+            ->favicon(asset('images/brand/favicon-bleu.svg'))
+            ->font('Plus Jakarta Sans')
+            ->spa()
             ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('16.75rem')
+            ->collapsedSidebarWidth('4.75rem')
+            ->maxContentWidth(Width::ScreenTwoExtraLarge)
             ->colors([
-                'primary' => Color::Blue,
+                'primary' => Color::hex('#2563eb'),
                 'gray' => Color::Slate,
+                'info' => Color::Sky,
+                'success' => Color::Emerald,
+                'warning' => Color::Amber,
+                'danger' => Color::Rose,
             ])
             ->navigationGroups([
                 'Ventes & CRM',
@@ -70,6 +84,14 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): string => view('filament.styles.admin-shell')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
+                fn (): string => view('filament.partials.topbar-quick-actions')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::SIDEBAR_FOOTER,
+                fn (): string => view('filament.partials.sidebar-footer')->render(),
             );
     }
 }

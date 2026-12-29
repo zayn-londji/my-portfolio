@@ -34,7 +34,11 @@ class AdminPanelTest extends TestCase
     {
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
 
-        $this->actingAs($admin)->get('/admin')->assertOk();
+        $this->actingAs($admin)->get('/admin')
+            ->assertOk()
+            ->assertSee('zl-brand-logo', false)
+            ->assertSee('zl-quick-create', false)
+            ->assertSee('fi-body-has-sidebar-collapsible-on-desktop', false);
         $this->actingAs($admin)->get('/admin/courses')->assertOk();
         $this->actingAs($admin)->get('/admin/posts')->assertOk();
         $this->actingAs($admin)->get('/admin/case-studies')->assertOk();
