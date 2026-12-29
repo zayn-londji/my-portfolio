@@ -47,6 +47,13 @@ class SiteSettings extends Page implements HasSchemas
             'site_name' => $settings['site_name'],
             'site_tagline' => $settings['site_tagline'],
             'contact_email' => $settings['contact_email'],
+            'legal_publisher_name' => $settings['legal_publisher_name'],
+            'legal_publisher_status' => $settings['legal_publisher_status'],
+            'legal_address' => $settings['legal_address'],
+            'legal_host' => $settings['legal_host'],
+            'legal_privacy_content' => $settings['legal_privacy_content'],
+            'legal_cookies_content' => $settings['legal_cookies_content'],
+            'legal_notice_content' => $settings['legal_notice_content'],
             'whatsapp_number' => $settings['whatsapp_number'],
             'booking_url' => $settings['booking_url'],
             'header_cta_label' => $settings['header_cta_label'],
@@ -485,6 +492,26 @@ class SiteSettings extends Page implements HasSchemas
                                             ->label('Meta Description par défaut')
                                             ->rows(3)
                                             ->maxLength(320),
+                                    ]),
+                            ]),
+                        Tab::make('Confidentialité & légal')
+                            ->icon(Heroicon::OutlinedShieldCheck)
+                            ->schema([
+                                Section::make('Informations légales à compléter')
+                                    ->description('Ces informations alimentent les pages publiques. Remplacez chaque mention « à compléter » avant la mise en production.')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('legal_publisher_name')->label('Éditeur')->required(),
+                                        TextInput::make('legal_publisher_status')->label('Statut juridique')->required(),
+                                        Textarea::make('legal_address')->label('Adresse professionnelle')->rows(2)->required(),
+                                        Textarea::make('legal_host')->label('Hébergeur (nom, adresse, contact)')->rows(2)->required(),
+                                    ]),
+                                Section::make('Textes des pages publiques')
+                                    ->description('Contenu en Markdown. Les pages Politique de confidentialité, Cookies et Mentions légales sont accessibles depuis le footer.')
+                                    ->schema([
+                                        Textarea::make('legal_privacy_content')->label('Politique de confidentialité')->rows(18)->required(),
+                                        Textarea::make('legal_cookies_content')->label('Politique de cookies')->rows(12)->required(),
+                                        Textarea::make('legal_notice_content')->label('Mentions légales')->rows(12)->required(),
                                     ]),
                             ]),
                     ]),

@@ -31,6 +31,9 @@ Route::get('/blog/{post}', [SiteController::class, 'showPost'])->name('blog.show
 
 Route::get('/a-propos', [SiteController::class, 'about'])->name('about');
 Route::get('/contact', [SiteController::class, 'contact'])->name('contact');
+Route::get('/confidentialite', [SiteController::class, 'legalPage'])->defaults('page', 'confidentialite')->name('legal.privacy');
+Route::get('/cookies', [SiteController::class, 'legalPage'])->defaults('page', 'cookies')->name('legal.cookies');
+Route::get('/mentions-legales', [SiteController::class, 'legalPage'])->defaults('page', 'mentions-legales')->name('legal.notices');
 
 // Tunnel de commande & Paiements (PayPal Business + Fapshi Mobile Money)
 Route::prefix('commander')->name('checkout.')->group(function () {

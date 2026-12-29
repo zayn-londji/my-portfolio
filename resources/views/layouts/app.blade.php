@@ -2,9 +2,6 @@
     $site = \App\Models\SiteSetting::allKeyed();
     $seo = app(\App\Services\SeoService::class);
     $tracking = app(\App\Services\TrackingService::class);
-    $trackingHead = $tracking->headHtml(request());
-    $trackingBodyStart = $tracking->bodyStartHtml(request());
-    $trackingBodyEnd = $tracking->bodyEndHtml(request());
     $contactEmail = $site['contact_email'] ?: 'hello@zaynlondji.com';
     $bookingUrl = filled($site['booking_url'] ?? null) ? $site['booking_url'] : route('contact');
     $announcementOn = filter_var($site['announcement_enabled'] ?? false, FILTER_VALIDATE_BOOLEAN) && filled($site['announcement_text'] ?? null);
@@ -89,14 +86,8 @@
     <script type="application/ld+json">{!! json_encode($seo->globalJsonLd(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     @stack('json_ld')
 
-    @if ($trackingHead !== '')
-        {!! $trackingHead !!}
-    @endif
 </head>
 <body class="bg-[#f5f5e9] text-[#0d1118] antialiased selection:bg-[#2563eb] selection:text-white">
-    @if ($trackingBodyStart !== '')
-        {!! $trackingBodyStart !!}
-    @endif
     @if ($announcementOn)
         <div class="bg-[#0d1118] text-white text-center text-xs py-2.5 px-4 border-b border-white/10">
             @if (filled($site['announcement_url'] ?? null))
@@ -302,12 +293,70 @@
                 </span>
                 <p class="pb-3 text-xs text-[#9c9c9c]">© {{ date('Y') }} Zayn LONDJI · Tous droits réservés.</p>
             </div>
+            <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs text-[#737373]">
+                <a href="{{ route('legal.privacy') }}" class="hover:text-[#2563eb]">Confidentialité</a>
+                <a href="{{ route('legal.cookies') }}" class="hover:text-[#2563eb]">Cookies</a>
+                <a href="{{ route('legal.notices') }}" class="hover:text-[#2563eb]">Mentions légales</a>
+                <button type="button" data-open-cookie-settings class="hover:text-[#2563eb]">Gérer mes cookies</button>
+            </div>
         </div>
     </footer>
 
     @livewireScripts
-    @if ($trackingBodyEnd !== '')
-        {!! $trackingBodyEnd !!}
-    @endif
+    <template id="optional-tracking-scripts">{!! $tracking->headHtml(request()) !!}{!! $tracking->bodyStartHtml(request()) !!}{!! $tracking->bodyEndHtml(request()) !!}</template>
+    <section id="cookie-consent" class="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:right-5 sm:bottom-5 z-[100] sm:w-[min(30rem,calc(100vw-2.5rem))] rounded-3xl border border-black/10 bg-white p-5 sm:p-6 shadow-2xl" role="dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description" hidden>
+        <div class="flex items-start justify-between gap-4">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#2563eb]">Vos choix</p>
+                <h2 id="cookie-title" class="mt-1 text-lg font-bold text-[#0d1118]">Votre confidentialité compte</h2>
+            </div>
+            <button type="button" data-close-cookie-settings class="grid size-10 shrink-0 place-items-center rounded-full bg-[#f5f5e9] text-xl" aria-label="Fermer les préférences">×</button>
+        </div>
+        <p id="cookie-description" class="mt-3 text-sm leading-6 text-[#555]">Les traceurs optionnels servent à mesurer l’audience et les campagnes. Vous pouvez les accepter ou les refuser. Les outils restent désactivés sans votre accord. <a href="{{ route('legal.cookies') }}" class="underline underline-offset-2">En savoir plus</a>.</p>
+        <div class="mt-5 flex flex-col sm:flex-row gap-2">
+            <button type="button" data-cookie-choice="accept" class="min-h-11 flex-1 rounded-full bg-[#2563eb] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1d4ed8]">Tout accepter</button>
+            <button type="button" data-cookie-choice="reject" class="min-h-11 flex-1 rounded-full border border-[#0d1118]/15 px-4 py-3 text-sm font-semibold text-[#0d1118] hover:bg-[#f5f5e9]">Tout refuser</button>
+        </div>
+    </section>
+    <script>
+        (() => {
+            const panel = document.getElementById('cookie-consent');
+            const storageKey = 'zl_cookie_choice';
+            let trackingLoaded = false;
+            const savedChoice = () => document.cookie.split('; ').find((item) => item.startsWith(storageKey + '='))?.split('=')[1];
+            const showPanel = () => { panel.hidden = false; };
+            const hidePanel = () => { panel.hidden = true; };
+            const saveChoice = (choice) => {
+                const previousChoice = savedChoice();
+                document.cookie = `${storageKey}=${choice}; max-age=${180 * 24 * 60 * 60}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+                hidePanel();
+                if (choice === 'accepted') loadTracking();
+                if (previousChoice === 'accepted' && choice === 'rejected') location.reload();
+            };
+            const loadTracking = () => {
+                if (trackingLoaded) return;
+                trackingLoaded = true;
+                const source = document.getElementById('optional-tracking-scripts');
+                const activate = (node, parent) => {
+                    if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'SCRIPT') {
+                        const script = document.createElement('script');
+                        [...node.attributes].forEach((attribute) => script.setAttribute(attribute.name, attribute.value));
+                        script.textContent = node.textContent;
+                        parent.appendChild(script);
+                        return;
+                    }
+                    const copy = node.cloneNode(false);
+                    parent.appendChild(copy);
+                    [...node.childNodes].forEach((child) => activate(child, copy));
+                };
+                [...source.content.childNodes].forEach((node) => activate(node, document.body));
+            };
+            if (!savedChoice()) showPanel();
+            if (savedChoice() === 'accepted') loadTracking();
+            document.querySelectorAll('[data-cookie-choice]').forEach((button) => button.addEventListener('click', () => saveChoice(button.dataset.cookieChoice === 'accept' ? 'accepted' : 'rejected')));
+            document.querySelectorAll('[data-open-cookie-settings]').forEach((button) => button.addEventListener('click', showPanel));
+            document.querySelectorAll('[data-close-cookie-settings]').forEach((button) => button.addEventListener('click', () => saveChoice('rejected')));
+        })();
+    </script>
 </body>
 </html>

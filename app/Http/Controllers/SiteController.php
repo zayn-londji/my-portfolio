@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CaseStudy;
 use App\Models\Course;
 use App\Models\Post;
+use App\Models\SiteSetting;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -122,5 +123,36 @@ class SiteController extends Controller
     public function contact(): View
     {
         return view('pages.contact');
+    }
+
+    public function legalPage(string $page): View
+    {
+        abort_unless(in_array($page, ['confidentialite', 'cookies', 'mentions-legales'], true), 404);
+
+        $contentKey = match ($page) {
+            'confidentialite' => 'legal_privacy_content',
+            'cookies' => 'legal_cookies_content',
+            default => 'legal_notice_content',
+        };
+        $title = match ($page) {
+            'confidentialite' => 'Politique de confidentialité',
+            'cookies' => 'Politique de cookies',
+            default => 'Mentions légales',
+        };
+
+        $content = (string) SiteSetting::get($contentKey, '');
+        if ($page === 'mentions-legales') {
+            $content = str_replace(
+                ['[[publisher]]', '[[status]]', '[[address]]', '[[host]]'],
+                [SiteSetting::get('legal_publisher_name'), SiteSetting::get('legal_publisher_status'), SiteSetting::get('legal_address'), SiteSetting::get('legal_host')],
+                $content,
+            );
+        }
+
+        return view('pages.legal', [
+            'title' => $title,
+            'content' => $content,
+            'page' => $page,
+        ]);
     }
 }
