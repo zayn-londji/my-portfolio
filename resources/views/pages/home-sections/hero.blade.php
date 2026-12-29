@@ -91,7 +91,8 @@
                     @if ($showHeroCard && $activeHeroCase)
                         <a href="{{ $heroCardHref }}" class="group w-full sm:w-[400px] rounded-[24px] bg-white/96 backdrop-blur-md text-[#242424] p-3.5 shadow-2xl border border-white/50 flex items-center gap-4 hover:-translate-y-1 transition-all duration-300">
                             <div class="size-20 rounded-[16px] overflow-hidden bg-[#0d1118] shrink-0 border border-black/5">
-                                <img src="{{ asset($activeHeroCase->cover_image ?: 'images/mockups/marius-feudjio.png') }}" alt="{{ $activeHeroCase->client_name }}" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                                @php $heroImgDims = app(\App\Services\SeoService::class)->imageDimensions($activeHeroCase->cover_image ?: 'images/mockups/marius-feudjio.webp'); @endphp
+                                <img src="{{ asset($activeHeroCase->cover_image ?: 'images/mockups/marius-feudjio.webp') }}" alt="{{ $activeHeroCase->client_name }}" @if(!empty($heroImgDims['width'])) width="{{ $heroImgDims['width'] }}" height="{{ $heroImgDims['height'] }}" @endif fetchpriority="high" decoding="async" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                             </div>
                             <div class="min-w-0 flex-1 pr-1">
                                 <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#242424] text-white text-[10px] font-semibold">

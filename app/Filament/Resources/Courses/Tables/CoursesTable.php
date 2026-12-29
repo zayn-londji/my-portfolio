@@ -50,6 +50,12 @@ class CoursesTable
                 IconColumn::make('is_featured')
                     ->label('Une')
                     ->boolean(),
+
+                TextColumn::make('robots_noindex')
+                    ->label('Indexation')
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Noindex' : 'Index')
+                    ->color(fn (bool $state): string => $state ? 'danger' : 'success'),
             ])
             ->filters([
                 TernaryFilter::make('is_published')->label('Publiée'),

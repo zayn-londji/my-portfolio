@@ -45,6 +45,12 @@ class CaseStudiesTable
                 ToggleColumn::make('is_hero_featured')
                     ->label('Hero'),
 
+                TextColumn::make('robots_noindex')
+                    ->label('Indexation')
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Noindex' : 'Index')
+                    ->color(fn (bool $state): string => $state ? 'danger' : 'success'),
+
                 TextColumn::make('published_at')
                     ->label('Publié le')
                     ->date('d/m/Y')

@@ -1,7 +1,20 @@
 @extends('layouts.app')
 
-@section('title', $caseStudy->client_name.' — Étude de cas | Zayn LONDJI')
-@section('meta_description', $caseStudy->summary)
+@section('title', $caseStudy->resolvedMetaTitle())
+@section('meta_description', $caseStudy->resolvedMetaDescription())
+@section('canonical_url', $caseStudy->canonical_url ?: route('case-studies.show', $caseStudy))
+@if ($caseStudy->ogImageUrl())
+    @section('og_image', $caseStudy->ogImageUrl())
+@endif
+@if ($caseStudy->robots_noindex)
+    @section('meta_robots', 'noindex, nofollow')
+@endif
+
+@push('json_ld')
+    @php $seo = app(\App\Services\SeoService::class); @endphp
+    <script type="application/ld+json">{!! json_encode($caseStudy->jsonLd(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/ld+json">{!! json_encode($seo->breadcrumbJsonLd([['name' => 'Accueil', 'url' => $seo->baseUrl().'/'], ['name' => 'Études de cas', 'url' => route('case-studies.index')], ['name' => $caseStudy->client_name, 'url' => route('case-studies.show', $caseStudy)]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
 @section('content')
     @php
@@ -77,7 +90,8 @@
                         {{-- Right Clickable Mockup Preview --}}
                         <div class="lg:col-span-5">
                             <button type="button" @click="lightbox = true" class="group relative w-full rounded-[28px] overflow-hidden border border-white/15 bg-black/40 shadow-2xl block text-left cursor-zoom-in">
-                                <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.png') }}" alt="{{ $caseStudy->client_name }}" class="w-full h-[320px] sm:h-[380px] object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
+                                @php $csHeroDims = app(\App\Services\SeoService::class)->imageDimensions($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.webp'); @endphp
+                                <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.webp') }}" alt="{{ $caseStudy->client_name }}" @if(!empty($csHeroDims['width'])) width="{{ $csHeroDims['width'] }}" height="{{ $csHeroDims['height'] }}" @endif fetchpriority="high" decoding="async" class="w-full h-[320px] sm:h-[380px] object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
                                 <div class="absolute bottom-4 right-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/95 text-[#0d1118] text-xs font-semibold shadow-lg group-hover:bg-[#2563eb] group-hover:text-white transition-colors">
                                 <span>Agrandir l’image</span>
@@ -97,7 +111,7 @@
             <div class="max-w-[1440px] mx-auto">
                 <div data-reveal class="rounded-[36px] sm:rounded-[44px] bg-[#f7f7ed] border border-black/[0.06] p-4 sm:p-6 shadow-md">
                     <div @click="lightbox = true" class="group relative rounded-[28px] overflow-hidden bg-[#0d1118] cursor-zoom-in">
-                        <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.png') }}" alt="Présentation complète — {{ $caseStudy->client_name }}" class="w-full max-h-[680px] object-cover object-top group-hover:scale-[1.01] transition-transform duration-700">
+                        <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.webp') }}" alt="Présentation complète — {{ $caseStudy->client_name }}" @if(!empty($csHeroDims['width'])) width="{{ $csHeroDims['width'] }}" height="{{ $csHeroDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full max-h-[680px] object-cover object-top group-hover:scale-[1.01] transition-transform duration-700">
                         <div class="absolute bottom-5 right-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-xs font-semibold text-white">
                             <span>Voir en plein écran</span>
                             <x-icon-arrow direction="up-right" class="size-3.5" />
@@ -148,7 +162,8 @@
                                 </p>
                                 <div class="mt-7 pt-6 border-t border-white/10 flex items-center gap-3.5">
                                     @if (!empty($clientQuote['image']))
-                                        <img src="{{ asset($clientQuote['image']) }}" alt="Portrait de {{ $clientQuote['author'] }}" class="size-10 rounded-full object-cover object-top border border-white/20">
+                                        @php $quoteAvatarDims = app(\App\Services\SeoService::class)->imageDimensions($clientQuote['image']); @endphp
+                                    <img src="{{ asset($clientQuote['image']) }}" alt="Portrait de {{ $clientQuote['author'] }}" @if(!empty($quoteAvatarDims['width'])) width="{{ $quoteAvatarDims['width'] }}" height="{{ $quoteAvatarDims['height'] }}" @endif loading="lazy" decoding="async" class="size-10 rounded-full object-cover object-top border border-white/20">
                                     @else
                                         <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-white text-xs font-bold border border-white/20" aria-hidden="true">{{ $clientQuote['initials'] }}</span>
                                     @endif
@@ -232,7 +247,8 @@
                         @foreach ($others as $other)
                             <a href="{{ route('case-studies.show', $other) }}" class="group rounded-[32px] bg-[#f7f7ed] border border-black/[0.06] p-3.5 flex flex-col gap-3.5 hover:shadow-lg transition-all">
                                 <div class="rounded-[24px] overflow-hidden h-[240px] bg-[#0d1118]">
-                                    <img src="{{ asset($other->cover_image ?: 'images/mockups/drilcon-group.png') }}" alt="{{ $other->client_name }}" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700">
+                                    @php $otherDims = app(\App\Services\SeoService::class)->imageDimensions($other->cover_image ?: 'images/mockups/drilcon-group.webp'); @endphp
+                                <img src="{{ asset($other->cover_image ?: 'images/mockups/drilcon-group.webp') }}" alt="{{ $other->client_name }}" @if(!empty($otherDims['width'])) width="{{ $otherDims['width'] }}" height="{{ $otherDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700">
                                 </div>
                                 <div class="rounded-[24px] bg-white p-6 flex items-center justify-between gap-4">
                                     <div>
@@ -258,7 +274,7 @@
             <button type="button" @click="lightbox = false" class="fixed top-6 right-6 size-11 rounded-full bg-white/15 hover:bg-white text-white hover:text-[#0d1118] flex items-center justify-center text-lg font-bold transition-colors cursor-pointer" aria-label="Fermer">
                 ✕
             </button>
-            <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.png') }}" alt="{{ $caseStudy->client_name }}" class="max-h-[90vh] max-w-[94vw] rounded-2xl shadow-2xl object-contain">
+            <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.webp') }}" alt="{{ $caseStudy->client_name }}" @if(!empty($csHeroDims['width'])) width="{{ $csHeroDims['width'] }}" height="{{ $csHeroDims['height'] }}" @endif loading="lazy" decoding="async" class="max-h-[90vh] max-w-[94vw] rounded-2xl shadow-2xl object-contain">
         </div>
     </div>
 @endsection

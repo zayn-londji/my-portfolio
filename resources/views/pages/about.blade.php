@@ -1,7 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'À propos — Zayn LONDJI')
-@section('meta_description', 'Parcours, approche et collaborations de Zayn LONDJI : stratégie digitale, SEO, campagnes Google Ads & Meta Ads, sites web WordPress/Drupal, ERP métier Laravel et automatisations IA.')
+@section('title', \App\Models\SiteSetting::get('seo_page_about_title'))
+@section('meta_description', \App\Models\SiteSetting::get('seo_page_about_description'))
+
+@push('json_ld')
+    @php $seo = app(\App\Services\SeoService::class); @endphp
+    <script type="application/ld+json">{!! json_encode($seo->breadcrumbJsonLd([['name' => 'Accueil', 'url' => $seo->baseUrl().'/'], ['name' => 'À propos', 'url' => route('about')]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
 @section('content')
     @php
@@ -13,7 +18,7 @@
         ======================================================== --}}
     <section class="pt-3 sm:pt-5 px-3 sm:px-5 bg-[#f5f5e9]">
         <div class="relative max-w-[1560px] mx-auto rounded-[28px] sm:rounded-[40px] bg-[#0d1118] text-white overflow-hidden px-5 sm:px-12 lg:px-16 pt-24 sm:pt-36 pb-12 sm:pb-16 shadow-xl">
-            <img src="{{ asset('images/editorial/hero-backdrop.jpg') }}" alt="Zayn LONDJI" class="absolute inset-0 w-full h-full object-cover object-center opacity-80">
+            <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Zayn LONDJI" width="1400" height="788" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center opacity-80">
             <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/92 via-[#0d1118]/68 to-[#0d1118]/45 pointer-events-none"></div>
 
             <div class="relative z-10 max-w-4xl">
@@ -90,7 +95,7 @@
                         <div class="mt-7 space-y-4">
                             <a href="{{ route('case-studies.show', 'hello-sem-sites-web-seo-campagnes-publicitaires') }}" class="rounded-[20px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 p-4 flex items-center gap-4 transition-colors">
                                 <div class="size-16 rounded-2xl overflow-hidden bg-black shrink-0 border border-white/10">
-                                    <img src="{{ asset('images/mockups/hellosem.png') }}" alt="Hello SEM" class="w-full h-full object-cover object-top">
+                                    <img src="{{ asset('images/mockups/hellosem.webp') }}" alt="Hello SEM" width="1400" height="8914" loading="lazy" decoding="async" class="w-full h-full object-cover object-top">
                                 </div>
                                 <div class="min-w-0">
                                     <p class="text-sm font-semibold text-white">Hello SEM</p>
@@ -100,7 +105,7 @@
 
                             <a href="{{ route('case-studies.show', 'sem-hosting-infrastructure-hebergement-web') }}" class="rounded-[20px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 p-4 flex items-center gap-4 transition-colors">
                                 <div class="size-16 rounded-2xl overflow-hidden bg-black shrink-0 border border-white/10">
-                                    <img src="{{ asset('images/mockups/sem-hosting.png') }}" alt="SEM Hosting" class="w-full h-full object-cover object-top">
+                                    <img src="{{ asset('images/mockups/sem-hosting.webp') }}" alt="SEM Hosting" width="1400" height="7676" loading="lazy" decoding="async" class="w-full h-full object-cover object-top">
                                 </div>
                                 <div class="min-w-0">
                                     <p class="text-sm font-semibold text-white">SEM Hosting</p>
@@ -245,7 +250,7 @@
         ======================================================== --}}
     <section class="relative bg-[#f5f5e9] px-3 sm:px-6 lg:px-8 pb-12 pt-6">
         <div data-reveal class="max-w-[1440px] mx-auto rounded-[28px] sm:rounded-[44px] bg-[#0d1118] text-white px-6 sm:px-14 lg:px-18 py-12 sm:py-18 relative overflow-hidden shadow-2xl">
-            <img src="{{ asset('images/editorial/hero-backdrop.jpg') }}" alt="Contact Zayn LONDJI" class="absolute inset-0 w-full h-full object-cover object-center opacity-75">
+            <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Contact Zayn LONDJI" width="1400" height="788" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center opacity-75">
             <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/90 via-[#0d1118]/60 to-[#0d1118]/50 pointer-events-none"></div>
 
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">

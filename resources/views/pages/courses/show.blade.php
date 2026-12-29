@@ -1,7 +1,20 @@
 @extends('layouts.app')
 
-@section('title', $course->title.' — Formation | Zayn LONDJI')
-@section('meta_description', $course->subtitle)
+@section('title', $course->resolvedMetaTitle())
+@section('meta_description', $course->resolvedMetaDescription())
+@section('canonical_url', $course->canonical_url ?: route('courses.show', $course))
+@if ($course->ogImageUrl())
+    @section('og_image', $course->ogImageUrl())
+@endif
+@if ($course->robots_noindex)
+    @section('meta_robots', 'noindex, nofollow')
+@endif
+
+@push('json_ld')
+    @php $seo = app(\App\Services\SeoService::class); @endphp
+    <script type="application/ld+json">{!! json_encode($course->jsonLd(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/ld+json">{!! json_encode($seo->breadcrumbJsonLd([['name' => 'Accueil', 'url' => $seo->baseUrl().'/'], ['name' => 'Formations', 'url' => route('courses.index')], ['name' => $course->title, 'url' => route('courses.show', $course)]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
 @section('content')
     {{-- ========================================================

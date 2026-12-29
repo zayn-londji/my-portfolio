@@ -20,33 +20,7 @@
                 this.copied = true;
                 setTimeout(() => this.copied = false, 2000);
             },
-            faqs: {
-                general: [
-                    { q: 'Qui peut faire appel à vous ?', a: 'J’accompagne des dirigeants, PME, cabinets spécialisés et groupes multi-filiales qui veulent générer des demandes qualifiées, professionnaliser leur présence web ou structurer leurs outils internes.' },
-                    { q: 'Faut-il déjà avoir un site web ?', a: 'Non. Nous pouvons créer votre premier site orienté conversion, refondre un site existant (WordPress, Drupal ou sur mesure) ou démarrer directement par vos priorités : référencement Google, campagnes publicitaires ou outil métier.' },
-                    { q: 'Dans quelles zones intervenez-vous ?', a: 'J’interviens au Cameroun, en Afrique francophone et en Europe, avec des missions déjà menées localement et à distance.' },
-                    { q: 'Avec qui vais-je échanger pendant le projet ?', a: 'Vous échangez directement avec moi du diagnostic à la livraison. Je reste votre interlocuteur unique et coordonne les ressources nécessaires selon le périmètre.' }
-                ],
-                accompagnement: [
-                    { q: 'Dois-je prendre tous vos services ?', a: 'Non. Vous pouvez activer un levier précis (audit, SEO, campagnes Google Ads / Meta Ads, site web, ERP ou automatisation) ou les combiner dans un accompagnement global.' },
-                    { q: 'Comment sont gérées les campagnes Google Ads et Meta Ads ?', a: 'Les campagnes tournent directement sur vos propres comptes publicitaires, avec un budget 100 % transparent, un tracking des conversions fiable et des points réguliers sur le coût par lead.' },
-                    { q: 'Pouvez-vous reprendre un site WordPress ou Drupal déjà en place ?', a: 'Oui. Nous auditons l’existant (structure, vitesse, SEO, sécurité, formulaires et connexions CRM) avant de décider ce qu’il faut optimiser, refondre ou reconnecter.' },
-                    { q: 'Recevrai-je une proposition détaillée avant le démarrage ?', a: 'Oui. Après l’échange découverte de 30 minutes, je vous remets une proposition claire précisant objectifs, livrables, calendrier et budget. Rien ne démarre sans votre validation.' },
-                    { q: 'Resterai-je propriétaire de mes outils et comptes ?', a: 'À 100 %. Votre site web, votre code, vos comptes publicitaires Google Ads / Meta Ads et vos données vous appartiennent intégralement.' }
-                ],
-                automatisation: [
-                    { q: 'Quels exemples concrets peut-on automatiser ?', a: 'Connexion entre votre site web et votre CRM (type Zoho CRM), qualification automatique des leads, relances commerciales, alertes WhatsApp, préparation de rapports ou centralisation des données.' },
-                    { q: 'Quand faut-il passer d’Excel à un ERP/CRM métier léger ?', a: 'Dès que vos équipes perdent du temps à recopier des informations entre fichiers, notes et conversations pour suivre clients, chantiers, encaissements, dépenses ou avances.' },
-                    { q: 'Faut-il obligatoirement utiliser l’intelligence artificielle ?', a: 'Non. L’IA est déployée uniquement lorsqu’elle apporte un gain concret et fiable. De nombreux flux fonctionnent très bien avec des automatisations classiques (n8n, Make, APIs).' },
-                    { q: 'Mon équipe saura-t-elle utiliser les outils livrés ?', a: 'Oui. La prise en main fait partie de la mission : formation des utilisateurs, repères opérationnels et documentation claire.' }
-                ],
-                formations: [
-                    { q: 'Quels sujets sont abordés dans les formations ?', a: 'Les programmes couvrent le référencement Google (SEO & Google Business Profile), les campagnes publicitaires et les automatisations avec l’IA.' },
-                    { q: 'Faut-il déjà avoir des connaissances techniques ?', a: 'Cela dépend du module. Chaque page formation indique précisément le niveau requis et les prérequis. Vous pouvez aussi me contacter avant de choisir.' },
-                    { q: 'Proposez-vous des ateliers privés pour les entreprises ?', a: 'Oui. J’interviens sur mesure pour former vos équipes à vos propres outils (SEO, WordPress, campagnes publicitaires ou workflows IA).' },
-                    { q: 'Puis-je suivre une formation à mon rythme ?', a: 'Oui. Les contenus sont structurés en modules accessibles depuis votre espace membre, à votre rythme.' }
-                ]
-            }
+            faqs: @js(\App\Services\SeoService::homeFaqs())
          }">
     <div class="max-w-[820px] mx-auto">
         <h2 data-reveal class="text-center text-5xl sm:text-6xl font-semibold tracking-[-0.04em] text-[#242424]">
@@ -83,7 +57,7 @@
         {{-- Exact Kora Separate Bottom Contact Strip --}}
         <div data-reveal class="mt-5 rounded-[24px] bg-[#f7f7ed] border border-black/[0.06] px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center">
-                <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" class="size-8 rounded-full object-cover object-[center_38%] border-2 border-[#f7f7ed]">
+                <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" width="896" height="1195" loading="lazy" decoding="async" class="size-8 rounded-full object-cover object-[center_38%] border-2 border-[#f7f7ed]">
             </div>
             <p class="text-xs text-[#616161]">Encore des questions ? Écrivez-moi à tout moment.</p>
             <button type="button" @click="copyEmail()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-black/[0.06] shadow-2xs text-xs font-semibold text-[#242424] hover:border-[#2563eb] transition-colors cursor-pointer">
@@ -99,7 +73,7 @@
      9. KORA INSIGHTS / BLOG (LEFT STICKY + RIGHT TALL PHOTOGRAPHIC CARDS)
     ======================================================== --}}
 @php
-    $insightCovers = ['images/mockups/drilcon-group.png', 'images/mockups/ogti-safety-center.jpg'];
+    $insightCovers = ['images/mockups/drilcon-group.webp', 'images/mockups/ogti-safety-center.jpg'];
 @endphp
 
 @if ($showBlog)
@@ -122,7 +96,11 @@
             @foreach ($latestPosts->take(2) as $i => $post)
                 <a href="{{ route('blog.show', $post) }}" data-reveal data-reveal-delay="{{ $i * 100 }}"
                    class="group relative rounded-[30px] bg-[#0d1118] text-white min-h-[520px] sm:min-h-[560px] p-7 sm:p-8 flex flex-col justify-between overflow-hidden shadow-xl">
-                    <img src="{{ asset($insightCovers[$i] ?? 'images/editorial/hero-backdrop.jpg') }}" alt="{{ $post->title }}" class="absolute inset-0 w-full h-full object-cover object-top brightness-[0.55] group-hover:scale-105 transition-transform duration-700">
+                    @php
+                        $insightImgRel = $insightCovers[$i] ?? 'images/editorial/hero-backdrop.webp';
+                        $insightImgDims = app(\App\Services\SeoService::class)->imageDimensions($insightImgRel);
+                    @endphp
+                    <img src="{{ asset($insightImgRel) }}" alt="{{ $post->title }}" @if(!empty($insightImgDims['width'])) width="{{ $insightImgDims['width'] }}" height="{{ $insightImgDims['height'] }}" @endif loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover object-top brightness-[0.55] group-hover:scale-105 transition-transform duration-700">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/25 pointer-events-none"></div>
 
                     <div class="relative z-10 flex items-center justify-between gap-2">
@@ -154,7 +132,7 @@
     ======================================================== --}}
 <section class="relative bg-[#f5f5e9] px-4 sm:px-6 lg:px-8 pb-12">
     <div data-reveal class="max-w-[1440px] mx-auto rounded-[36px] sm:rounded-[44px] bg-[#0d1118] text-white px-8 sm:px-14 lg:px-18 py-12 sm:py-16 lg:py-20 relative overflow-hidden shadow-2xl min-h-[480px] sm:min-h-[540px] flex flex-col justify-between">
-        <img src="{{ asset('images/editorial/hero-backdrop.jpg') }}" alt="Passer à l'action" class="absolute inset-0 w-full h-full object-cover object-center">
+        <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Passer à l'action" width="1400" height="788" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center">
         <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/80 via-[#0d1118]/35 to-[#0d1118]/50 pointer-events-none"></div>
 
         <div class="relative z-10">
@@ -182,7 +160,7 @@
                         {{ $ctaText }}
                     </p>
                     <div class="mt-4 pt-4 border-t border-white/15 flex items-center gap-3">
-                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" class="size-8 rounded-full object-cover object-[center_38%] border border-white/30">
+                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" width="896" height="1195" loading="lazy" decoding="async" class="size-8 rounded-full object-cover object-[center_38%] border border-white/30">
                         <div>
                             <p class="text-xs font-semibold text-white">Zayn LONDJI</p>
                             <p class="text-[11px] text-white/65">Stratège Digital · Acquisition, Web &amp; Systèmes</p>

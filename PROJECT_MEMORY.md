@@ -1,6 +1,6 @@
 # Mémoire du Projet — zaynlondji.com (Laravel 13 + Livewire 4 + Filament 5)
 
-> Dernière mise à jour : 08 décembre 2026
+> Dernière mise à jour : 29 décembre 2026
 > Emplacement : `D:\laragon\www\zaynlondji` · URL locale Laragon : `http://zaynlondji.test`
 > Base de données : MySQL (`zaynlondji`, user `root`, password vide via Laragon)
 > Environnement Windows / Laragon :
@@ -70,6 +70,13 @@
 * Endpoints : `GET/POST/PUT/PATCH/DELETE /api/v1/posts` (`app/Http/Controllers/Api/PostApiController.php`)
 * Commande token : `php artisan zayn:api-token antigravity` (doc complète dans `API_PUBLISH.md`).
 
+### SEO Technique & Pilotage Filament (`/admin`)
+* **Service central** : `app/Services/SeoService.php` (URLs canoniques, Open Graph, Twitter Cards, dimensions d’images, `@graph` JSON-LD global `WebSite` + `Person` + `ProfessionalService`, `FAQPage`, `BreadcrumbList`, `sitemap.xml` avec images, `robots.txt` dynamique, `/llms.txt`, audit SEO temps réel).
+* **Contrôleur & Routes SEO** : `GET /sitemap.xml`, `GET /robots.txt` (fichier statique `public/robots.txt` supprimé), `GET /llms.txt`, `GET /site.webmanifest`.
+* **Redirections SEO** : table `redirects` + modèle `app/Models/Redirect.php` + middleware `app/Http/Middleware/HandleSeoRedirects.php` (301/302/410 + compteur de hits).
+* **Panel Filament (groupe `SEO`)** : `Centre SEO` (`app/Filament/Pages/SeoManager.php` : audit santé SEO, SERP pages fixes, OG/vérifications Search Console & Bing, prévisualisation `@graph` JSON-LD, crawl & bots IA) + ressource `Redirections` (`RedirectResource`) + onglet **SEO & Aperçu SERP** sur `PostForm`, `CaseStudyForm` et `CourseForm` + badges `Index`/`Noindex` dans les tableaux.
+* **Performance médias** : conversion des PNG/JPG éditoriaux, mockups et portraits en **WebP** optimisés + assets de marque (`og-default.png` 1200×630, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) + attributs `width`/`height`/`loading="lazy"`/`decoding="async"` (et `fetchpriority="high"` sur les visuels hero).
+
 ### Tests
 * `php artisan test --filter=ZaynSiteTest` → **6 tests / 36 assertions passés**.
 
@@ -80,6 +87,6 @@
 1. **Affichage de la vidéo associée (`video_embed_url`)** sur `/blog/{slug}` (YouTube / Vimeo / MP4) et dépôt de la vraie démo `public/videos/motion-showreel.mp4` + vrai portrait de Zayn (remplacer les avatars initiales `ZL` et les photos génériques restantes).
 2. **Aperçu en direct d’un brouillon depuis Filament** : bouton *« Prévisualiser »* sur `EditPost` ouvrant l’article en mode preview sécurisé avant publication.
 3. **Finalisation Tunnel d’achat & Paiement réel** : brancher les webhooks Stripe (EUR) et Mobile Money (CinetPay / NotchPay / PayUnit en XAF) directement sur le Paywall Blog & les Formations + e-mails transactionnels automatiques.
-4. **SEO technique complet** : génération dynamique de `/sitemap.xml`, balises OpenGraph/Twitter Card complètes dans `layouts/app.blade.php` (`og:title`, `og:description`, `og:image`, `canonical`, `robots` conditionnel sur `robots_noindex`).
+4. **Enrichissement des autres formulaires Filament** : widget dashboard SEO avancé / stats de vues et redirections les plus appelées.
 5. **Enrichissement des autres formulaires Filament** : appliquer le même niveau de studio (aperçu, onglets, SEO) à `CaseStudyForm` et `CourseForm` + widget dashboard Filament (vues, commandes, leads récents).
 6. **Newsletter fonctionnelle** : relier le champ email du footer à une vraie table `subscribers` (ou webhook Mautic/Brevo) au lieu d’une simple redirection vers `/contact`.

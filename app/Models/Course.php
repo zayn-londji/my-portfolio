@@ -27,6 +27,12 @@ class Course extends Model
         'modules',
         'is_published',
         'is_featured',
+        'meta_title',
+        'meta_description',
+        'focus_keyword',
+        'canonical_url',
+        'og_image',
+        'robots_noindex',
     ];
 
     protected function casts(): array
@@ -39,6 +45,7 @@ class Course extends Model
             'modules' => 'array',
             'is_published' => 'boolean',
             'is_featured' => 'boolean',
+            'robots_noindex' => 'boolean',
         ];
     }
 
@@ -103,6 +110,95 @@ class Course extends Model
         }
 
         return implode(' · ', $parts);
+    }
+
+    public function resolvedMetaTitle(): string
+    {
+        return filled($this->meta_title)
+            ? (string) $this->meta_title
+            : $this->title.' — Formation | Zayn LONDJI';
+    }
+
+    public function resolvedMetaDescription(): string
+    {
+        return filled($this->meta_description)
+            ? (string) $this->meta_description
+            : (string) ($this->subtitle ?: Str::limit(strip_tags((string) $this->description), 160));
+    }
+
+    public function ogImageUrl(): ?string
+    {
+        return app(\App\Services\SeoService::class)->resolveImageUrl($this->og_image ?: $this->cover_image);
+    }
+
+    public function jsonLd(): array
+    {
+        $seo = app(\App\Services\SeoService::class);
+        $url = $this->canonical_url ?: route('courses.show', $this);
+
+        $offers = [];
+        if ($this->isFree()) {
+            $offers[] = [
+                '@type' => 'Offer',
+                'price' => '0',
+                'priceCurrency' => 'EUR',
+                'availability' => 'https://schema.org/InStock',
+                'url' => $url,
+            ];
+        } else {
+            if ($this->price_cents > 0) {
+                $offers[] = [
+                    '@type' => 'Offer',
+                    'price' => number_format($this->price_cents / 100, 2, '.', ''),
+                    'priceCurrency' => 'EUR',
+                    'availability' => 'https://schema.org/InStock',
+                    'url' => $url,
+                ];
+            }
+            if ($this->price_xaf > 0) {
+                $offers[] = [
+                    '@type' => 'Offer',
+                    'price' => (string) $this->price_xaf,
+                    'priceCurrency' => 'XAF',
+                    'availability' => 'https://schema.org/InStock',
+                    'url' => $url,
+                ];
+            }
+        }
+
+        $reviewsCount = $this->reviews()->count();
+        $aggregateRating = null;
+        if ($reviewsCount > 0) {
+            $avgRating = round((float) $this->reviews()->avg('rating'), 1);
+            if ($avgRating > 0) {
+                $aggregateRating = [
+                    '@type' => 'AggregateRating',
+                    'ratingValue' => (string) $avgRating,
+                    'reviewCount' => (string) $reviewsCount,
+                ];
+            }
+        }
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'Course',
+            'name' => $this->title,
+            'description' => $this->resolvedMetaDescription(),
+            'image' => $this->ogImageUrl(),
+            'url' => $url,
+            'inLanguage' => 'fr-FR',
+            'educationalLevel' => $this->level,
+            'provider' => [
+                '@id' => $seo->baseUrl().'/#person',
+            ],
+            'offers' => $offers,
+            'hasCourseInstance' => [
+                '@type' => 'CourseInstance',
+                'courseMode' => 'online',
+                'inLanguage' => 'fr-FR',
+            ],
+            'aggregateRating' => $aggregateRating,
+        ]);
     }
 
     public function getRouteKeyName(): string

@@ -110,7 +110,8 @@
 
                         {{-- Middle Real Mockup Showcase Card (Tall Kora Proportions) --}}
                         <div class="rounded-[28px] overflow-hidden relative flex-1 min-h-[340px] sm:min-h-[380px] bg-[#0d1118] group">
-                            <img src="{{ asset($featuredCase->cover_image ?: 'images/mockups/marius-feudjio.png') }}" alt="{{ $featuredCase->client_name }}" class="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
+                            @php $featuredImgDims = app(\App\Services\SeoService::class)->imageDimensions($featuredCase->cover_image ?: 'images/mockups/marius-feudjio.webp'); @endphp
+                            <img src="{{ asset($featuredCase->cover_image ?: 'images/mockups/marius-feudjio.webp') }}" alt="{{ $featuredCase->client_name }}" @if(!empty($featuredImgDims['width'])) width="{{ $featuredImgDims['width'] }}" height="{{ $featuredImgDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
                             <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/10 pointer-events-none"></div>
                             <div class="absolute inset-0 flex items-center justify-center">
                                 <span class="px-5 py-2 rounded-full bg-black/50 backdrop-blur-md border border-white/15 font-display text-lg sm:text-xl font-bold text-white tracking-tight">
@@ -152,7 +153,8 @@
                         @foreach ($extraHomeCases as $cs)
                             <a href="{{ route('case-studies.show', $cs) }}" data-reveal class="group rounded-[30px] sm:rounded-[34px] bg-[#f7f7ed] border border-black/[0.06] p-3 sm:p-4 flex flex-col gap-3.5 shadow-sm hover:shadow-xl transition-all duration-300">
                                 <div class="relative rounded-[22px] sm:rounded-[26px] overflow-hidden h-[230px] sm:h-[270px] bg-[#0d1118]">
-                                    <img src="{{ asset($cs->cover_image ?: 'images/mockups/drilcon-group.png') }}" alt="{{ $cs->client_name }}" class="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-700">
+                                    @php $csImgDims = app(\App\Services\SeoService::class)->imageDimensions($cs->cover_image ?: 'images/mockups/drilcon-group.webp'); @endphp
+                                    <img src="{{ asset($cs->cover_image ?: 'images/mockups/drilcon-group.webp') }}" alt="{{ $cs->client_name }}" @if(!empty($csImgDims['width'])) width="{{ $csImgDims['width'] }}" height="{{ $csImgDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-700">
                                     <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15 pointer-events-none"></div>
                                     <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
                                         <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white">{{ $cs->category }}</span>
@@ -257,8 +259,8 @@
                 </h2>
                 <div class="inline-flex items-center gap-3 text-xs text-white/80">
                     <div class="flex -space-x-2">
-                    <img src="{{ asset('images/people/marius-feudjio-headshot.png') }}" alt="" class="size-7 rounded-full border-2 border-[#1c1c1c] object-cover object-top">
-                        <img src="{{ asset('images/people/arole-fogue.jpeg') }}" alt="" class="size-7 rounded-full border-2 border-[#1c1c1c] object-cover object-top">
+                    <img src="{{ asset('images/people/marius-feudjio-headshot.webp') }}" alt="" width="591" height="531" loading="lazy" decoding="async" class="size-7 rounded-full border-2 border-[#1c1c1c] object-cover object-top">
+                        <img src="{{ asset('images/people/arole-fogue.webp') }}" alt="" width="600" height="600" loading="lazy" decoding="async" class="size-7 rounded-full border-2 border-[#1c1c1c] object-cover object-top">
                         <span class="size-7 rounded-full border-2 border-[#1c1c1c] bg-[#2563eb] text-white text-[10px] font-bold flex items-center justify-center" aria-hidden="true">ZG</span>
                     </div>
                     <span>Des dirigeants accompagnés</span>
@@ -315,7 +317,7 @@
                             Chaque collaboration démarre par un échange découverte <span class="text-[#60a5fa] font-semibold">gratuit de 30 minutes</span>. Sans engagement.
                         </p>
                         <div class="mt-4 flex items-center gap-3">
-                            <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" class="size-9 rounded-full object-cover object-[center_38%] border border-white/25">
+                            <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" width="896" height="1195" loading="lazy" decoding="async" class="size-9 rounded-full object-cover object-[center_38%] border border-white/25">
                             <div>
                                 <p class="text-xs font-semibold text-white">Zayn LONDJI</p>
                                 <p class="text-[11px] text-white/55">Stratège Digital · Acquisition, Web &amp; Systèmes</p>

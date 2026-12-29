@@ -24,7 +24,7 @@
             'cta_sujet' => 'SEO, SEA & Acquisition',
             'example_label' => 'Exemple concret · Acquisition',
             'example_text' => 'OGTI Safety Center & Marius Feudjio : 1re position Google sur des requêtes métiers stratégiques, SEO local et campagnes publicitaires ciblées.',
-            'image' => 'images/editorial/service-acquisition.png',
+            'image' => 'images/editorial/service-acquisition.webp',
             'image_alt' => 'Illustration éditoriale d’acquisition clients par SEO, Google Ads et demandes qualifiées',
         ],
         [
@@ -37,7 +37,7 @@
             'cta_sujet' => 'Développement Web WordPress / Drupal',
             'example_label' => 'Exemple concret · Web & ERP',
             'example_text' => 'DRILCON GROUP : site corporate multi-filiales (AQUA, HOME), campagnes d’acquisition et développement d’un ERP/CRM interne complet.',
-            'image' => 'images/editorial/service-web-erp.png',
+            'image' => 'images/editorial/service-web-erp.webp',
             'image_alt' => 'Illustration éditoriale d’un site web corporate accompagné d’un tableau de bord ERP métier',
         ],
         [
@@ -50,7 +50,7 @@
             'cta_sujet' => 'Automatisation, IA & Data',
             'example_label' => 'Exemple concret · Systèmes & Data',
             'example_text' => 'OGTI Safety Center & Mixxit : structuration des processus, tableaux de bord décisionnels et connexion du site web aux outils CRM.',
-            'image' => 'images/editorial/service-automation.png',
+            'image' => 'images/editorial/service-automation.webp',
             'image_alt' => 'Illustration éditoriale d’un flux automatisé reliant formulaire, CRM, email et rapport',
         ],
     ];
@@ -66,7 +66,7 @@
             'cta_sujet' => 'Motion Design & Vidéo IA',
             'example_label' => 'Formats livrés · Vidéo & Motion',
             'example_text' => 'Capsules 9:16 (Reels, Ads, LinkedIn) et 16:9 calibrées sur votre charte de marque pour soutenir vos campagnes et lancements.',
-            'image' => 'images/mockups/kmertrade.png',
+            'image' => 'images/mockups/kmertrade.webp',
             'image_alt' => 'Motion Design & Production Vidéo IA',
         ];
     }
@@ -141,7 +141,8 @@
 
                     {{-- Right Real Project Mockup + Kora Bottom-Right Dark Glass Concrete Example --}}
                     <div class="lg:col-span-6 rounded-[28px] sm:rounded-[32px] overflow-hidden relative min-h-[400px] lg:min-h-[520px] bg-[#0d1118] group">
-                        <img src="{{ asset($card['image']) }}" alt="{{ $card['image_alt'] ?? $card['badge'] }}" class="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
+                        @php $srvImgDims = app(\App\Services\SeoService::class)->imageDimensions($card['image']); @endphp
+                        <img src="{{ asset($card['image']) }}" alt="{{ $card['image_alt'] ?? $card['badge'] }}" @if(!empty($srvImgDims['width'])) width="{{ $srvImgDims['width'] }}" height="{{ $srvImgDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent pointer-events-none"></div>
                         @if (isset($card['image_credit_url']))
                             <a href="{{ $card['image_credit_url'] }}" target="_blank" rel="noopener noreferrer" class="absolute top-4 right-4 z-[1] rounded-full border border-white/20 bg-black/35 px-3 py-1.5 text-[10px] font-medium text-white/85 backdrop-blur-md hover:bg-black/55 transition-colors">{{ $card['image_credit'] }}</a>

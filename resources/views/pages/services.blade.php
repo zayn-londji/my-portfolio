@@ -1,7 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Services & Accompagnement — Zayn LONDJI')
-@section('meta_description', 'SEO, campagnes Google Ads & Meta Ads, développement web WordPress & Drupal, ERP/CRM métier Laravel, automatisations IA & Data et production vidéo Motion Design.')
+@section('title', \App\Models\SiteSetting::get('seo_page_services_title'))
+@section('meta_description', \App\Models\SiteSetting::get('seo_page_services_description'))
+
+@push('json_ld')
+    @php $seo = app(\App\Services\SeoService::class); @endphp
+    <script type="application/ld+json">{!! json_encode($seo->breadcrumbJsonLd([['name' => 'Accueil', 'url' => $seo->baseUrl().'/'], ['name' => 'Services', 'url' => route('services')]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
 @section('content')
     @php
@@ -24,11 +29,11 @@
                 'ideal_for' => 'Entreprises, cabinets et groupes qui veulent un flux régulier et mesurable de prospects qualifiés.',
                 'cta_label' => 'Parler d’acquisition & publicité',
                 'cta_sujet' => 'SEO, SEA & Acquisition',
-                'image' => 'images/mockups/marius-feudjio.png',
+                'image' => 'images/mockups/marius-feudjio.webp',
                 'quote' => '« Il a su capter l’essence de mon expertise juridique pour la transposer efficacement en ligne. Je touche aujourd’hui une clientèle hautement qualifiée. »',
                 'author' => 'Marius Feudjio',
                 'role' => 'Avocat d’affaires',
-                'avatar' => 'images/people/marius-feudjio-headshot.png',
+                'avatar' => 'images/people/marius-feudjio-headshot.webp',
             ],
             [
                 'id' => 'systemes',
@@ -46,11 +51,11 @@
                 'ideal_for' => 'Organisations qui veulent une vitrine à la hauteur de leur niveau ou remplacer des suivis Excel dispersés.',
                 'cta_label' => 'Discuter d’un site ou outil métier',
                 'cta_sujet' => 'Développement Web WordPress / Drupal',
-                'image' => 'images/mockups/drilcon-group.png',
+                'image' => 'images/mockups/drilcon-group.webp',
                 'quote' => '« Coordonner et piloter la stratégie digitale de nos filiales — DRILCON GROUP, DRILCON AQUA & DRILCON HOME — a été un formidable accélérateur. »',
                 'author' => 'Arole Fogue',
                 'role' => 'Founder & CEO · DRILCON GROUP',
-                'avatar' => 'images/people/arole-fogue.jpeg',
+                'avatar' => 'images/people/arole-fogue.webp',
             ],
             [
                 'id' => 'ia',
@@ -91,7 +96,7 @@
                 'ideal_for' => 'Entreprises et dirigeants qui veulent présenter leurs offres clairement et se démarquer visuellement.',
                 'cta_label' => 'Produire des contenus vidéo',
                 'cta_sujet' => 'Motion Design & Vidéo IA',
-                'image' => 'images/mockups/kmertrade.png',
+                'image' => 'images/mockups/kmertrade.webp',
                 'has_video' => true,
                 'video_src' => file_exists(public_path('videos/motion-showreel.mp4')) ? asset('videos/motion-showreel.mp4') : null,
                 'quote' => null,
@@ -113,7 +118,7 @@
         ======================================================== --}}
     <section class="pt-3 sm:pt-5 px-3 sm:px-5 bg-[#f5f5e9]">
         <div class="relative max-w-[1560px] mx-auto rounded-[28px] sm:rounded-[40px] bg-[#0d1118] text-white overflow-hidden px-5 sm:px-12 lg:px-16 pt-24 sm:pt-36 pb-12 sm:pb-16 shadow-xl">
-            <img src="{{ asset('images/editorial/hero-backdrop.jpg') }}" alt="Services Zayn LONDJI" class="absolute inset-0 w-full h-full object-cover object-center opacity-80">
+            <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Services Zayn LONDJI" width="1400" height="788" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center opacity-80">
             <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/90 via-[#0d1118]/65 to-[#0d1118]/45 pointer-events-none"></div>
 
             <div class="relative z-10 max-w-4xl">
@@ -201,7 +206,8 @@
                         @endif
                         class="lg:col-span-6 rounded-[24px] sm:rounded-[32px] overflow-hidden relative min-h-[340px] lg:min-h-[540px] bg-[#0d1118] group {{ !empty($pillar['has_video']) ? 'cursor-pointer' : '' }}"
                     >
-                        <img src="{{ asset($pillar['image']) }}" alt="{{ $pillar['badge'] }}" class="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700 {{ !empty($pillar['has_video']) ? 'brightness-[0.75]' : '' }}">
+                        @php $pillarImgDims = app(\App\Services\SeoService::class)->imageDimensions($pillar['image']); @endphp
+                        <img src="{{ asset($pillar['image']) }}" alt="{{ $pillar['badge'] }}" @if(!empty($pillarImgDims['width'])) width="{{ $pillarImgDims['width'] }}" height="{{ $pillarImgDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700 {{ !empty($pillar['has_video']) ? 'brightness-[0.75]' : '' }}">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"></div>
 
                         @if (!empty($pillar['has_video']))
@@ -227,7 +233,8 @@
                                 </p>
                                 <div class="mt-3.5 flex items-center gap-2.5">
                                     @if (!empty($pillar['avatar']))
-                                        <img src="{{ asset($pillar['avatar']) }}" alt="Portrait de {{ $pillar['author'] }}" class="size-8 rounded-full object-cover object-top shrink-0 border border-white/30">
+                                        @php $avatarDims = app(\App\Services\SeoService::class)->imageDimensions($pillar['avatar']); @endphp
+                                    <img src="{{ asset($pillar['avatar']) }}" alt="Portrait de {{ $pillar['author'] }}" @if(!empty($avatarDims['width'])) width="{{ $avatarDims['width'] }}" height="{{ $avatarDims['height'] }}" @endif loading="lazy" decoding="async" class="size-8 rounded-full object-cover object-top shrink-0 border border-white/30">
                                     @else
                                         <span class="size-8 rounded-full bg-[#2563eb] text-white text-[10px] font-bold flex items-center justify-center shrink-0 border border-white/20" aria-hidden="true">{{ $pillar['initials'] ?? 'ZL' }}</span>
                                     @endif
@@ -334,7 +341,7 @@
         ======================================================== --}}
     <section class="relative bg-[#f5f5e9] px-3 sm:px-6 lg:px-8 pb-12">
         <div data-reveal class="max-w-[1440px] mx-auto rounded-[28px] sm:rounded-[44px] bg-[#0d1118] text-white px-6 sm:px-14 lg:px-18 py-12 sm:py-18 lg:py-22 relative overflow-hidden shadow-2xl min-h-[380px] sm:min-h-[440px] flex flex-col justify-between">
-            <img src="{{ asset('images/editorial/hero-backdrop.jpg') }}" alt="Démarrer un projet" class="absolute inset-0 w-full h-full object-cover object-center">
+            <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Démarrer un projet" width="1400" height="788" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center">
             <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/85 via-[#0d1118]/45 to-[#0d1118]/50 pointer-events-none"></div>
 
             <div class="relative z-10">

@@ -1,0 +1,758 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CaseStudy;
+use App\Models\Course;
+use App\Models\Post;
+use App\Models\Redirect;
+use App\Models\SiteSetting;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+class SeoService
+{
+    /**
+     * @var array<string, array{width?: int, height?: int}>
+     */
+    protected static array $dimensionCache = [];
+
+    public function baseUrl(): string
+    {
+        $configured = trim((string) SiteSetting::get('seo_site_url', ''));
+        if ($configured !== '' && filter_var($configured, FILTER_VALIDATE_URL)) {
+            return rtrim($configured, '/');
+        }
+
+        return rtrim(url('/'), '/');
+    }
+
+    public function absoluteUrl(?string $pathOrUrl): ?string
+    {
+        $value = trim((string) $pathOrUrl);
+        if ($value === '') {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\//i', $value) === 1) {
+            return $value;
+        }
+
+        return $this->baseUrl().'/'.ltrim($value, '/');
+    }
+
+    public function resolveImageUrl(?string $pathOrUrl): ?string
+    {
+        $value = trim((string) $pathOrUrl);
+        if ($value === '') {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\//i', $value) === 1) {
+            return $value;
+        }
+
+        if (str_starts_with($value, '/')) {
+            return $this->baseUrl().$value;
+        }
+
+        if (str_starts_with($value, 'images/') || str_starts_with($value, 'storage/')) {
+            return $this->baseUrl().'/'.$value;
+        }
+
+        return $this->baseUrl().'/storage/'.ltrim($value, '/');
+    }
+
+    public function canonicalUrl(?string $override = null, ?Request $request = null): string
+    {
+        $overrideTrimmed = trim((string) $override);
+        if ($overrideTrimmed !== '' && filter_var($overrideTrimmed, FILTER_VALIDATE_URL)) {
+            return $overrideTrimmed;
+        }
+
+        $request = $request ?? request();
+        $path = '/'.ltrim($request->path(), '/');
+        if ($path === '//' || $path === '/.') {
+            $path = '/';
+        }
+
+        if ($path !== '/') {
+            $path = rtrim($path, '/');
+        }
+
+        return $this->baseUrl().$path;
+    }
+
+    public function defaultOgImageUrl(): string
+    {
+        $configured = (string) SiteSetting::get('seo_default_og_image', '/images/brand/og-default.png');
+
+        return $this->resolveImageUrl($configured) ?? ($this->baseUrl().'/images/brand/og-default.png');
+    }
+
+    /**
+     * @return array{width?: int, height?: int}
+     */
+    public function imageDimensions(?string $relativeOrAbsolutePath): array
+    {
+        $value = trim((string) $relativeOrAbsolutePath);
+        if ($value === '') {
+            return [];
+        }
+
+        if (array_key_exists($value, self::$dimensionCache)) {
+            return self::$dimensionCache[$value];
+        }
+
+        $localPath = null;
+        $pathPart = preg_match('/^https?:\/\//i', $value) === 1
+            ? (string) (parse_url($value, PHP_URL_PATH) ?? '')
+            : $value;
+
+        $normalized = ltrim($pathPart, '/');
+        if ($normalized === '') {
+            return self::$dimensionCache[$value] = [];
+        }
+
+        if (str_starts_with($normalized, 'storage/')) {
+            $candidate = storage_path('app/public/'.Str::after($normalized, 'storage/'));
+            if (is_file($candidate)) {
+                $localPath = $candidate;
+            }
+        } else {
+            $candidate = public_path($normalized);
+            if (is_file($candidate)) {
+                $localPath = $candidate;
+            } else {
+                $storageCandidate = storage_path('app/public/'.$normalized);
+                if (is_file($storageCandidate)) {
+                    $localPath = $storageCandidate;
+                }
+            }
+        }
+
+        if ($localPath === null) {
+            return self::$dimensionCache[$value] = [];
+        }
+
+        $info = @getimagesize($localPath);
+        if (! is_array($info) || ($info[0] ?? 0) <= 0 || ($info[1] ?? 0) <= 0) {
+            return self::$dimensionCache[$value] = [];
+        }
+
+        return self::$dimensionCache[$value] = [
+            'width' => (int) $info[0],
+            'height' => (int) $info[1],
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, array{q: string, a: string}>>
+     */
+    public static function homeFaqs(): array
+    {
+        return [
+            'general' => [
+                ['q' => 'Qui peut faire appel à vous ?', 'a' => 'J’accompagne des dirigeants, PME, cabinets spécialisés et groupes multi-filiales qui veulent générer des demandes qualifiées, professionnaliser leur présence web ou structurer leurs outils internes.'],
+                ['q' => 'Faut-il déjà avoir un site web ?', 'a' => 'Non. Nous pouvons créer votre premier site orienté conversion, refondre un site existant (WordPress, Drupal ou sur mesure) ou démarrer directement par vos priorités : référencement Google, campagnes publicitaires ou outil métier.'],
+                ['q' => 'Dans quelles zones intervenez-vous ?', 'a' => 'J’interviens au Cameroun, en Afrique francophone et en Europe, avec des missions déjà menées localement et à distance.'],
+                ['q' => 'Avec qui vais-je échanger pendant le projet ?', 'a' => 'Vous échangez directement avec moi du diagnostic à la livraison. Je reste votre interlocuteur unique et coordonne les ressources nécessaires selon le périmètre.'],
+            ],
+            'accompagnement' => [
+                ['q' => 'Dois-je prendre tous vos services ?', 'a' => 'Non. Vous pouvez activer un levier précis (audit, SEO, campagnes Google Ads / Meta Ads, site web, ERP ou automatisation) ou les combiner dans un accompagnement global.'],
+                ['q' => 'Comment sont gérées les campagnes Google Ads et Meta Ads ?', 'a' => 'Les campagnes tournent directement sur vos propres comptes publicitaires, avec un budget 100 % transparent, un tracking des conversions fiable et des points réguliers sur le coût par lead.'],
+                ['q' => 'Pouvez-vous reprendre un site WordPress ou Drupal déjà en place ?', 'a' => 'Oui. Nous auditons l’existant (structure, vitesse, SEO, sécurité, formulaires et connexions CRM) avant de décider ce qu’il faut optimiser, refondre ou reconnecter.'],
+                ['q' => 'Recevrai-je une proposition détaillée avant le démarrage ?', 'a' => 'Oui. Après l’échange découverte de 30 minutes, je vous remets une proposition claire précisant objectifs, livrables, calendrier et budget. Rien ne démarre sans votre validation.'],
+                ['q' => 'Resterai-je propriétaire de mes outils et comptes ?', 'a' => 'À 100 %. Votre site web, votre code, vos comptes publicitaires Google Ads / Meta Ads et vos données vous appartiennent intégralement.'],
+            ],
+            'automatisation' => [
+                ['q' => 'Quels exemples concrets peut-on automatiser ?', 'a' => 'Connexion entre votre site web et votre CRM (type Zoho CRM), qualification automatique des leads, relances commerciales, alertes WhatsApp, préparation de rapports ou centralisation des données.'],
+                ['q' => 'Quand faut-il passer d’Excel à un ERP/CRM métier léger ?', 'a' => 'Dès que vos équipes perdent du temps à recopier des informations entre fichiers, notes et conversations pour suivre clients, chantiers, encaissements, dépenses ou avances.'],
+                ['q' => 'Faut-il obligatoirement utiliser l’intelligence artificielle ?', 'a' => 'Non. L’IA est déployée uniquement lorsqu’elle apporte un gain concret et fiable. De nombreux flux fonctionnent très bien avec des automatisations classiques (n8n, Make, APIs).'],
+                ['q' => 'Mon équipe saura-t-elle utiliser les outils livrés ?', 'a' => 'Oui. La prise en main fait partie de la mission : formation des utilisateurs, repères opérationnels et documentation claire.'],
+            ],
+            'formations' => [
+                ['q' => 'Quels sujets sont abordés dans les formations ?', 'a' => 'Les programmes couvrent le référencement Google (SEO & Google Business Profile), les campagnes publicitaires et les automatisations avec l’IA.'],
+                ['q' => 'Faut-il déjà avoir des connaissances techniques ?', 'a' => 'Cela dépend du module. Chaque page formation indique précisément le niveau requis et les prérequis. Vous pouvez aussi me contacter avant de choisir.'],
+                ['q' => 'Proposez-vous des ateliers privés pour les entreprises ?', 'a' => 'Oui. J’interviens sur mesure pour former vos équipes à vos propres outils (SEO, WordPress, campagnes publicitaires ou workflows IA).'],
+                ['q' => 'Puis-je suivre une formation à mon rythme ?', 'a' => 'Oui. Les contenus sont structurés en modules accessibles depuis votre espace membre, à votre rythme.'],
+            ],
+        ];
+    }
+
+    public function globalJsonLd(): array
+    {
+        $site = SiteSetting::allKeyed();
+        $baseUrl = $this->baseUrl();
+        $siteName = $site['site_name'] ?: 'Zayn LONDJI';
+        $contactEmail = $site['contact_email'] ?: 'hello@zaynlondji.com';
+
+        $sameAs = array_values(array_filter([
+            $site['social_linkedin'] ?? null,
+            $site['social_github'] ?? null,
+            $site['social_instagram'] ?? null,
+            $site['social_youtube'] ?? null,
+            $site['social_facebook'] ?? null,
+            $site['social_x'] ?? null,
+        ], fn ($url) => filled($url) && filter_var($url, FILTER_VALIDATE_URL)));
+
+        $knowsAbout = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) ($site['seo_schema_knows_about'] ?? ''))
+        )));
+
+        $areaServed = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) ($site['seo_schema_area_served'] ?? ''))
+        )));
+
+        return [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'WebSite',
+                    '@id' => $baseUrl.'/#website',
+                    'url' => $baseUrl.'/',
+                    'name' => $siteName,
+                    'description' => $site['default_meta_description'] ?? '',
+                    'inLanguage' => 'fr-FR',
+                    'publisher' => ['@id' => $baseUrl.'/#person'],
+                    'potentialAction' => [
+                        '@type' => 'SearchAction',
+                        'target' => $baseUrl.'/blog?recherche={search_term_string}',
+                        'query-input' => 'required name=search_term_string',
+                    ],
+                ],
+                array_filter([
+                    '@type' => 'Person',
+                    '@id' => $baseUrl.'/#person',
+                    'name' => $siteName,
+                    'url' => $baseUrl.'/a-propos',
+                    'image' => $baseUrl.'/images/people/zayn-londji.webp',
+                    'jobTitle' => $site['seo_schema_job_title'] ?: 'Stratège Digital · Acquisition, Web & Systèmes',
+                    'email' => 'mailto:'.$contactEmail,
+                    'sameAs' => $sameAs,
+                    'knowsAbout' => $knowsAbout,
+                ]),
+                array_filter([
+                    '@type' => 'ProfessionalService',
+                    '@id' => $baseUrl.'/#service',
+                    'name' => $siteName,
+                    'url' => $baseUrl.'/',
+                    'image' => $this->defaultOgImageUrl(),
+                    'description' => $site['default_meta_description'] ?? '',
+                    'email' => $contactEmail,
+                    'founder' => ['@id' => $baseUrl.'/#person'],
+                    'areaServed' => $areaServed,
+                    'sameAs' => $sameAs,
+                ]),
+            ],
+        ];
+    }
+
+    public function homeFaqJsonLd(): array
+    {
+        $entities = [];
+        foreach (self::homeFaqs() as $items) {
+            foreach ($items as $item) {
+                $entities[] = [
+                    '@type' => 'Question',
+                    'name' => $item['q'],
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => $item['a'],
+                    ],
+                ];
+            }
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'FAQPage',
+            'mainEntity' => $entities,
+        ];
+    }
+
+    /**
+     * @param  array<int, array{name: string, url: string}>  $items
+     */
+    public function breadcrumbJsonLd(array $items): array
+    {
+        $list = [];
+        foreach (array_values($items) as $index => $item) {
+            $list[] = [
+                '@type' => 'ListItem',
+                'position' => $index + 1,
+                'name' => $item['name'],
+                'item' => $item['url'],
+            ];
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => $list,
+        ];
+    }
+
+    /**
+     * @return array<int, array{loc: string, lastmod: ?string, changefreq: string, priority: string, image?: ?string, image_title?: ?string}>
+     */
+    public function sitemapEntries(): array
+    {
+        $baseUrl = $this->baseUrl();
+        $entries = [];
+
+        $latestCaseUpdate = Schema::hasTable('case_studies')
+            ? CaseStudy::published()->max('updated_at')
+            : null;
+        $latestCourseUpdate = Schema::hasTable('courses')
+            ? Course::published()->max('updated_at')
+            : null;
+        $latestPostUpdate = Schema::hasTable('posts')
+            ? Post::published()->max('updated_at')
+            : null;
+
+        $formatDate = static fn (mixed $date): ?string => $date ? Carbon::parse($date)->toAtomString() : null;
+
+        $staticPages = [
+            ['loc' => $baseUrl.'/', 'lastmod' => $formatDate(max([$latestCaseUpdate, $latestCourseUpdate, $latestPostUpdate])), 'changefreq' => 'weekly', 'priority' => '1.0'],
+            ['loc' => $baseUrl.'/services', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.9'],
+            ['loc' => $baseUrl.'/etudes-de-cas', 'lastmod' => $formatDate($latestCaseUpdate), 'changefreq' => 'weekly', 'priority' => '0.9'],
+            ['loc' => $baseUrl.'/formations', 'lastmod' => $formatDate($latestCourseUpdate), 'changefreq' => 'weekly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/blog', 'lastmod' => $formatDate($latestPostUpdate), 'changefreq' => 'weekly', 'priority' => '0.8'],
+            ['loc' => $baseUrl.'/a-propos', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.7'],
+            ['loc' => $baseUrl.'/contact', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.7'],
+        ];
+
+        foreach ($staticPages as $page) {
+            $entries[] = $page;
+        }
+
+        if (Schema::hasTable('case_studies')) {
+            CaseStudy::published()
+                ->where(fn ($q) => $q->where('robots_noindex', false)->orWhereNull('robots_noindex'))
+                ->orderBy('sort_order')
+                ->get()
+                ->each(function (CaseStudy $caseStudy) use (&$entries, $baseUrl): void {
+                    $entries[] = [
+                        'loc' => $baseUrl.'/etudes-de-cas/'.$caseStudy->slug,
+                        'lastmod' => $caseStudy->updated_at?->toAtomString(),
+                        'changefreq' => 'monthly',
+                        'priority' => '0.8',
+                        'image' => $caseStudy->ogImageUrl(),
+                        'image_title' => $caseStudy->title,
+                    ];
+                });
+        }
+
+        if (Schema::hasTable('courses')) {
+            Course::published()
+                ->where(fn ($q) => $q->where('robots_noindex', false)->orWhereNull('robots_noindex'))
+                ->orderByDesc('id')
+                ->get()
+                ->each(function (Course $course) use (&$entries, $baseUrl): void {
+                    $entries[] = [
+                        'loc' => $baseUrl.'/formations/'.$course->slug,
+                        'lastmod' => $course->updated_at?->toAtomString(),
+                        'changefreq' => 'weekly',
+                        'priority' => '0.8',
+                        'image' => $course->ogImageUrl(),
+                        'image_title' => $course->title,
+                    ];
+                });
+        }
+
+        if (Schema::hasTable('posts')) {
+            Post::published()
+                ->where(fn ($q) => $q->where('robots_noindex', false)->orWhereNull('robots_noindex'))
+                ->orderByDesc('published_at')
+                ->get()
+                ->each(function (Post $post) use (&$entries, $baseUrl): void {
+                    $entries[] = [
+                        'loc' => $baseUrl.'/blog/'.$post->slug,
+                        'lastmod' => ($post->updated_at ?? $post->published_at)?->toAtomString(),
+                        'changefreq' => 'monthly',
+                        'priority' => '0.7',
+                        'image' => $post->ogImageUrl(),
+                        'image_title' => $post->title,
+                    ];
+                });
+        }
+
+        return $entries;
+    }
+
+    public function robotsTxt(): string
+    {
+        $baseUrl = $this->baseUrl();
+        $allowAi = SiteSetting::bool('seo_allow_ai_crawlers', true);
+        $extra = trim((string) SiteSetting::get('seo_robots_extra', ''));
+
+        $lines = [
+            'User-agent: *',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /mon-espace',
+            'Disallow: /commander',
+            'Disallow: /connexion',
+            'Disallow: /inscription',
+            'Disallow: /deconnexion',
+            'Disallow: /livewire',
+            'Disallow: /api',
+            '',
+        ];
+
+        $aiBots = ['GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended'];
+        foreach ($aiBots as $bot) {
+            $lines[] = "User-agent: {$bot}";
+            $lines[] = $allowAi ? 'Allow: /' : 'Disallow: /';
+            if ($allowAi) {
+                $lines[] = 'Disallow: /admin';
+                $lines[] = 'Disallow: /mon-espace';
+                $lines[] = 'Disallow: /commander';
+            }
+            $lines[] = '';
+        }
+
+        if ($extra !== '') {
+            $lines[] = $extra;
+            $lines[] = '';
+        }
+
+        $lines[] = 'Sitemap: '.$baseUrl.'/sitemap.xml';
+
+        return implode("\n", $lines)."\n";
+    }
+
+    public function llmsTxt(): string
+    {
+        $site = SiteSetting::allKeyed();
+        $baseUrl = $this->baseUrl();
+        $name = $site['site_name'] ?: 'Zayn LONDJI';
+        $desc = $site['default_meta_description'] ?: '';
+
+        $lines = [
+            "# {$name}",
+            '',
+            "> {$desc}",
+            '',
+            '## Pages principales',
+            "- [Accueil]({$baseUrl}/) : Positionnement, offres, méthode et preuves clients",
+            "- [Services]({$baseUrl}/services) : SEO, Google Ads & Meta Ads, développement web WordPress/Drupal, ERP métier Laravel et automatisations IA",
+            "- [Études de cas]({$baseUrl}/etudes-de-cas) : Réalisations clients concrètes",
+            "- [Formations]({$baseUrl}/formations) : Programmes pratiques SEO, Ads & IA",
+            "- [Blog]({$baseUrl}/blog) : Guides et analyses terrain",
+            "- [À propos]({$baseUrl}/a-propos) : Parcours et posture",
+            "- [Contact]({$baseUrl}/contact) : Prise de contact et échange découverte",
+            '',
+        ];
+
+        if (Schema::hasTable('case_studies')) {
+            $cases = CaseStudy::published()->orderBy('sort_order')->get();
+            if ($cases->isNotEmpty()) {
+                $lines[] = '## Études de cas';
+                foreach ($cases as $case) {
+                    $lines[] = "- [{$case->client_name} — {$case->title}]({$baseUrl}/etudes-de-cas/{$case->slug})";
+                }
+                $lines[] = '';
+            }
+        }
+
+        if (Schema::hasTable('courses')) {
+            $courses = Course::published()->orderByDesc('id')->get();
+            if ($courses->isNotEmpty()) {
+                $lines[] = '## Formations';
+                foreach ($courses as $course) {
+                    $lines[] = "- [{$course->title}]({$baseUrl}/formations/{$course->slug})";
+                }
+                $lines[] = '';
+            }
+        }
+
+        if (Schema::hasTable('posts')) {
+            $posts = Post::published()->latest('published_at')->take(10)->get();
+            if ($posts->isNotEmpty()) {
+                $lines[] = '## Derniers articles';
+                foreach ($posts as $post) {
+                    $lines[] = "- [{$post->title}]({$baseUrl}/blog/{$post->slug})";
+                }
+                $lines[] = '';
+            }
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @return array{
+     *   score: int,
+     *   grade: string,
+     *   indexable_urls_count: int,
+     *   active_redirects_count: int,
+     *   noindex_count: int,
+     *   checks: array<int, array{ok: bool, label: string, detail: string}>,
+     *   issues: array<int, array{severity: string, category: string, title: string, detail: string, edit_url: ?string}>
+     * }
+     */
+    public function auditReport(): array
+    {
+        $site = SiteSetting::allKeyed();
+        $issues = [];
+        $checks = [];
+        $noindexCount = 0;
+
+        $ogPath = (string) ($site['seo_default_og_image'] ?? '');
+        $ogOk = $ogPath !== '' && (
+            preg_match('/^https?:\/\//i', $ogPath) === 1
+            || is_file(public_path(ltrim($ogPath, '/')))
+            || is_file(storage_path('app/public/'.ltrim($ogPath, '/')))
+        );
+        $checks[] = [
+            'ok' => $ogOk,
+            'label' => 'Image Open Graph par défaut (1200×630)',
+            'detail' => $ogOk ? 'Configurée et accessible.' : 'Définissez une image OG dans l’onglet Open Graph.',
+        ];
+        if (! $ogOk) {
+            $issues[] = [
+                'severity' => 'warning',
+                'category' => 'Global',
+                'title' => 'Image Open Graph par défaut manquante',
+                'detail' => 'Les partages sur LinkedIn, WhatsApp et X seront moins attractifs.',
+                'edit_url' => url('/admin/seo-manager'),
+            ];
+        }
+
+        $gscOk = filled($site['seo_google_verification'] ?? null) || str_contains((string) ($site['head_scripts'] ?? ''), 'google-site-verification');
+        $checks[] = [
+            'ok' => $gscOk,
+            'label' => 'Vérification Google Search Console',
+            'detail' => $gscOk ? 'Balise de vérification détectée.' : 'Ajoutez le code dans l’onglet Open Graph & Vérification.',
+        ];
+
+        $staticDefs = [
+            'Accueil' => ['default_meta_title', 'default_meta_description'],
+            'Services' => ['seo_page_services_title', 'seo_page_services_description'],
+            'Études de cas' => ['seo_page_case_studies_title', 'seo_page_case_studies_description'],
+            'Formations' => ['seo_page_courses_title', 'seo_page_courses_description'],
+            'Blog' => ['seo_page_blog_title', 'seo_page_blog_description'],
+            'À propos' => ['seo_page_about_title', 'seo_page_about_description'],
+            'Contact' => ['seo_page_contact_title', 'seo_page_contact_description'],
+        ];
+
+        $allTitles = [];
+        $staticOk = true;
+        foreach ($staticDefs as $label => [$titleKey, $descKey]) {
+            $t = trim((string) ($site[$titleKey] ?? ''));
+            $d = trim((string) ($site[$descKey] ?? ''));
+            $tLen = mb_strlen($t);
+            $dLen = mb_strlen($d);
+
+            if ($t !== '') {
+                $allTitles[] = ['title' => mb_strtolower($t), 'label' => "Page {$label}", 'url' => url('/admin/seo-manager')];
+            }
+
+            if ($tLen < 25 || $tLen > 65) {
+                $staticOk = false;
+                $issues[] = [
+                    'severity' => 'warning',
+                    'category' => 'Page fixe',
+                    'title' => "Meta Title à ajuster : {$label} ({$tLen} car.)",
+                    'detail' => 'Visez 45 à 60 caractères pour éviter toute troncature dans Google.',
+                    'edit_url' => url('/admin/seo-manager'),
+                ];
+            }
+
+            if ($dLen < 80 || $dLen > 170) {
+                $staticOk = false;
+                $issues[] = [
+                    'severity' => 'info',
+                    'category' => 'Page fixe',
+                    'title' => "Meta Description à affiner : {$label} ({$dLen} car.)",
+                    'detail' => 'Visez 120 à 160 caractères pour un meilleur taux de clic.',
+                    'edit_url' => url('/admin/seo-manager'),
+                ];
+            }
+        }
+        $checks[] = [
+            'ok' => $staticOk,
+            'label' => 'Titres & descriptions des 7 pages principales',
+            'detail' => $staticOk ? 'Toutes les pages fixes sont dans la cible.' : 'Quelques longueurs peuvent être optimisées.',
+        ];
+
+        $sitemapEntries = $this->sitemapEntries();
+        $sitemapOk = count($sitemapEntries) >= 7;
+        $checks[] = [
+            'ok' => $sitemapOk,
+            'label' => 'Sitemap XML dynamique (/sitemap.xml)',
+            'detail' => count($sitemapEntries).' URL(s) indexables exposées.',
+        ];
+
+        $checks[] = [
+            'ok' => true,
+            'label' => 'Robots.txt dynamique & Schema.org @graph',
+            'detail' => 'Zones privées exclues, données structurées actives sur le site.',
+        ];
+
+        // Audit Posts
+        if (Schema::hasTable('posts')) {
+            Post::published()->get()->each(function (Post $post) use (&$issues, &$allTitles, &$noindexCount): void {
+                if ($post->robots_noindex) {
+                    $noindexCount++;
+
+                    return;
+                }
+                $editUrl = url('/admin/posts/'.$post->id.'/edit');
+                $effectiveTitle = trim((string) ($post->meta_title ?: $post->title));
+                $effectiveDesc = trim((string) ($post->meta_description ?: $post->excerpt));
+                $allTitles[] = ['title' => mb_strtolower($effectiveTitle), 'label' => "Article : {$post->title}", 'url' => $editUrl];
+
+                if (blank($post->meta_description) && mb_strlen($effectiveDesc) < 90) {
+                    $issues[] = [
+                        'severity' => 'warning',
+                        'category' => 'Blog',
+                        'title' => "Article sans Meta Description : {$post->title}",
+                        'detail' => 'Rédigez une description (125–160 car.) pour maîtriser l’extrait Google.',
+                        'edit_url' => $editUrl,
+                    ];
+                }
+                if (blank($post->cover_image)) {
+                    $issues[] = [
+                        'severity' => 'info',
+                        'category' => 'Blog',
+                        'title' => "Image de couverture manquante : {$post->title}",
+                        'detail' => 'Recommandée pour Google Discover et le partage social.',
+                        'edit_url' => $editUrl,
+                    ];
+                } elseif (blank($post->cover_image_alt)) {
+                    $issues[] = [
+                        'severity' => 'info',
+                        'category' => 'Blog',
+                        'title' => "Texte Alt manquant : {$post->title}",
+                        'detail' => 'Ajoutez une description alternative SEO à l’image de couverture.',
+                        'edit_url' => $editUrl,
+                    ];
+                }
+                if (blank($post->focus_keyword)) {
+                    $issues[] = [
+                        'severity' => 'info',
+                        'category' => 'Blog',
+                        'title' => "Mot-clé cible non défini : {$post->title}",
+                        'detail' => 'Définissez un Focus Keyword dans l’onglet SEO.',
+                        'edit_url' => $editUrl,
+                    ];
+                }
+            });
+        }
+
+        // Audit Case Studies
+        if (Schema::hasTable('case_studies')) {
+            CaseStudy::published()->get()->each(function (CaseStudy $caseStudy) use (&$issues, &$allTitles, &$noindexCount): void {
+                if ($caseStudy->robots_noindex) {
+                    $noindexCount++;
+
+                    return;
+                }
+                $editUrl = url('/admin/case-studies/'.$caseStudy->id.'/edit');
+                $effectiveTitle = $caseStudy->resolvedMetaTitle();
+                $allTitles[] = ['title' => mb_strtolower($effectiveTitle), 'label' => "Étude : {$caseStudy->client_name}", 'url' => $editUrl];
+
+                if (blank($caseStudy->meta_title)) {
+                    $issues[] = [
+                        'severity' => 'info',
+                        'category' => 'Étude de cas',
+                        'title' => "Meta Title auto utilisé : {$caseStudy->client_name}",
+                        'detail' => 'Personnalisez-le pour cibler des requêtes métier précises.',
+                        'edit_url' => $editUrl,
+                    ];
+                }
+                if (blank($caseStudy->meta_description) && mb_strlen((string) $caseStudy->summary) < 80) {
+                    $issues[] = [
+                        'severity' => 'warning',
+                        'category' => 'Étude de cas',
+                        'title' => "Description trop courte : {$caseStudy->client_name}",
+                        'detail' => 'Ajoutez une Meta Description de 125–160 caractères.',
+                        'edit_url' => $editUrl,
+                    ];
+                }
+            });
+        }
+
+        // Audit Courses
+        if (Schema::hasTable('courses')) {
+            Course::published()->get()->each(function (Course $course) use (&$issues, &$allTitles, &$noindexCount): void {
+                if ($course->robots_noindex) {
+                    $noindexCount++;
+
+                    return;
+                }
+                $editUrl = url('/admin/courses/'.$course->id.'/edit');
+                $allTitles[] = ['title' => mb_strtolower($course->resolvedMetaTitle()), 'label' => "Formation : {$course->title}", 'url' => $editUrl];
+
+                if (blank($course->meta_title)) {
+                    $issues[] = [
+                        'severity' => 'info',
+                        'category' => 'Formation',
+                        'title' => "Meta Title auto utilisé : {$course->title}",
+                        'detail' => 'Optimisez le titre SEO pour capter la recherche organique.',
+                        'edit_url' => $editUrl,
+                    ];
+                }
+                if (blank($course->cover_image)) {
+                    $issues[] = [
+                        'severity' => 'info',
+                        'category' => 'Formation',
+                        'title' => "Image de couverture manquante : {$course->title}",
+                        'detail' => 'Ajoutez une image 16:9 pour les aperçus sociaux et le schéma Course.',
+                        'edit_url' => $editUrl,
+                    ];
+                }
+            });
+        }
+
+        // Duplicate Titles Check
+        $groupedTitles = collect($allTitles)->groupBy('title')->filter(fn ($group) => $group->count() > 1);
+        foreach ($groupedTitles as $group) {
+            $labels = $group->pluck('label')->implode(', ');
+            $issues[] = [
+                'severity' => 'error',
+                'category' => 'Doublon',
+                'title' => 'Meta Title dupliqué détecté',
+                'detail' => "Partagé par : {$labels}",
+                'edit_url' => $group->first()['url'] ?? null,
+            ];
+        }
+
+        $penalties = 0;
+        foreach ($issues as $issue) {
+            $penalties += match ($issue['severity']) {
+                'error' => 10,
+                'warning' => 4,
+                default => 1,
+            };
+        }
+        $score = max(0, min(100, 100 - $penalties));
+        $grade = match (true) {
+            $score >= 90 => 'Excellent',
+            $score >= 75 => 'Bon',
+            $score >= 55 => 'À améliorer',
+            default => 'Critique',
+        };
+
+        $activeRedirects = Schema::hasTable('redirects')
+            ? Redirect::query()->where('is_active', true)->count()
+            : 0;
+
+        return [
+            'score' => $score,
+            'grade' => $grade,
+            'indexable_urls_count' => count($sitemapEntries),
+            'active_redirects_count' => $activeRedirects,
+            'noindex_count' => $noindexCount,
+            'checks' => $checks,
+            'issues' => $issues,
+        ];
+    }
+}

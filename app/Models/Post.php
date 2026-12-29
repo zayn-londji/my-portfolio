@@ -165,15 +165,12 @@ class Post extends Model
 
     public function coverImageUrl(): ?string
     {
-        if (blank($this->cover_image)) {
-            return null;
-        }
+        return app(\App\Services\SeoService::class)->resolveImageUrl($this->cover_image);
+    }
 
-        if (str_starts_with($this->cover_image, 'http://') || str_starts_with($this->cover_image, 'https://') || str_starts_with($this->cover_image, '/')) {
-            return $this->cover_image;
-        }
-
-        return asset('storage/'.$this->cover_image);
+    public function ogImageUrl(): ?string
+    {
+        return app(\App\Services\SeoService::class)->resolveImageUrl($this->og_image ?: $this->cover_image);
     }
 
     public function formattedPrice(): string
@@ -196,24 +193,50 @@ class Post extends Model
 
     public function articleJsonLd(): array
     {
-        return array_filter([
+        $seo = app(\App\Services\SeoService::class);
+        $wordCount = str_word_count(strip_tags((string) $this->content_markdown));
+        $keywordsList = ! empty($this->seo_keywords) ? (array) $this->seo_keywords : (array) ($this->tags ?? []);
+        $keywords = ! empty($keywordsList) ? implode(', ', array_filter($keywordsList)) : null;
+
+        $data = array_filter([
             '@context' => 'https://schema.org',
             '@type' => $this->schema_type ?: 'BlogPosting',
             'headline' => $this->meta_title ?: $this->title,
             'description' => $this->meta_description ?: $this->excerpt,
-            'image' => $this->coverImageUrl(),
+            'image' => $this->ogImageUrl(),
             'datePublished' => $this->published_at?->toIso8601String(),
             'dateModified' => $this->updated_at?->toIso8601String(),
+            'inLanguage' => 'fr-FR',
+            'articleSection' => $this->category,
+            'wordCount' => $wordCount > 0 ? $wordCount : null,
+            'keywords' => $keywords,
             'author' => [
                 '@type' => 'Person',
                 'name' => $this->author?->name ?? 'Zayn LONDJI',
-                'url' => url('/a-propos'),
+                'url' => $seo->baseUrl().'/a-propos',
+            ],
+            'publisher' => [
+                '@type' => 'Person',
+                '@id' => $seo->baseUrl().'/#person',
+                'name' => 'Zayn LONDJI',
+                'url' => $seo->baseUrl(),
             ],
             'mainEntityOfPage' => [
                 '@type' => 'WebPage',
                 '@id' => $this->canonical_url ?: route('blog.show', $this),
             ],
         ]);
+
+        if ($this->is_premium) {
+            $data['isAccessibleForFree'] = false;
+            $data['hasPart'] = [
+                '@type' => 'WebPageElement',
+                'isAccessibleForFree' => false,
+                'cssSelector' => '.paywall-content',
+            ];
+        }
+
+        return $data;
     }
 
     public function faqJsonLd(): ?array

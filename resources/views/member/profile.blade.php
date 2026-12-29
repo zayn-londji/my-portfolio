@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Mon profil — Espace Membre | Zayn LONDJI')
+@section('meta_robots', 'noindex, nofollow')
 
 @section('content')
     <section class="pt-28 sm:pt-36 pb-20 px-4 sm:px-6 bg-[#f5f5e9] min-h-[80vh]">

@@ -1,7 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Blog & Dossiers Premium — Zayn LONDJI')
-@section('meta_description', 'Articles libres et dossiers premium sur le SEO, SEA, développement WordPress & Laravel, automatisations IA & MCP et Motion Design.')
+@section('title', \App\Models\SiteSetting::get('seo_page_blog_title'))
+@section('meta_description', \App\Models\SiteSetting::get('seo_page_blog_description'))
+
+@push('json_ld')
+    @php $seo = app(\App\Services\SeoService::class); @endphp
+    <script type="application/ld+json">{!! json_encode($seo->breadcrumbJsonLd([['name' => 'Accueil', 'url' => $seo->baseUrl().'/'], ['name' => 'Blog', 'url' => route('blog.index')]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
 @section('content')
     @php
@@ -13,7 +18,7 @@
         ======================================================== --}}
     <section class="pt-3 sm:pt-5 px-3 sm:px-5 bg-[#f5f5e9]">
         <div class="relative max-w-[1560px] mx-auto rounded-[28px] sm:rounded-[40px] bg-[#0d1118] text-white overflow-hidden px-5 sm:px-12 lg:px-16 pt-24 sm:pt-36 pb-12 sm:pb-16 shadow-xl">
-            <img src="{{ asset('images/editorial/hero-backdrop.jpg') }}" alt="Blog Zayn LONDJI" class="absolute inset-0 w-full h-full object-cover object-center opacity-80">
+            <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Blog Zayn LONDJI" width="1400" height="788" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center opacity-80">
             <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/90 via-[#0d1118]/65 to-[#0d1118]/45 pointer-events-none"></div>
 
             <div class="relative z-10 max-w-4xl">

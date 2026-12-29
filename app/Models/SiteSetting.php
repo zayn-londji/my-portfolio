@@ -78,10 +78,51 @@ class SiteSetting extends Model
             'gateway_manual_enabled' => '1',
             'manual_payment_instructions' => 'Paiement par virement bancaire ou Mobile Money manuel : envoyez la preuve avec votre référence de commande pour activation immédiate.',
 
-            // SEO Global & Scripts
-            'default_meta_title' => 'Zayn LONDJI — Acquisition digitale, sites web & outils métier',
-            'default_meta_description' => 'Stratégie digitale, SEO, campagnes Google Ads & Meta Ads, sites web professionnels, ERP/CRM sur mesure et automatisations IA pour entreprises.',
+            // Tracking, Pixels & Scripts
+            'tracking_enabled' => '1',
+            'tracking_exclude_admins' => '1',
+            'tracking_only_production' => '0',
+            'tracking_clarity_id' => '',
+            'tracking_meta_pixel_id' => '',
+            'tracking_ga4_id' => '',
+            'tracking_gtm_id' => '',
+            'tracking_google_ads_id' => '',
+            'tracking_tiktok_pixel_id' => '',
+            'tracking_linkedin_partner_id' => '',
+            'tracking_hotjar_id' => '',
+            'tracking_plausible_domain' => '',
+            'tracking_plausible_script_url' => '',
             'head_scripts' => '',
+            'body_start_scripts' => '',
+            'body_end_scripts' => '',
+
+            // SEO Global
+            'default_meta_title' => 'Zayn LONDJI — Acquisition digitale, web & outils métier',
+            'default_meta_description' => 'Stratégie digitale, SEO, campagnes Google Ads & Meta Ads, sites web professionnels, ERP/CRM sur mesure et automatisations IA pour entreprises.',
+            'seo_site_url' => '',
+            'seo_default_og_image' => '/images/brand/og-default.png',
+            'seo_twitter_handle' => '',
+            'seo_google_verification' => '',
+            'seo_bing_verification' => '',
+            'seo_robots_default' => 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+            'seo_robots_extra' => '',
+            'seo_allow_ai_crawlers' => '1',
+            'seo_enable_llms_txt' => '1',
+            'seo_schema_job_title' => 'Stratège Digital · Acquisition, Web & Systèmes',
+            'seo_schema_area_served' => 'Cameroun, Afrique francophone, Europe',
+            'seo_schema_knows_about' => 'SEO, Google Ads, Meta Ads, Développement WordPress, Laravel, ERP/CRM sur mesure, Automatisation IA',
+            'seo_page_services_title' => 'Services SEO, Web & Automatisation — Zayn LONDJI',
+            'seo_page_services_description' => 'Référencement Google (SEO), campagnes Google Ads & Meta Ads, sites WordPress/Drupal, ERP/CRM Laravel et automatisations IA pour entreprises.',
+            'seo_page_case_studies_title' => 'Études de cas & Réalisations — Zayn LONDJI',
+            'seo_page_case_studies_description' => 'Projets réels accompagnés en SEO, acquisition publicitaire, refonte web, ERP métier et automatisation au Cameroun, en Afrique et en Europe.',
+            'seo_page_courses_title' => 'Formations SEO, Ads & IA — Zayn LONDJI',
+            'seo_page_courses_description' => 'Formations pratiques en référencement naturel (SEO), campagnes publicitaires et automatisations IA, avec accès à vie et supports téléchargeables.',
+            'seo_page_blog_title' => 'Blog Stratégie, SEO & IA — Zayn LONDJI',
+            'seo_page_blog_description' => 'Articles libres, analyses terrain et guides SEO, acquisition digitale, développement web et automatisation IA pour dirigeants et équipes.',
+            'seo_page_about_title' => 'À propos de Zayn LONDJI — Stratège Digital',
+            'seo_page_about_description' => 'Parcours et approche de Zayn LONDJI : acquisition digitale, SEO/SEA, sites web professionnels, ERP métier Laravel et automatisations IA.',
+            'seo_page_contact_title' => 'Contact & Échange découverte — Zayn LONDJI',
+            'seo_page_contact_description' => 'Présentez votre projet en SEO, Google/Meta Ads, création de site web, ERP sur mesure ou automatisation IA pour planifier un échange.',
         ];
     }
 
@@ -136,5 +177,6 @@ class SiteSetting extends Model
         }
 
         Cache::forget(self::CACHE_KEY);
+        Cache::forget('zayn_seo_sitemap_xml');
     }
 }

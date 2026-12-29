@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Mon espace membre | Zayn LONDJI')
+@section('meta_robots', 'noindex, nofollow')
 
 @section('content')
     {{-- 1. DARK EDITORIAL MEMBER HEADER --}}

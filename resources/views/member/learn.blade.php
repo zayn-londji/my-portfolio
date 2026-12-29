@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', $course->title.' — Lecteur de formation | Zayn LONDJI')
+@section('meta_robots', 'noindex, nofollow')
 
 @section('content')
     <section class="pt-24 sm:pt-28 pb-16 px-3 sm:px-6 lg:px-8 bg-[#f5f5e9] min-h-screen">

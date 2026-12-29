@@ -34,7 +34,7 @@
     <div class="max-w-[1440px] mx-auto">
         {{-- PART 1: Kora Photographic Showreel / Method Card --}}
         <div data-reveal class="relative rounded-[34px] sm:rounded-[44px] bg-[#0d1118] text-white overflow-hidden h-[420px] sm:h-[520px] lg:h-[580px] p-8 sm:p-12 lg:p-14 flex flex-col justify-between shadow-2xl group border border-black/10">
-            <img src="{{ asset('images/editorial/method-workspace.png') }}" alt="Espace de travail stratégique minimaliste et architectural" class="absolute inset-0 w-full h-full object-cover brightness-[0.72] group-hover:scale-[1.03] transition-transform duration-700">
+            <img src="{{ asset('images/editorial/method-workspace.webp') }}" alt="Espace de travail stratégique minimaliste et architectural" width="1344" height="756" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover brightness-[0.72] group-hover:scale-[1.03] transition-transform duration-700">
             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/40 pointer-events-none"></div>
 
             <div class="relative z-10 flex items-center justify-between">

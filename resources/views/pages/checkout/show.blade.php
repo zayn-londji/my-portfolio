@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Finaliser votre commande — '.$product->title.' | Zayn LONDJI')
+@section('meta_robots', 'noindex, nofollow')
 
 @section('content')
     <section class="pt-28 sm:pt-36 pb-20 px-3 sm:px-6 lg:px-8 bg-[#f5f5e9]">

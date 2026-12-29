@@ -97,9 +97,25 @@ class SiteSettings extends Page implements HasSchemas
             'gateway_manual_enabled' => filter_var($settings['gateway_manual_enabled'], FILTER_VALIDATE_BOOLEAN),
             'manual_payment_instructions' => $settings['manual_payment_instructions'],
 
+            'tracking_enabled' => filter_var($settings['tracking_enabled'], FILTER_VALIDATE_BOOLEAN),
+            'tracking_exclude_admins' => filter_var($settings['tracking_exclude_admins'], FILTER_VALIDATE_BOOLEAN),
+            'tracking_only_production' => filter_var($settings['tracking_only_production'], FILTER_VALIDATE_BOOLEAN),
+            'tracking_clarity_id' => $settings['tracking_clarity_id'],
+            'tracking_meta_pixel_id' => $settings['tracking_meta_pixel_id'],
+            'tracking_ga4_id' => $settings['tracking_ga4_id'],
+            'tracking_gtm_id' => $settings['tracking_gtm_id'],
+            'tracking_google_ads_id' => $settings['tracking_google_ads_id'],
+            'tracking_tiktok_pixel_id' => $settings['tracking_tiktok_pixel_id'],
+            'tracking_linkedin_partner_id' => $settings['tracking_linkedin_partner_id'],
+            'tracking_hotjar_id' => $settings['tracking_hotjar_id'],
+            'tracking_plausible_domain' => $settings['tracking_plausible_domain'],
+            'tracking_plausible_script_url' => $settings['tracking_plausible_script_url'],
+            'head_scripts' => $settings['head_scripts'],
+            'body_start_scripts' => $settings['body_start_scripts'],
+            'body_end_scripts' => $settings['body_end_scripts'],
+
             'default_meta_title' => $settings['default_meta_title'],
             'default_meta_description' => $settings['default_meta_description'],
-            'head_scripts' => $settings['head_scripts'],
         ]);
     }
 
@@ -321,10 +337,102 @@ class SiteSettings extends Page implements HasSchemas
                                     ]),
                             ]),
 
-                        Tab::make('SEO Global & Scripts')
-                            ->icon(Heroicon::OutlinedCodeBracket)
+                        Tab::make('Tracking, Pixels & Scripts')
+                            ->icon(Heroicon::OutlinedChartBarSquare)
                             ->schema([
-                                Section::make('Métadonnées par défaut & Tracking')
+                                Section::make('Pilotage global du tracking')
+                                    ->description('Activez ou suspendez l’ensemble des outils de mesure en un clic.')
+                                    ->columns(3)
+                                    ->schema([
+                                        Toggle::make('tracking_enabled')
+                                            ->label('Activer le tracking sur le site'),
+
+                                        Toggle::make('tracking_exclude_admins')
+                                            ->label('Exclure les administrateurs connectés'),
+
+                                        Toggle::make('tracking_only_production')
+                                            ->label('Activer uniquement en production'),
+                                    ]),
+
+                                Section::make('Outils natifs (collez simplement votre ID)')
+                                    ->description('Chaque identifiant est validé automatiquement avant injection. Laissez vide pour désactiver un outil.')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('tracking_clarity_id')
+                                            ->label('Microsoft Clarity — Project ID')
+                                            ->placeholder('ex. k9x8a7b6c5')
+                                            ->regex('/^[A-Za-z0-9]{6,20}$/')
+                                            ->helperText('Récupérable dans Clarity → Settings → Overview.'),
+
+                                        TextInput::make('tracking_meta_pixel_id')
+                                            ->label('Meta / Facebook Pixel — ID')
+                                            ->placeholder('ex. 123456789012345')
+                                            ->regex('/^[0-9]{8,20}$/')
+                                            ->helperText('Chiffres uniquement (Gestionnaire d’événements Meta).'),
+
+                                        TextInput::make('tracking_ga4_id')
+                                            ->label('Google Analytics 4 — Measurement ID')
+                                            ->placeholder('G-XXXXXXXXXX')
+                                            ->regex('/^G-[A-Z0-9]{6,16}$/i'),
+
+                                        TextInput::make('tracking_gtm_id')
+                                            ->label('Google Tag Manager — Container ID')
+                                            ->placeholder('GTM-XXXXXXX')
+                                            ->regex('/^GTM-[A-Z0-9]{5,12}$/i'),
+
+                                        TextInput::make('tracking_google_ads_id')
+                                            ->label('Google Ads — Tag ID')
+                                            ->placeholder('AW-123456789')
+                                            ->regex('/^AW-[0-9]{6,15}$/i'),
+
+                                        TextInput::make('tracking_tiktok_pixel_id')
+                                            ->label('TikTok Pixel — ID')
+                                            ->placeholder('ex. C1234567890ABCDE')
+                                            ->regex('/^[A-Za-z0-9]{10,30}$/'),
+
+                                        TextInput::make('tracking_linkedin_partner_id')
+                                            ->label('LinkedIn Insight Tag — Partner ID')
+                                            ->placeholder('ex. 1234567')
+                                            ->regex('/^[0-9]{4,15}$/'),
+
+                                        TextInput::make('tracking_hotjar_id')
+                                            ->label('Hotjar — Site ID')
+                                            ->placeholder('ex. 1234567')
+                                            ->regex('/^[0-9]{5,12}$/'),
+
+                                        TextInput::make('tracking_plausible_domain')
+                                            ->label('Plausible Analytics — Domaine')
+                                            ->placeholder('zaynlondji.com')
+                                            ->regex('/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i'),
+
+                                        TextInput::make('tracking_plausible_script_url')
+                                            ->label('Plausible — URL du script HTTPS (optionnel)')
+                                            ->placeholder('https://plausible.io/js/script.js')
+                                            ->url()
+                                            ->helperText('Laissez vide pour utiliser le script officiel Plausible.'),
+                                    ]),
+
+                                Section::make('Scripts personnalisés (autres outils : Matomo, Crisp, Brevo, Pinterest…)')
+                                    ->description('Ces scripts respectent aussi l’interrupteur global, l’exclusion admin et le mode production.')
+                                    ->schema([
+                                        Textarea::make('head_scripts')
+                                            ->label('Scripts dans <head>')
+                                            ->rows(4)
+                                            ->helperText('Balises <script>, <meta> ou <link> à charger dans l’en-tête.'),
+
+                                        Textarea::make('body_start_scripts')
+                                            ->label('Scripts juste après <body>')
+                                            ->rows(3)
+                                            ->helperText('Utile pour les balises <noscript> personnalisées.'),
+
+                                        Textarea::make('body_end_scripts')
+                                            ->label('Scripts avant </body>')
+                                            ->rows(3)
+                                            ->helperText('Utile pour les chats (Crisp, Tawk.to) ou widgets non bloquants.'),
+                                    ]),
+
+                                Section::make('Métadonnées SEO par défaut')
+                                    ->description('Le pilotage SEO complet (sitemap, robots.txt, Schema.org, redirections) est disponible dans « Centre SEO ».')
                                     ->schema([
                                         TextInput::make('default_meta_title')
                                             ->label('Meta Title par défaut du site')
@@ -334,11 +442,6 @@ class SiteSettings extends Page implements HasSchemas
                                             ->label('Meta Description par défaut')
                                             ->rows(3)
                                             ->maxLength(320),
-
-                                        Textarea::make('head_scripts')
-                                            ->label('Scripts personnalisés dans <head> (GA4, Matomo, Pixel, Search Console)')
-                                            ->rows(5)
-                                            ->helperText('Collez ici vos balises <script> ou <meta name="google-site-verification">.'),
                                     ]),
                             ]),
                     ]),

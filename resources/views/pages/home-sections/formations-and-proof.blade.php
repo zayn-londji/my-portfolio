@@ -61,7 +61,7 @@
             {{-- Exact Kora Bottom Inset Card with Real Visual Left + Copy & Dark Pill Right --}}
             <div class="mt-16 rounded-[30px] bg-white/10 backdrop-blur-sm border border-white/15 p-6 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
                 <div class="md:col-span-5 relative rounded-[22px] overflow-hidden h-[220px] sm:h-[260px] md:h-[270px] lg:h-[300px] bg-[#eaf0f6] shadow-lg">
-                    <img src="{{ asset('images/editorial/formations-studio.png') }}" alt="Studio de formation digitale minimaliste" class="w-full h-full object-cover object-center">
+                    <img src="{{ asset('images/editorial/formations-studio.webp') }}" alt="Studio de formation digitale minimaliste" width="1344" height="756" loading="lazy" decoding="async" class="w-full h-full object-cover object-center">
                 </div>
                 <div class="md:col-span-7 md:pl-4">
                     <h3 class="text-2xl sm:text-3xl font-semibold text-white tracking-tight">Accéder au catalogue complet.</h3>
@@ -89,7 +89,7 @@
 
             {{-- Featured Architectural Spotlight Testimonial (Exact Kora Tall Proportions) --}}
             <div data-reveal class="mt-10 rounded-[34px] overflow-hidden relative min-h-[480px] sm:min-h-[540px] lg:min-h-[580px] p-8 sm:p-12 lg:p-16 flex flex-col lg:flex-row items-start lg:items-end justify-between gap-8 shadow-xl bg-[#0d1118]">
-                <img src="{{ asset('images/editorial/testimonial-backdrop.png') }}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover object-center">
+                <img src="{{ asset('images/editorial/testimonial-backdrop.webp') }}" alt="" aria-hidden="true" width="1344" height="756" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center">
                 <div class="absolute inset-0 bg-black/35 pointer-events-none"></div>
 
                 <div class="relative z-10 max-w-[470px] rounded-[24px] bg-black/55 backdrop-blur-md border border-white/15 p-7 sm:p-9 text-white my-auto">
@@ -100,7 +100,7 @@
                         Stratégie marketing multi-filiales, campagnes publicitaires, SEO et ERP métier pour DRILCON GROUP, DRILCON AQUA et DRILCON HOME.
                     </p>
                     <div class="mt-6 pt-5 border-t border-white/15 flex items-center gap-3">
-                        <img src="{{ asset('images/people/arole-fogue.jpeg') }}" alt="" class="size-9 rounded-full object-cover object-top border border-white/30">
+                        <img src="{{ asset('images/people/arole-fogue.webp') }}" alt="" width="600" height="600" loading="lazy" decoding="async" class="size-9 rounded-full object-cover object-top border border-white/30">
                         <div>
                             <p class="text-xs font-semibold text-white">Arole Fogue</p>
                             <p class="text-[11px] text-white/65">Founder &amp; CEO · DRILCON GROUP</p>
@@ -118,7 +118,7 @@
             <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-5">
                 @php
                     $reviews = [
-                        ['quote' => '« Il a su capter l’essence de mon expertise juridique pour la transposer efficacement en ligne. Grâce au personal branding, aux contenus et au site web, je touche une clientèle hautement qualifiée. »', 'name' => 'Marius Feudjio', 'org' => 'Avocat d’affaires', 'image' => 'images/people/marius-feudjio-headshot.png', 'initials' => 'MF'],
+                        ['quote' => '« Il a su capter l’essence de mon expertise juridique pour la transposer efficacement en ligne. Grâce au personal branding, aux contenus et au site web, je touche une clientèle hautement qualifiée. »', 'name' => 'Marius Feudjio', 'org' => 'Avocat d’affaires', 'image' => 'images/people/marius-feudjio-headshot.webp', 'initials' => 'MF'],
                         ['quote' => '« Entre la structuration de nos processus, la clarté de nos tableaux de données et la performance de notre nouveau site web, nos équipes gagnent un temps précieux chaque jour. »', 'name' => 'Zagari Gantar Kongnu', 'org' => 'Dirigeant · OGTI Safety Center', 'image' => null, 'initials' => 'ZG'],
                         ['quote' => '« Grâce à l’accompagnement, NGK Hotel Apartment est aujourd’hui plus visible auprès des voyageurs. Ils trouvent plus facilement les informations sur l’établissement et peuvent préparer leur séjour en toute confiance. »', 'name' => 'Aîcha', 'org' => 'Directrice · NGK Hotel Apartment', 'image' => null, 'initials' => 'A'],
                     ];
@@ -132,7 +132,8 @@
                         <div class="mt-7 pt-4 border-t border-black/[0.05] flex items-center justify-between">
                             <div class="flex min-w-0 items-center gap-3">
                                 @if (!empty($rev['image']))
-                                    <img src="{{ asset($rev['image']) }}" alt="" class="size-10 shrink-0 rounded-full object-cover object-top border border-black/10">
+                                    @php $revImgDims = app(\App\Services\SeoService::class)->imageDimensions($rev['image']); @endphp
+                                    <img src="{{ asset($rev['image']) }}" alt="" @if(!empty($revImgDims['width'])) width="{{ $revImgDims['width'] }}" height="{{ $revImgDims['height'] }}" @endif loading="lazy" decoding="async" class="size-10 shrink-0 rounded-full object-cover object-top border border-black/10">
                                 @else
                                     <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[#2563eb]/15 bg-[#2563eb]/10 font-display text-xs font-bold text-[#2563eb]" aria-hidden="true">{{ $rev['initials'] }}</span>
                                 @endif
@@ -221,7 +222,7 @@
                         « {{ $zaynQuote }} »
                     </p>
                     <div class="mt-3 flex items-center gap-2.5">
-                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" class="size-8 rounded-full object-cover object-[center_38%] border border-black/10">
+                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" width="896" height="1195" loading="lazy" decoding="async" class="size-8 rounded-full object-cover object-[center_38%] border border-black/10">
                         <div>
                             <p class="text-xs font-semibold text-[#242424]">Zayn LONDJI</p>
                             <p class="text-[10px] text-[#737373]">Stratège Digital · Acquisition, Web &amp; Systèmes</p>

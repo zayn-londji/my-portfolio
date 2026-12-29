@@ -1,12 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Formations & Vidéos — Zayn LONDJI')
-@section('meta_description', 'Formations pratiques en SEO, acquisition locale, automatisations IA & MCP, et production vidéo Motion Design — basées sur de vrais projets.')
+@section('title', \App\Models\SiteSetting::get('seo_page_courses_title'))
+@section('meta_description', \App\Models\SiteSetting::get('seo_page_courses_description'))
+
+@push('json_ld')
+    @php $seo = app(\App\Services\SeoService::class); @endphp
+    <script type="application/ld+json">{!! json_encode($seo->breadcrumbJsonLd([['name' => 'Accueil', 'url' => $seo->baseUrl().'/'], ['name' => 'Formations', 'url' => route('courses.index')]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
 @section('content')
     @php
         $heroWords = ['Des', 'formations', 'concrètes,', 'issues', 'du', 'terrain.'];
-        $courseCovers = ['images/mockups/ogti-safety-center.jpg', 'images/mockups/drilcon-group.png', 'images/mockups/hellosem.png'];
+        $courseCovers = ['images/mockups/ogti-safety-center.jpg', 'images/mockups/drilcon-group.webp', 'images/mockups/hellosem.webp'];
         $levels = $courses->pluck('level')->filter()->unique()->values();
     @endphp
 
@@ -15,7 +20,7 @@
         ======================================================== --}}
     <section class="pt-3 sm:pt-5 px-3 sm:px-5 bg-[#f5f5e9]">
         <div class="relative max-w-[1560px] mx-auto rounded-[28px] sm:rounded-[40px] bg-[#0d1118] text-white overflow-hidden px-5 sm:px-12 lg:px-16 pt-24 sm:pt-36 pb-12 sm:pb-16 shadow-xl">
-            <img src="{{ asset('images/editorial/hero-backdrop.jpg') }}" alt="Formations Zayn LONDJI" class="absolute inset-0 w-full h-full object-cover object-center opacity-80">
+            <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Formations Zayn LONDJI" width="1400" height="788" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center opacity-80">
             <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/90 via-[#0d1118]/65 to-[#0d1118]/45 pointer-events-none"></div>
 
             <div class="relative z-10 max-w-4xl">
@@ -187,7 +192,8 @@
                         class="group rounded-[30px] sm:rounded-[36px] bg-[#f7f7ed] border border-black/[0.06] p-3 sm:p-4 shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col gap-3.5"
                     >
                         <a href="{{ route('courses.show', $course) }}" class="relative rounded-[22px] sm:rounded-[26px] overflow-hidden h-[210px] sm:h-[230px] bg-[#0d1118] block">
-                            <img src="{{ asset($courseCovers[$index % count($courseCovers)]) }}" alt="{{ $course->title }}" class="w-full h-full object-cover object-top brightness-[0.8] group-hover:scale-105 transition-transform duration-700">
+                            @php $courseCoverRel = $courseCovers[$index % count($courseCovers)]; $courseImgDims = app(\App\Services\SeoService::class)->imageDimensions($courseCoverRel); @endphp
+                            <img src="{{ asset($courseCoverRel) }}" alt="{{ $course->title }}" @if(!empty($courseImgDims['width'])) width="{{ $courseImgDims['width'] }}" height="{{ $courseImgDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top brightness-[0.8] group-hover:scale-105 transition-transform duration-700">
                             <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20"></div>
                             <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
                                 <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white">{{ $course->level }}</span>
@@ -261,7 +267,7 @@
         ======================================================== --}}
     <section class="relative bg-[#f5f5e9] px-3 sm:px-6 lg:px-8 pb-12">
         <div data-reveal class="max-w-[1440px] mx-auto rounded-[28px] sm:rounded-[44px] bg-[#0d1118] text-white px-6 sm:px-14 lg:px-18 py-12 sm:py-18 relative overflow-hidden shadow-2xl">
-            <img src="{{ asset('images/editorial/hero-backdrop.jpg') }}" alt="Formation sur mesure entreprise" class="absolute inset-0 w-full h-full object-cover object-center opacity-75">
+            <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Formation sur mesure entreprise" width="1400" height="788" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center opacity-75">
             <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/90 via-[#0d1118]/60 to-[#0d1118]/50 pointer-events-none"></div>
 
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">

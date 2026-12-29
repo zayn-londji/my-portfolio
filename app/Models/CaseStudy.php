@@ -32,6 +32,12 @@ class CaseStudy extends Model
         'hero_badge',
         'sort_order',
         'published_at',
+        'meta_title',
+        'meta_description',
+        'focus_keyword',
+        'canonical_url',
+        'og_image',
+        'robots_noindex',
     ];
 
     protected function casts(): array
@@ -42,6 +48,7 @@ class CaseStudy extends Model
             'is_featured' => 'boolean',
             'is_hero_featured' => 'boolean',
             'show_on_home' => 'boolean',
+            'robots_noindex' => 'boolean',
             'published_at' => 'datetime',
         ];
     }
@@ -83,6 +90,53 @@ class CaseStudy extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query->whereNotNull('published_at')->where('published_at', '<=', now());
+    }
+
+    public function resolvedMetaTitle(): string
+    {
+        return filled($this->meta_title)
+            ? (string) $this->meta_title
+            : $this->client_name.' — Étude de cas | Zayn LONDJI';
+    }
+
+    public function resolvedMetaDescription(): string
+    {
+        return filled($this->meta_description)
+            ? (string) $this->meta_description
+            : (string) $this->summary;
+    }
+
+    public function ogImageUrl(): ?string
+    {
+        return app(\App\Services\SeoService::class)->resolveImageUrl($this->og_image ?: $this->cover_image);
+    }
+
+    public function jsonLd(): array
+    {
+        $seo = app(\App\Services\SeoService::class);
+        $url = $this->canonical_url ?: route('case-studies.show', $this);
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'CreativeWork',
+            'name' => $this->title,
+            'headline' => $this->resolvedMetaTitle(),
+            'description' => $this->resolvedMetaDescription(),
+            'image' => $this->ogImageUrl(),
+            'url' => $url,
+            'inLanguage' => 'fr-FR',
+            'datePublished' => $this->published_at?->toIso8601String(),
+            'dateModified' => $this->updated_at?->toIso8601String(),
+            'author' => [
+                '@id' => $seo->baseUrl().'/#person',
+            ],
+            'about' => [
+                '@type' => 'Organization',
+                'name' => $this->client_name,
+                'description' => $this->industry,
+            ],
+            'keywords' => ! empty($this->deliverables) ? implode(', ', (array) $this->deliverables) : null,
+        ]);
     }
 
     public function getRouteKeyName(): string

@@ -2,6 +2,38 @@
 
 @section('title', $post->meta_title ?: ($post->title.' — Zayn LONDJI'))
 @section('meta_description', $post->meta_description ?: $post->excerpt)
+@section('canonical_url', $post->canonical_url ?: route('blog.show', $post))
+@section('og_type', 'article')
+@if ($post->ogImageUrl())
+    @section('og_image', $post->ogImageUrl())
+@endif
+@if ($post->cover_image_alt)
+    @section('og_image_alt', $post->cover_image_alt)
+@endif
+@if ($post->robots_noindex)
+    @section('meta_robots', 'noindex, nofollow')
+@endif
+
+@push('meta_head')
+    @if ($post->published_at)
+        <meta property="article:published_time" content="{{ $post->published_at->toIso8601String() }}">
+    @endif
+    @if ($post->updated_at)
+        <meta property="article:modified_time" content="{{ $post->updated_at->toIso8601String() }}">
+    @endif
+    @if ($post->category)
+        <meta property="article:section" content="{{ $post->category }}">
+    @endif
+@endpush
+
+@push('json_ld')
+    @php $seo = app(\App\Services\SeoService::class); @endphp
+    <script type="application/ld+json">{!! json_encode($post->articleJsonLd(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/ld+json">{!! json_encode($seo->breadcrumbJsonLd([['name' => 'Accueil', 'url' => $seo->baseUrl().'/'], ['name' => 'Blog', 'url' => route('blog.index')], ['name' => $post->title, 'url' => route('blog.show', $post)]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    @if ($faqSchema = $post->faqJsonLd())
+        <script type="application/ld+json">{!! json_encode($faqSchema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    @endif
+@endpush
 
 @section('content')
     @php
@@ -11,12 +43,6 @@
         $paywallBenefits = collect($post->paywall_benefits ?? [])->filter()->values();
         $coverUrl = $post->coverImageUrl();
     @endphp
-
-    {{-- Automatic Schema.org JSON-LD (Article/BlogPosting + FAQPage) --}}
-    <script type="application/ld+json">{!! json_encode($post->articleJsonLd(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-    @if ($faqSchema = $post->faqJsonLd())
-        <script type="application/ld+json">{!! json_encode($faqSchema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-    @endif
 
     {{-- Reading Progress Bar --}}
     <div x-data="{ progress: 0 }"
@@ -113,7 +139,8 @@
             {{-- Cover Image & Caption --}}
             @if ($coverUrl)
                 <figure class="rounded-[30px] sm:rounded-[36px] bg-[#f7f7ed] border border-black/[0.06] p-3 sm:p-4 shadow-sm">
-                    <img src="{{ $coverUrl }}" alt="{{ $post->cover_image_alt ?: $post->title }}" class="w-full max-h-[520px] object-cover rounded-[22px] sm:rounded-[26px]">
+                    @php $postCoverDims = app(\App\Services\SeoService::class)->imageDimensions($coverUrl); @endphp
+                    <img src="{{ $coverUrl }}" alt="{{ $post->cover_image_alt ?: $post->title }}" @if(!empty($postCoverDims['width'])) width="{{ $postCoverDims['width'] }}" height="{{ $postCoverDims['height'] }}" @endif fetchpriority="high" decoding="async" class="w-full max-h-[520px] object-cover rounded-[22px] sm:rounded-[26px]">
                     @if ($post->cover_image_caption)
                         <figcaption class="mt-3 px-3 text-xs text-[#737373] text-center">{{ $post->cover_image_caption }}</figcaption>
                     @endif
@@ -216,7 +243,7 @@
                             <div class="h-28 -mt-20 bg-gradient-to-t from-white via-white/95 to-transparent relative z-10"></div>
                         </div>
 
-                        <div class="mt-2 rounded-[28px] bg-[#0d1118] text-white p-8 sm:p-12 text-center relative overflow-hidden shadow-xl">
+                        <div class="paywall-content mt-2 rounded-[28px] bg-[#0d1118] text-white p-8 sm:p-12 text-center relative overflow-hidden shadow-xl">
                             <div class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-44 rounded-full bg-[#2563eb]/30 blur-[90px]"></div>
                             <div class="relative z-10 max-w-lg mx-auto">
                                 <span class="inline-block px-3.5 py-1 rounded-full bg-white/10 text-[#60a5fa] text-[11px] font-semibold uppercase tracking-wider">

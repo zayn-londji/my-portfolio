@@ -51,6 +51,12 @@ class PostsTable
                     ->badge()
                     ->color(fn (string $state): string => $state === 'published' ? 'success' : 'gray'),
 
+                TextColumn::make('robots_noindex')
+                    ->label('Indexation')
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Noindex' : 'Index')
+                    ->color(fn (bool $state): string => $state ? 'danger' : 'success'),
+
                 TextColumn::make('published_at')
                     ->label('Publié le')
                     ->dateTime('d/m/Y')

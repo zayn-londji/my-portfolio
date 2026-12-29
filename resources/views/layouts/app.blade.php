@@ -1,18 +1,79 @@
 @php
     $site = \App\Models\SiteSetting::allKeyed();
+    $seo = app(\App\Services\SeoService::class);
+    $tracking = app(\App\Services\TrackingService::class);
+    $trackingHead = $tracking->headHtml(request());
+    $trackingBodyStart = $tracking->bodyStartHtml(request());
+    $trackingBodyEnd = $tracking->bodyEndHtml(request());
     $contactEmail = $site['contact_email'] ?: 'hello@zaynlondji.com';
     $bookingUrl = filled($site['booking_url'] ?? null) ? $site['booking_url'] : route('contact');
     $announcementOn = filter_var($site['announcement_enabled'] ?? false, FILTER_VALIDATE_BOOLEAN) && filled($site['announcement_text'] ?? null);
+
+    $decodeSection = static fn (string $name): string => html_entity_decode(trim($__env->yieldContent($name)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $metaTitle = $decodeSection('title') ?: ($site['default_meta_title'] ?: 'Zayn LONDJI — Acquisition digitale, web & outils métier');
+    $metaDescription = $decodeSection('meta_description') ?: ($site['default_meta_description'] ?: '');
+    $metaRobots = $decodeSection('meta_robots') ?: ($site['seo_robots_default'] ?: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    $canonicalOverride = $decodeSection('canonical_url');
+    $canonicalUrl = $seo->canonicalUrl($canonicalOverride !== '' ? $canonicalOverride : null, request());
+    $ogType = $decodeSection('og_type') ?: 'website';
+    $ogImageRaw = $decodeSection('og_image');
+    $ogImageUrl = $seo->resolveImageUrl($ogImageRaw !== '' ? $ogImageRaw : null) ?? $seo->defaultOgImageUrl();
+    $ogImageDims = $seo->imageDimensions($ogImageUrl);
+    $ogImageAlt = $decodeSection('og_image_alt') ?: $metaTitle;
+    $siteName = $site['site_name'] ?: 'Zayn LONDJI';
+    $twitterHandle = trim((string) ($site['seo_twitter_handle'] ?? ''));
+    if ($twitterHandle !== '' && ! str_starts_with($twitterHandle, '@')) {
+        $twitterHandle = '@'.$twitterHandle;
+    }
+    $googleVerify = trim((string) ($site['seo_google_verification'] ?? ''));
+    $bingVerify = trim((string) ($site['seo_bing_verification'] ?? ''));
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', $site['default_meta_title'])</title>
-    <meta name="description" content="@yield('meta_description', $site['default_meta_description'])">
+    <title>{{ $metaTitle }}</title>
+    <meta name="description" content="{{ $metaDescription }}">
+    <meta name="robots" content="{{ $metaRobots }}">
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="theme-color" content="#0d1118">
+    @if ($googleVerify !== '')
+        <meta name="google-site-verification" content="{{ $googleVerify }}">
+    @endif
+    @if ($bingVerify !== '')
+        <meta name="msvalidate.01" content="{{ $bingVerify }}">
+    @endif
+
+    {{-- Open Graph --}}
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:type" content="{{ $ogType }}">
+    <meta property="og:site_name" content="{{ $siteName }}">
+    <meta property="og:title" content="{{ $metaTitle }}">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:image" content="{{ $ogImageUrl }}">
+    @if (! empty($ogImageDims['width']) && ! empty($ogImageDims['height']))
+        <meta property="og:image:width" content="{{ $ogImageDims['width'] }}">
+        <meta property="og:image:height" content="{{ $ogImageDims['height'] }}">
+    @endif
+    <meta property="og:image:alt" content="{{ $ogImageAlt }}">
+
+    {{-- Twitter / X Cards --}}
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $metaTitle }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    <meta name="twitter:image" content="{{ $ogImageUrl }}">
+    @if ($twitterHandle !== '')
+        <meta name="twitter:site" content="{{ $twitterHandle }}">
+    @endif
+
     @stack('meta_head')
+
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/brand/favicon-bleu.svg') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/brand/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ route('seo.manifest') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,11 +81,18 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
-    @if (filled($site['head_scripts'] ?? null))
-        {!! $site['head_scripts'] !!}
+
+    <script type="application/ld+json">{!! json_encode($seo->globalJsonLd(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    @stack('json_ld')
+
+    @if ($trackingHead !== '')
+        {!! $trackingHead !!}
     @endif
 </head>
 <body class="bg-[#f5f5e9] text-[#0d1118] antialiased selection:bg-[#2563eb] selection:text-white">
+    @if ($trackingBodyStart !== '')
+        {!! $trackingBodyStart !!}
+    @endif
     @if ($announcementOn)
         <div class="bg-[#0d1118] text-white text-center text-xs py-2.5 px-4 border-b border-white/10">
             @if (filled($site['announcement_url'] ?? null))
@@ -164,7 +232,7 @@
                     </h3>
 
                     <div class="mt-6 flex items-center gap-3">
-                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" class="size-10 rounded-full object-cover object-[center_38%] border border-black/10">
+                        <img src="{{ asset('images/people/zayn-londji.webp') }}" alt="Portrait illustré de Zayn LONDJI" width="896" height="1195" loading="lazy" decoding="async" class="size-10 rounded-full object-cover object-[center_38%] border border-black/10">
                         <div>
                             <p class="text-xs font-semibold text-[#242424]">{{ $site['site_name'] }}</p>
                             <p class="text-[11px] text-[#737373]">{{ $site['footer_role_label'] }}</p>
@@ -234,5 +302,8 @@
     </footer>
 
     @livewireScripts
+    @if ($trackingBodyEnd !== '')
+        {!! $trackingBodyEnd !!}
+    @endif
 </body>
 </html>

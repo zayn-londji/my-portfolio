@@ -3,8 +3,15 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\MemberAreaController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
+
+// SEO technique (dynamique)
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
+Route::get('/site.webmanifest', [SeoController::class, 'manifest'])->name('seo.manifest');
 
 Route::get('/', [SiteController::class, 'home'])->name('home');
 

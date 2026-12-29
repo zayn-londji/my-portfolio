@@ -1,7 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Études de cas & Réalisations — Zayn LONDJI')
-@section('meta_description', 'Découvrez mes réalisations : sites web, référencement Google (SEO), campagnes Google Ads & Meta Ads, plateformes Laravel et ERP métier sur mesure.')
+@section('title', \App\Models\SiteSetting::get('seo_page_case_studies_title'))
+@section('meta_description', \App\Models\SiteSetting::get('seo_page_case_studies_description'))
+@section('canonical_url', route('case-studies.index'))
+
+@push('json_ld')
+    @php $seo = app(\App\Services\SeoService::class); @endphp
+    <script type="application/ld+json">{!! json_encode($seo->breadcrumbJsonLd([['name' => 'Accueil', 'url' => $seo->baseUrl().'/'], ['name' => 'Études de cas', 'url' => route('case-studies.index')]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
 @section('content')
     @php
@@ -14,7 +20,7 @@
         ======================================================== --}}
     <section class="pt-3 sm:pt-5 px-3 sm:px-5 bg-[#f5f5e9]">
         <div class="relative max-w-[1560px] mx-auto rounded-[28px] sm:rounded-[40px] bg-[#0d1118] text-white overflow-hidden px-5 sm:px-12 lg:px-16 pt-24 sm:pt-36 pb-10 sm:pb-16 shadow-xl">
-            <img src="{{ asset('images/editorial/hero-backdrop.jpg') }}" alt="Études de cas Zayn LONDJI" class="absolute inset-0 w-full h-full object-cover object-center opacity-80">
+            <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Études de cas Zayn LONDJI" width="1400" height="788" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center opacity-80">
             <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/90 via-[#0d1118]/65 to-[#0d1118]/45 pointer-events-none"></div>
 
             <div class="relative z-10 max-w-4xl">
@@ -122,7 +128,8 @@
 
                         <div class="lg:col-span-6 flex flex-col gap-4 sm:gap-5">
                             <a href="{{ route('case-studies.show', $featured) }}" class="group rounded-[24px] sm:rounded-[30px] overflow-hidden relative flex-1 min-h-[280px] sm:min-h-[440px] bg-[#0d1118] block">
-                                <img src="{{ asset($featured->cover_image ?: 'images/mockups/marius-feudjio.png') }}" alt="{{ $featured->client_name }}" class="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
+                                @php $featCaseDims = app(\App\Services\SeoService::class)->imageDimensions($featured->cover_image ?: 'images/mockups/marius-feudjio.webp'); @endphp
+                        <img src="{{ asset($featured->cover_image ?: 'images/mockups/marius-feudjio.webp') }}" alt="{{ $featured->client_name }}" @if(!empty($featCaseDims['width'])) width="{{ $featCaseDims['width'] }}" height="{{ $featCaseDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none"></div>
                                 <div class="absolute bottom-4 left-4 right-4 sm:bottom-5 sm:left-5 sm:right-5 flex items-center justify-between">
                                     <span class="px-3.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-xs font-semibold text-white">
@@ -280,7 +287,8 @@
                     >
                         {{-- Tall Crisp Mockup Preview --}}
                         <a href="{{ route('case-studies.show', $cs) }}" class="relative rounded-[22px] sm:rounded-[26px] overflow-hidden h-[230px] sm:h-[340px] bg-[#0d1118] block">
-                            <img src="{{ asset($cs->cover_image ?: 'images/mockups/drilcon-group.png') }}" alt="{{ $cs->client_name }}" class="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-700">
+                            @php $csItemDims = app(\App\Services\SeoService::class)->imageDimensions($cs->cover_image ?: 'images/mockups/drilcon-group.webp'); @endphp
+                            <img src="{{ asset($cs->cover_image ?: 'images/mockups/drilcon-group.webp') }}" alt="{{ $cs->client_name }}" @if(!empty($csItemDims['width'])) width="{{ $csItemDims['width'] }}" height="{{ $csItemDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-700">
                             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/15 pointer-events-none"></div>
 
                             <div class="absolute top-3.5 left-3.5 right-3.5 sm:top-4 sm:left-4 sm:right-4 flex items-center justify-between gap-2">
@@ -364,7 +372,7 @@
         ======================================================== --}}
     <section class="relative bg-[#f5f5e9] px-3 sm:px-6 lg:px-8 pb-12">
         <div data-reveal class="max-w-[1440px] mx-auto rounded-[28px] sm:rounded-[44px] bg-[#0d1118] text-white px-6 sm:px-14 lg:px-18 py-12 sm:py-18 lg:py-22 relative overflow-hidden shadow-2xl min-h-[380px] sm:min-h-[440px] flex flex-col justify-between">
-            <img src="{{ asset('images/editorial/hero-backdrop.jpg') }}" alt="Votre prochain projet" class="absolute inset-0 w-full h-full object-cover object-center">
+            <img src="{{ asset('images/editorial/hero-backdrop.webp') }}" alt="Votre prochain projet" width="1400" height="788" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center">
             <div class="absolute inset-0 bg-gradient-to-r from-[#0d1118]/85 via-[#0d1118]/45 to-[#0d1118]/50 pointer-events-none"></div>
 
             <div class="relative z-10">
