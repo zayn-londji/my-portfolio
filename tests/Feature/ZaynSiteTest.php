@@ -335,4 +335,135 @@ MD;
             }
         }
     }
+
+    public function test_enriched_case_study_renders_markdown_steps_tools_gallery_and_strips_unsafe_html(): void
+    {
+        $caseStudy = CaseStudy::create([
+            'slug' => 'test-enriched-case-study',
+            'title' => 'Étude de cas enrichie pour test automatisé',
+            'client_name' => 'Client Test Enrichi',
+            'industry' => 'Industrie & BTP',
+            'timeline' => '3 mois',
+            'role' => 'Stratégie digitale, SEO & ERP Laravel',
+            'location' => 'Cameroun',
+            'category' => 'ERP & Outils Métier',
+            'summary' => 'Résumé clair de l’étude de cas enrichie.',
+            'challenge' => "Contexte initial complexe.\n\n- Suivi dispersé\n- Calculs manuels\n\n<script>alert('xss')</script>",
+            'solution' => 'Déploiement progressif relié à [mes services digitaux](/services).',
+            'results' => "### Impact mesuré\n\n- Centralisation **complète** des opérations\n- Visibilité accrue sur les chantiers",
+            'key_steps' => [
+                ['title' => 'Audit terrain', 'detail' => 'Cartographie des flux existants.'],
+                ['title' => 'Déploiement ERP', 'detail' => 'Mise en production progressive.'],
+            ],
+            'deliverables' => ['ERP Laravel', 'Stratégie SEO'],
+            'tools' => ['Laravel 12', 'MySQL', 'mPDF'],
+            'metrics' => [
+                ['value' => '1', 'suffix' => ' ERP', 'label' => 'Plateforme centrale'],
+            ],
+            'cover_image' => '/images/mockups/drilcon-group.webp',
+            'gallery' => [
+                [
+                    'image' => '/images/case-studies/ogti-fire-training.webp',
+                    'caption' => 'Capture de démonstration validée',
+                    'alt' => 'Capture de test',
+                ],
+            ],
+            'published_at' => now()->subDay(),
+        ]);
+
+        $response = $this->get(route('case-studies.show', $caseStudy))->assertOk();
+        $response->assertSee('Stratégie digitale, SEO &amp; ERP Laravel', false);
+        $response->assertSee('Cameroun');
+        $response->assertSee('<li>Suivi dispersé</li>', false);
+        $response->assertSee('href="/services"', false);
+        $response->assertSee('Ce que le dispositif a changé');
+        $response->assertSee('<strong>complète</strong>', false);
+        $response->assertSee('Audit terrain');
+        $response->assertSee('Laravel 12');
+        $response->assertSee('Capture de démonstration validée');
+        $response->assertDontSee("<script>alert('xss')</script>", false);
+
+        $report = app(\App\Services\ContentSeoAnalyzer::class)->analyzeCaseStudy($caseStudy);
+        $this->assertGreaterThanOrEqual(1, $report['metrics']['internal_count']);
+        $this->assertStringContainsString('mPDF', (string) ($caseStudy->jsonLd()['keywords'] ?? ''));
+    }
+
+    public function test_import_case_study_command_imports_markdown_sections_and_updates_record(): void
+    {
+        $slug = 'test-import-case-study-md';
+        $tmpFile = tempnam(sys_get_temp_dir(), 'zayn_case_').'.md';
+
+        $content = <<<'MD'
+---json
+{
+  "title": "Étude test import Markdown",
+  "slug": "test-import-case-study-md",
+  "client_name": "Client Import Test",
+  "industry": "Services B2B",
+  "timeline": "2 mois",
+  "role": "Refonte web & SEO",
+  "location": "Douala, Cameroun",
+  "category": "SEO & Acquisition",
+  "summary": "Résumé synthétique de test pour la commande Artisan d’import d’étude de cas.",
+  "key_steps": [
+    {"title": "Cadrage initial", "detail": "Analyse des besoins métiers et SEO."}
+  ],
+  "deliverables": ["Site WordPress", "Audit SEO"],
+  "tools": ["WordPress", "Google Analytics 4"],
+  "metrics": [
+    {"value": "1re", "suffix": "", "label": "Position test"}
+  ],
+  "cover_image": "/images/mockups/mixxit.webp",
+  "gallery": [
+    {"image": "/images/case-studies/ngk-hotel-apartment.webp", "caption": "Preuve galerie test", "alt": "Alt test"}
+  ],
+  "website_url": "https://example.com/",
+  "focus_keyword": "client import test",
+  "meta_title": "Client Import Test — Étude | Zayn LONDJI",
+  "meta_description": "Étude de cas test validant la commande d’import Markdown avec sections structurées, étapes, stack et galerie."
+}
+---
+
+<!-- section:challenge -->
+Blocage initial décrit en **Markdown** pour [mes services](/services).
+
+<!-- section:solution -->
+Déploiement coordonné :
+
+- Point A
+- Point B
+
+<!-- section:results -->
+Amélioration mesurable de la visibilité organique.
+MD;
+
+        file_put_contents($tmpFile, $content);
+
+        try {
+            $this->artisan('zayn:import-case-study', ['path' => $tmpFile, '--publish' => true])
+                ->assertSuccessful();
+
+            $cs = CaseStudy::where('slug', $slug)->firstOrFail();
+            $this->assertSame('Client Import Test', $cs->client_name);
+            $this->assertSame('Refonte web & SEO', $cs->role);
+            $this->assertSame('Douala, Cameroun', $cs->location);
+            $this->assertStringContainsString('Blocage initial', (string) $cs->challenge);
+            $this->assertStringContainsString('- Point A', (string) $cs->solution);
+            $this->assertStringContainsString('Amélioration mesurable', (string) $cs->results);
+            $this->assertCount(1, $cs->key_steps);
+            $this->assertSame(['WordPress', 'Google Analytics 4'], $cs->tools);
+            $this->assertCount(1, $cs->gallery);
+            $this->assertNotNull($cs->published_at);
+
+            $this->get(route('case-studies.show', $cs))
+                ->assertOk()
+                ->assertSee('Cadrage initial')
+                ->assertSee('Preuve galerie test')
+                ->assertSee('Google Analytics 4');
+        } finally {
+            if (is_file($tmpFile)) {
+                unlink($tmpFile);
+            }
+        }
+    }
 }

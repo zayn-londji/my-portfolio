@@ -25,9 +25,29 @@
             'image' => $caseStudy->quote_avatar,
             'initials' => $caseStudy->quoteInitials(),
         ] : null;
+        $coverPath = $caseStudy->cover_image ?: 'images/mockups/marius-feudjio.webp';
+        $resolveMediaUrl = static function (string $path): string {
+            $value = trim($path);
+            if (preg_match('#^https?://#i', $value) === 1 || str_starts_with($value, '/')) {
+                return $value;
+            }
+            if (str_starts_with($value, 'images/') || str_starts_with($value, 'storage/')) {
+                return asset($value);
+            }
+
+            return asset('storage/'.ltrim($value, '/'));
+        };
+        $coverUrl = $resolveMediaUrl($coverPath);
+        $galleryItems = collect($caseStudy->gallery ?? [])
+            ->filter(fn ($g) => is_array($g) && filled($g['image'] ?? null))
+            ->values();
+        $keySteps = collect($caseStudy->key_steps ?? [])
+            ->filter(fn ($s) => is_array($s) && (filled($s['title'] ?? null) || filled($s['detail'] ?? null)))
+            ->values();
+        $tools = array_values(array_filter(array_map('strval', (array) ($caseStudy->tools ?? []))));
     @endphp
 
-    <div x-data="{ lightbox: false }">
+    <div x-data="{ lightboxSrc: null, lightboxCaption: '' }">
         {{-- ========================================================
              1. CINEMATIC DARK SPLIT HERO
             ======================================================== --}}
@@ -89,9 +109,9 @@
 
                         {{-- Right Clickable Mockup Preview --}}
                         <div class="lg:col-span-5">
-                            <button type="button" @click="lightbox = true" class="group relative w-full rounded-[28px] overflow-hidden border border-white/15 bg-black/40 shadow-2xl block text-left cursor-zoom-in">
-                                @php $csHeroDims = app(\App\Services\SeoService::class)->imageDimensions($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.webp'); @endphp
-                                <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.webp') }}" alt="{{ $caseStudy->client_name }}" @if(!empty($csHeroDims['width'])) width="{{ $csHeroDims['width'] }}" height="{{ $csHeroDims['height'] }}" @endif fetchpriority="high" decoding="async" class="w-full h-[320px] sm:h-[380px] object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
+                            <button type="button" @click="lightboxSrc = {{ Js::from($coverUrl) }}; lightboxCaption = {{ Js::from($caseStudy->client_name) }}" class="group relative w-full rounded-[28px] overflow-hidden border border-white/15 bg-black/40 shadow-2xl block text-left cursor-zoom-in">
+                                @php $csHeroDims = app(\App\Services\SeoService::class)->imageDimensions($coverPath); @endphp
+                                <img src="{{ $coverUrl }}" alt="{{ $caseStudy->client_name }}" @if(!empty($csHeroDims['width'])) width="{{ $csHeroDims['width'] }}" height="{{ $csHeroDims['height'] }}" @endif fetchpriority="high" decoding="async" class="w-full h-[320px] sm:h-[380px] object-cover object-top group-hover:scale-[1.03] transition-transform duration-700">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
                                 <div class="absolute bottom-4 right-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/95 text-[#0d1118] text-xs font-semibold shadow-lg group-hover:bg-[#2563eb] group-hover:text-white transition-colors">
                                 <span>Agrandir l’image</span>
@@ -105,19 +125,57 @@
         </section>
 
         {{-- ========================================================
-             2. FULL-WIDTH HIGH-RES MOCKUP PRESENTATION FRAME
+             2. VISUAL PROOF GALLERY (OR FALLBACK MOCKUP FRAME)
             ======================================================== --}}
         <section class="pt-14 sm:pt-20 pb-8 px-4 sm:px-6 lg:px-8 bg-[#f5f5e9]">
             <div class="max-w-[1440px] mx-auto">
-                <div data-reveal class="rounded-[36px] sm:rounded-[44px] bg-[#f7f7ed] border border-black/[0.06] p-4 sm:p-6 shadow-md">
-                    <div @click="lightbox = true" class="group relative rounded-[28px] overflow-hidden bg-[#0d1118] cursor-zoom-in">
-                        <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.webp') }}" alt="Présentation complète — {{ $caseStudy->client_name }}" @if(!empty($csHeroDims['width'])) width="{{ $csHeroDims['width'] }}" height="{{ $csHeroDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full max-h-[680px] object-cover object-top group-hover:scale-[1.01] transition-transform duration-700">
-                        <div class="absolute bottom-5 right-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-xs font-semibold text-white">
-                            <span>Voir en plein écran</span>
-                            <x-icon-arrow direction="up-right" class="size-3.5" />
+                @if ($galleryItems->isNotEmpty())
+                    <div data-reveal class="mb-6 flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-[0.16em] text-[#2563eb]">Aperçus &amp; Preuves visuelles</span>
+                            <h2 class="mt-2 text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-[#242424]">
+                                Captures &amp; réalisations clés
+                            </h2>
+                        </div>
+                        <span class="text-xs text-[#737373]">Cliquez sur un visuel pour l’agrandir</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 {{ $galleryItems->count() > 1 ? 'md:grid-cols-2' : '' }} gap-6">
+                        @foreach ($galleryItems as $item)
+                            @php
+                                $itemPath = (string) $item['image'];
+                                $itemUrl = $resolveMediaUrl($itemPath);
+                                $itemCaption = trim((string) ($item['caption'] ?? ''));
+                                $itemAlt = trim((string) ($item['alt'] ?? '')) ?: ($itemCaption !== '' ? $itemCaption : 'Capture — '.$caseStudy->client_name);
+                                $itemDims = app(\App\Services\SeoService::class)->imageDimensions($itemPath);
+                            @endphp
+                            <figure data-reveal class="rounded-[32px] bg-[#f7f7ed] border border-black/[0.06] p-3.5 sm:p-4 shadow-md flex flex-col">
+                                <button type="button" @click="lightboxSrc = {{ Js::from($itemUrl) }}; lightboxCaption = {{ Js::from($itemCaption !== '' ? $itemCaption : $caseStudy->client_name) }}" class="group relative rounded-[24px] overflow-hidden bg-[#0d1118] cursor-zoom-in block text-left">
+                                    <img src="{{ $itemUrl }}" alt="{{ $itemAlt }}" @if(!empty($itemDims['width'])) width="{{ $itemDims['width'] }}" height="{{ $itemDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full {{ $galleryItems->count() > 1 ? 'h-[280px] sm:h-[340px]' : 'max-h-[680px]' }} object-cover object-top group-hover:scale-[1.02] transition-transform duration-700">
+                                    <div class="absolute bottom-4 right-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-xs font-semibold text-white group-hover:bg-[#2563eb] transition-colors">
+                                        <span>Agrandir</span>
+                                        <x-icon-arrow direction="up-right" class="size-3.5" />
+                                    </div>
+                                </button>
+                                @if ($itemCaption !== '')
+                                    <figcaption class="px-2 pt-3.5 pb-1 text-xs sm:text-sm text-[#525252] leading-relaxed">
+                                        {{ $itemCaption }}
+                                    </figcaption>
+                                @endif
+                            </figure>
+                        @endforeach
+                    </div>
+                @else
+                    <div data-reveal class="rounded-[36px] sm:rounded-[44px] bg-[#f7f7ed] border border-black/[0.06] p-4 sm:p-6 shadow-md">
+                        <div @click="lightboxSrc = {{ Js::from($coverUrl) }}; lightboxCaption = {{ Js::from($caseStudy->client_name) }}" class="group relative rounded-[28px] overflow-hidden bg-[#0d1118] cursor-zoom-in">
+                            <img src="{{ $coverUrl }}" alt="Présentation complète — {{ $caseStudy->client_name }}" @if(!empty($csHeroDims['width'])) width="{{ $csHeroDims['width'] }}" height="{{ $csHeroDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full max-h-[680px] object-cover object-top group-hover:scale-[1.01] transition-transform duration-700">
+                            <div class="absolute bottom-5 right-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-xs font-semibold text-white">
+                                <span>Voir en plein écran</span>
+                                <x-icon-arrow direction="up-right" class="size-3.5" />
+                            </div>
                         </div>
                     </div>
-                </div>
+                @endif
             </div>
         </section>
 
@@ -133,9 +191,9 @@
                         <h2 class="mt-4 text-2xl sm:text-3xl font-semibold text-[#242424] tracking-[-0.03em]">
                             Ce qui bloquait ou restait à construire
                         </h2>
-                        <p class="mt-4 text-base text-[#525252] leading-[1.8]">
-                            {{ $caseStudy->challenge }}
-                        </p>
+                        <div class="mt-5 article-prose">
+                            {!! $caseStudy->challengeHtml() !!}
+                        </div>
                     </div>
 
                     <div data-reveal class="bg-white rounded-[32px] p-8 sm:p-12 border border-black/[0.06] shadow-xs">
@@ -143,10 +201,44 @@
                         <h2 class="mt-4 text-2xl sm:text-3xl font-semibold text-[#242424] tracking-[-0.03em]">
                             La solution mise en place
                         </h2>
-                        <p class="mt-4 text-base text-[#525252] leading-[1.8]">
-                            {{ $caseStudy->solution }}
-                        </p>
+                        <div class="mt-5 article-prose">
+                            {!! $caseStudy->solutionHtml() !!}
+                        </div>
+
+                        @if ($keySteps->isNotEmpty())
+                            <div class="mt-8 pt-8 border-t border-black/[0.06] grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                @foreach ($keySteps as $index => $step)
+                                    <div class="rounded-[22px] bg-[#f7f7ed] border border-black/[0.06] p-5 sm:p-6">
+                                        <span class="inline-flex items-center justify-center rounded-full bg-[#2563eb] text-white text-[11px] font-bold px-2.5 py-0.5">
+                                            {{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}
+                                        </span>
+                                        @if (filled($step['title'] ?? null))
+                                            <h3 class="mt-3 text-base font-semibold text-[#242424] leading-snug">
+                                                {{ $step['title'] }}
+                                            </h3>
+                                        @endif
+                                        @if (filled($step['detail'] ?? null))
+                                            <p class="mt-2 text-sm text-[#525252] leading-relaxed">
+                                                {{ $step['detail'] }}
+                                            </p>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
+
+                    @if (filled($caseStudy->results))
+                        <div data-reveal class="bg-white rounded-[32px] p-8 sm:p-12 border border-black/[0.06] shadow-xs">
+                            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f5e9] text-xs font-semibold text-[#2563eb]">03 · Résultats &amp; Impact</span>
+                            <h2 class="mt-4 text-2xl sm:text-3xl font-semibold text-[#242424] tracking-[-0.03em]">
+                                Ce que le dispositif a changé
+                            </h2>
+                            <div class="mt-5 article-prose">
+                                {!! $caseStudy->resultsHtml() !!}
+                            </div>
+                        </div>
+                    @endif
 
                     @if ($clientQuote)
                         <div data-reveal class="rounded-[34px] bg-[#1c1c1c] text-white p-8 sm:p-12 shadow-xl relative overflow-hidden">
@@ -192,8 +284,20 @@
                             </div>
                             <div class="flex items-center justify-between pb-3 border-b border-black/[0.05]">
                                 <span class="text-[#737373]">Format</span>
-                                <span class="font-semibold text-[#242424]">{{ $caseStudy->timeline }}</span>
+                                <span class="font-semibold text-[#242424] text-right">{{ $caseStudy->timeline }}</span>
                             </div>
+                            @if (filled($caseStudy->role))
+                                <div class="flex items-center justify-between gap-4 pb-3 border-b border-black/[0.05]">
+                                    <span class="text-[#737373] shrink-0">Rôle</span>
+                                    <span class="font-semibold text-[#242424] text-right">{{ $caseStudy->role }}</span>
+                                </div>
+                            @endif
+                            @if (filled($caseStudy->location))
+                                <div class="flex items-center justify-between gap-4 pb-3 border-b border-black/[0.05]">
+                                    <span class="text-[#737373] shrink-0">Zone</span>
+                                    <span class="font-semibold text-[#242424] text-right">{{ $caseStudy->location }}</span>
+                                </div>
+                            @endif
                             <div class="flex items-center justify-between">
                                 <span class="text-[#737373]">Pilier</span>
                                 <span class="px-3 py-1 rounded-full bg-[#2563eb]/10 text-[#2563eb] text-xs font-semibold">{{ $caseStudy->category }}</span>
@@ -212,6 +316,19 @@
                             @endforeach
                         </ul>
                     </div>
+
+                    @if (!empty($tools))
+                        <div class="bg-white rounded-[30px] p-7 sm:p-8 border border-black/[0.06] shadow-xs">
+                            <h3 class="text-xs font-semibold uppercase tracking-[0.16em] text-[#737373]">Stack &amp; Outils</h3>
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                @foreach ($tools as $tool)
+                                    <span class="rounded-full bg-[#f5f5e9] border border-black/[0.06] px-3 py-1.5 text-xs font-medium text-[#242424]">
+                                        {{ $tool }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
 
                     <div class="rounded-[30px] bg-[#0d1118] text-white p-8 shadow-xl">
                         <h3 class="text-xl font-semibold">Un enjeu similaire ?</h3>
@@ -268,13 +385,14 @@
             </section>
         @endif
 
-        {{-- Fullscreen Interactive Mockup Lightbox --}}
-        <div x-show="lightbox" x-cloak x-transition.opacity @keydown.escape.window="lightbox = false"
-             class="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8" @click.self="lightbox = false">
-            <button type="button" @click="lightbox = false" class="fixed top-6 right-6 size-11 rounded-full bg-white/15 hover:bg-white text-white hover:text-[#0d1118] flex items-center justify-center text-lg font-bold transition-colors cursor-pointer" aria-label="Fermer">
+        {{-- Fullscreen Interactive Mockup & Gallery Lightbox --}}
+        <div x-show="lightboxSrc !== null" x-cloak x-transition.opacity @keydown.escape.window="lightboxSrc = null; lightboxCaption = ''"
+             class="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-8 gap-4" @click.self="lightboxSrc = null; lightboxCaption = ''">
+            <button type="button" @click="lightboxSrc = null; lightboxCaption = ''" class="fixed top-6 right-6 size-11 rounded-full bg-white/15 hover:bg-white text-white hover:text-[#0d1118] flex items-center justify-center text-lg font-bold transition-colors cursor-pointer" aria-label="Fermer">
                 ✕
             </button>
-            <img src="{{ asset($caseStudy->cover_image ?: 'images/mockups/marius-feudjio.webp') }}" alt="{{ $caseStudy->client_name }}" @if(!empty($csHeroDims['width'])) width="{{ $csHeroDims['width'] }}" height="{{ $csHeroDims['height'] }}" @endif loading="lazy" decoding="async" class="max-h-[90vh] max-w-[94vw] rounded-2xl shadow-2xl object-contain">
+            <img :src="lightboxSrc" :alt="lightboxCaption || {{ Js::from($caseStudy->client_name) }}" class="max-h-[84vh] max-w-[94vw] rounded-2xl shadow-2xl object-contain">
+            <p x-show="lightboxCaption" x-text="lightboxCaption" class="text-xs sm:text-sm text-white/80 text-center max-w-2xl"></p>
         </div>
     </div>
 @endsection

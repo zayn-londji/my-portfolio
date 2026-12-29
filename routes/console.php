@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\CaseStudy;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\ContentSeoAnalyzer;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -210,3 +212,248 @@ Artisan::command('zayn:import-post {file} {--publish : Publier immédiatement l�
 
     return 0;
 })->purpose('Importe ou met à jour un article Markdown (+ frontmatter JSON) depuis MEGA dans Filament');
+
+Artisan::command('zayn:import-case-study {path} {--publish : Publier ou maintenir publiée l’étude de cas}', function (string $path) {
+    $files = [];
+    if (is_dir($path)) {
+        $found = glob(rtrim($path, '/\\').DIRECTORY_SEPARATOR.'*.md') ?: [];
+        sort($found, SORT_STRING);
+        foreach ($found as $f) {
+            $base = basename($f);
+            if (str_starts_with($base, '_') || str_starts_with($base, '00_')) {
+                continue;
+            }
+            $files[] = $f;
+        }
+        if ($files === []) {
+            $this->warn("Aucun fichier d’étude de cas (*.md) trouvé dans : {$path}");
+
+            return 0;
+        }
+    } elseif (is_file($path)) {
+        $files[] = $path;
+    } else {
+        $this->error("Chemin introuvable : {$path}");
+
+        return 1;
+    }
+
+    $resolveCaseImage = function (?string $imagePath, string $sourceFile, string $slug, string $prefix): ?string {
+        $clean = trim((string) $imagePath);
+        if ($clean === '') {
+            return null;
+        }
+
+        if (preg_match('#^(?:https?://|/images/|images/|case-studies/)#i', $clean)) {
+            return $clean;
+        }
+
+        $candidate = null;
+        if (is_file($clean)) {
+            $candidate = $clean;
+        } else {
+            $sameDirPath = dirname($sourceFile).DIRECTORY_SEPARATOR.$clean;
+            $imagesDirPath = dirname($sourceFile).DIRECTORY_SEPARATOR.'03_IMAGES'.DIRECTORY_SEPARATOR.basename($clean);
+            if (is_file($sameDirPath)) {
+                $candidate = $sameDirPath;
+            } elseif (is_file($imagesDirPath)) {
+                $candidate = $imagesDirPath;
+            }
+        }
+
+        if ($candidate === null) {
+            $this->warn("Image introuvable localement ({$clean}) — valeur ignorée.");
+
+            return null;
+        }
+
+        $ext = strtolower(pathinfo($candidate, PATHINFO_EXTENSION));
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $this->error("Extension d’image non autorisée : .{$ext} (autorisées : jpg, jpeg, png, webp).");
+
+            return null;
+        }
+
+        $contents = file_get_contents($candidate);
+        if ($contents === false) {
+            return null;
+        }
+
+        $filename = Str::slug(pathinfo($candidate, PATHINFO_FILENAME)) ?: $prefix;
+        $dest = "case-studies/imported/{$slug}-{$filename}.{$ext}";
+        Storage::disk('public')->put($dest, $contents);
+
+        return $dest;
+    };
+
+    $shouldPublish = (bool) $this->option('publish');
+    $analyzer = app(ContentSeoAnalyzer::class);
+
+    foreach ($files as $file) {
+        $raw = file_get_contents($file);
+        if ($raw === false) {
+            $this->error("Impossible de lire le fichier : {$file}");
+
+            return 1;
+        }
+
+        $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw) ?? $raw;
+        $meta = [];
+        $body = trim($raw);
+
+        if (preg_match('/\A---(?:json)?\s*\R(\{.*?\})\s*\R---\s*(?:\R(.*))?\z/s', $raw, $matches) === 1) {
+            $decoded = json_decode($matches[1], true);
+            if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decoded)) {
+                $this->error("Frontmatter JSON invalide ({$file}) : ".json_last_error_msg());
+
+                return 1;
+            }
+            $meta = $decoded;
+            $body = trim((string) ($matches[2] ?? ''));
+        } else {
+            $this->error("Frontmatter JSON manquant dans : {$file}");
+
+            return 1;
+        }
+
+        foreach (['title', 'client_name', 'industry', 'category', 'summary'] as $requiredField) {
+            if (trim((string) ($meta[$requiredField] ?? '')) === '') {
+                $this->error("Champ obligatoire manquant ({$requiredField}) dans : {$file}");
+
+                return 1;
+            }
+        }
+
+        $sections = [];
+        if (preg_match_all('/<!--\s*section:(challenge|solution|results)\s*-->\s*(.*?)(?=<!--\s*section:(?:challenge|solution|results)\s*-->|\z)/is', $body, $secMatches, PREG_SET_ORDER)) {
+            foreach ($secMatches as $m) {
+                $sections[strtolower($m[1])] = trim($m[2]);
+            }
+        }
+
+        $challenge = array_key_exists('challenge', $sections) ? $sections['challenge'] : ($meta['challenge'] ?? null);
+        $solution = array_key_exists('solution', $sections) ? $sections['solution'] : ($meta['solution'] ?? null);
+        $results = array_key_exists('results', $sections) ? $sections['results'] : ($meta['results'] ?? null);
+
+        $title = trim((string) $meta['title']);
+        $slug = Str::slug((string) ($meta['slug'] ?? $title)) ?: 'etude-de-cas';
+        $existing = CaseStudy::where('slug', $slug)->first();
+
+        $coverImage = array_key_exists('cover_image', $meta)
+            ? $resolveCaseImage($meta['cover_image'], $file, $slug, 'cover')
+            : $existing?->cover_image;
+
+        $gallery = $existing?->gallery ?? [];
+        if (array_key_exists('gallery', $meta) && is_array($meta['gallery'])) {
+            $gallery = [];
+            foreach ($meta['gallery'] as $idx => $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $resolvedImg = $resolveCaseImage((string) ($item['image'] ?? ''), $file, $slug, 'gallery-'.($idx + 1));
+                if ($resolvedImg === null) {
+                    continue;
+                }
+                $gallery[] = [
+                    'image' => $resolvedImg,
+                    'caption' => trim((string) ($item['caption'] ?? '')) ?: null,
+                    'alt' => trim((string) ($item['alt'] ?? '')) ?: null,
+                ];
+            }
+        }
+
+        $keySteps = $existing?->key_steps ?? [];
+        if (array_key_exists('key_steps', $meta) && is_array($meta['key_steps'])) {
+            $keySteps = [];
+            foreach ($meta['key_steps'] as $step) {
+                if (! is_array($step)) {
+                    continue;
+                }
+                $stepTitle = trim((string) ($step['title'] ?? ''));
+                $stepDetail = trim((string) ($step['detail'] ?? ''));
+                if ($stepTitle === '' && $stepDetail === '') {
+                    continue;
+                }
+                $keySteps[] = [
+                    'title' => $stepTitle,
+                    'detail' => $stepDetail,
+                ];
+            }
+        }
+
+        $metrics = $existing?->metrics ?? [];
+        if (array_key_exists('metrics', $meta) && is_array($meta['metrics'])) {
+            $metrics = [];
+            foreach ($meta['metrics'] as $metric) {
+                if (! is_array($metric) || trim((string) ($metric['value'] ?? '')) === '' || trim((string) ($metric['label'] ?? '')) === '') {
+                    continue;
+                }
+                $metrics[] = [
+                    'value' => trim((string) $metric['value']),
+                    'suffix' => trim((string) ($metric['suffix'] ?? '')),
+                    'label' => trim((string) $metric['label']),
+                ];
+            }
+        }
+
+        $publishedAt = $existing?->published_at;
+        if (filled($meta['published_at'] ?? null)) {
+            $publishedAt = \Illuminate\Support\Carbon::parse((string) $meta['published_at']);
+        } elseif ($shouldPublish && $publishedAt === null) {
+            $publishedAt = now();
+        }
+
+        $attributes = [
+            'title' => $title,
+            'client_name' => trim((string) $meta['client_name']),
+            'industry' => trim((string) $meta['industry']),
+            'timeline' => array_key_exists('timeline', $meta) ? ($meta['timeline'] ?: null) : $existing?->timeline,
+            'role' => array_key_exists('role', $meta) ? ($meta['role'] ?: null) : $existing?->role,
+            'location' => array_key_exists('location', $meta) ? ($meta['location'] ?: null) : $existing?->location,
+            'category' => trim((string) $meta['category']),
+            'summary' => trim((string) $meta['summary']),
+            'challenge' => is_string($challenge) && trim($challenge) !== '' ? trim($challenge) : $existing?->challenge,
+            'solution' => is_string($solution) && trim($solution) !== '' ? trim($solution) : $existing?->solution,
+            'results' => is_string($results) && trim($results) !== '' ? trim($results) : $existing?->results,
+            'key_steps' => $keySteps,
+            'deliverables' => array_key_exists('deliverables', $meta)
+                ? array_values(array_filter(array_map('strval', (array) $meta['deliverables'])))
+                : ($existing?->deliverables ?? []),
+            'tools' => array_key_exists('tools', $meta)
+                ? array_values(array_filter(array_map('strval', (array) $meta['tools'])))
+                : ($existing?->tools ?? []),
+            'metrics' => $metrics,
+            'cover_image' => $coverImage,
+            'gallery' => $gallery,
+            'website_url' => array_key_exists('website_url', $meta) ? ($meta['website_url'] ?: null) : $existing?->website_url,
+            'video_url' => array_key_exists('video_url', $meta) ? ($meta['video_url'] ?: null) : $existing?->video_url,
+            'quote_text' => array_key_exists('quote_text', $meta) ? ($meta['quote_text'] ?: null) : $existing?->quote_text,
+            'quote_author' => array_key_exists('quote_author', $meta) ? ($meta['quote_author'] ?: null) : $existing?->quote_author,
+            'quote_role' => array_key_exists('quote_role', $meta) ? ($meta['quote_role'] ?: null) : $existing?->quote_role,
+            'quote_avatar' => array_key_exists('quote_avatar', $meta) ? ($meta['quote_avatar'] ?: null) : $existing?->quote_avatar,
+            'focus_keyword' => array_key_exists('focus_keyword', $meta) ? ($meta['focus_keyword'] ?: null) : $existing?->focus_keyword,
+            'meta_title' => array_key_exists('meta_title', $meta) ? ($meta['meta_title'] ?: null) : $existing?->meta_title,
+            'meta_description' => array_key_exists('meta_description', $meta) ? ($meta['meta_description'] ?: null) : $existing?->meta_description,
+            'canonical_url' => array_key_exists('canonical_url', $meta) ? ($meta['canonical_url'] ?: null) : $existing?->canonical_url,
+            'robots_noindex' => array_key_exists('robots_noindex', $meta) ? (bool) $meta['robots_noindex'] : ($existing?->robots_noindex ?? false),
+            'is_featured' => array_key_exists('is_featured', $meta) ? (bool) $meta['is_featured'] : ($existing?->is_featured ?? false),
+            'is_hero_featured' => array_key_exists('is_hero_featured', $meta) ? (bool) $meta['is_hero_featured'] : ($existing?->is_hero_featured ?? false),
+            'show_on_home' => array_key_exists('show_on_home', $meta) ? (bool) $meta['show_on_home'] : ($existing?->show_on_home ?? false),
+            'hero_badge' => array_key_exists('hero_badge', $meta) ? ($meta['hero_badge'] ?: null) : $existing?->hero_badge,
+            'sort_order' => array_key_exists('sort_order', $meta) ? (int) $meta['sort_order'] : ($existing?->sort_order ?? 0),
+            'published_at' => $publishedAt,
+        ];
+
+        $caseStudy = CaseStudy::updateOrCreate(['slug' => $slug], $attributes);
+        $seoReport = $analyzer->analyzeCaseStudy($caseStudy);
+
+        $this->info($existing ? 'Étude de cas mise à jour avec succès.' : 'Étude de cas importée avec succès.');
+        $this->line("ID        : {$caseStudy->id}");
+        $this->line("Slug      : {$caseStudy->slug}");
+        $this->line("Client    : {$caseStudy->client_name}");
+        $this->line("Score SEO : {$seoReport['score']}% ({$seoReport['grade']})");
+        $this->line("Admin     : /admin/case-studies/{$caseStudy->id}/edit");
+    }
+
+    return 0;
+})->purpose('Importe ou met à jour une ou plusieurs études de cas Markdown (+ frontmatter JSON) depuis MEGA');

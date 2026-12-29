@@ -42,6 +42,7 @@ class AdminPanelTest extends TestCase
         $this->actingAs($admin)->get('/admin/courses')->assertOk();
         $this->actingAs($admin)->get('/admin/posts')->assertOk();
         $this->actingAs($admin)->get('/admin/case-studies')->assertOk();
+        $this->actingAs($admin)->get('/admin/case-studies/create')->assertOk();
         $this->actingAs($admin)->get('/admin/inquiries')->assertOk();
         $this->actingAs($admin)->get('/admin/orders')->assertOk();
         $this->actingAs($admin)->get('/admin/users')->assertOk();

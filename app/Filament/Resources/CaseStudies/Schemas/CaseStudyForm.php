@@ -6,6 +6,7 @@ use App\Services\ContentSeoAnalyzer;
 use App\Services\SeoService;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\MarkdownEditor;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TagsInput;
@@ -72,6 +73,16 @@ class CaseStudyForm
                                             ->label('Format / Durée')
                                             ->maxLength(120),
 
+                                        TextInput::make('role')
+                                            ->label('Rôle / Périmètre')
+                                            ->placeholder('Ex. Stratégie digitale, SEO, Ads & ERP Laravel')
+                                            ->maxLength(180),
+
+                                        TextInput::make('location')
+                                            ->label('Zone / Pays')
+                                            ->placeholder('Ex. Cameroun & Afrique centrale')
+                                            ->maxLength(120),
+
                                         Textarea::make('summary')
                                             ->label('Résumé')
                                             ->required()
@@ -79,21 +90,63 @@ class CaseStudyForm
                                             ->live(onBlur: true)
                                             ->columnSpanFull(),
 
-                                        Textarea::make('challenge')
-                                            ->label('Défi')
-                                            ->rows(3)
+                                        MarkdownEditor::make('challenge')
+                                            ->label('01 · Contexte & Défi (Markdown)')
+                                            ->toolbarButtons([
+                                                ['bold', 'italic', 'strike', 'link'],
+                                                ['heading', 'blockquote'],
+                                                ['bulletList', 'orderedList'],
+                                                ['undo', 'redo'],
+                                            ])
+                                            ->live(onBlur: true)
                                             ->columnSpanFull(),
 
-                                        Textarea::make('solution')
-                                            ->label('Solution apportée')
-                                            ->rows(3)
+                                        MarkdownEditor::make('solution')
+                                            ->label('02 · Stratégie & Déploiement (Markdown)')
+                                            ->toolbarButtons([
+                                                ['bold', 'italic', 'strike', 'link'],
+                                                ['heading', 'blockquote'],
+                                                ['bulletList', 'orderedList'],
+                                                ['undo', 'redo'],
+                                            ])
+                                            ->live(onBlur: true)
+                                            ->columnSpanFull(),
+
+                                        MarkdownEditor::make('results')
+                                            ->label('03 · Résultats, Impact & Enseignements (Markdown)')
+                                            ->toolbarButtons([
+                                                ['bold', 'italic', 'strike', 'link'],
+                                                ['heading', 'blockquote'],
+                                                ['bulletList', 'orderedList'],
+                                                ['undo', 'redo'],
+                                            ])
+                                            ->live(onBlur: true)
                                             ->columnSpanFull(),
                                     ]),
 
-                                Section::make('Livrables & Résultats clés')
+                                Section::make('Étapes clés, Livrables & Stack')
                                     ->schema([
+                                        Repeater::make('key_steps')
+                                            ->label('Étapes clés / Piliers déployés (optionnel)')
+                                            ->schema([
+                                                TextInput::make('title')
+                                                    ->label('Titre de l’étape')
+                                                    ->required(),
+                                                Textarea::make('detail')
+                                                    ->label('Détail concret')
+                                                    ->rows(2)
+                                                    ->required(),
+                                            ])
+                                            ->columns(1)
+                                            ->defaultItems(0)
+                                            ->collapsible()
+                                            ->live(onBlur: true),
+
                                         TagsInput::make('deliverables')
                                             ->label('Livrables'),
+
+                                        TagsInput::make('tools')
+                                            ->label('Stack & Outils mobilisés'),
 
                                         Repeater::make('metrics')
                                             ->label('Métriques & Résultats')
@@ -118,6 +171,22 @@ class CaseStudyForm
                                             ->helperText('Chemin local (ex. /images/mockups/drilcon-group.webp) ou URL complète.'),
                                         TextInput::make('website_url')->label('Site web')->url(),
                                         TextInput::make('video_url')->label('Vidéo')->url()->columnSpanFull(),
+
+                                        Repeater::make('gallery')
+                                            ->label('Galerie de preuves visuelles (captures, écrans, résultats)')
+                                            ->schema([
+                                                TextInput::make('image')
+                                                    ->label('Chemin ou URL image')
+                                                    ->required(),
+                                                TextInput::make('caption')
+                                                    ->label('Légende (optionnel)'),
+                                                TextInput::make('alt')
+                                                    ->label('Texte Alt SEO (optionnel)'),
+                                            ])
+                                            ->columns(3)
+                                            ->defaultItems(0)
+                                            ->collapsible()
+                                            ->columnSpanFull(),
                                     ]),
 
                                 Section::make('Témoignage client (optionnel)')
@@ -197,6 +266,8 @@ class CaseStudyForm
                                                     'summary' => $get('summary'),
                                                     'challenge' => $get('challenge'),
                                                     'solution' => $get('solution'),
+                                                    'results' => $get('results'),
+                                                    'key_steps' => $get('key_steps'),
                                                     'website_url' => $get('website_url'),
                                                     'meta_title' => $get('meta_title'),
                                                     'meta_description' => $get('meta_description'),

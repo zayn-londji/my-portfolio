@@ -278,11 +278,23 @@ class ContentSeoAnalyzer
         $kw = mb_strtolower(trim((string) ($data['focus_keyword'] ?? '')));
         $hasCover = filled($data['og_image'] ?? null) || filled($data['cover_image'] ?? null);
 
-        $combined = implode("\n\n", array_filter([
+        $parts = [
             (string) ($data['summary'] ?? ''),
             (string) ($data['challenge'] ?? ''),
             (string) ($data['solution'] ?? ''),
-        ]));
+            (string) ($data['results'] ?? ''),
+        ];
+
+        if (is_array($data['key_steps'] ?? null)) {
+            foreach ($data['key_steps'] as $step) {
+                if (is_array($step)) {
+                    $parts[] = trim((string) ($step['title'] ?? ''));
+                    $parts[] = trim((string) ($step['detail'] ?? ''));
+                }
+            }
+        }
+
+        $combined = implode("\n\n", array_filter($parts));
 
         if (filled($data['website_url'] ?? null) && preg_match('/^https?:\/\//i', (string) $data['website_url']) === 1) {
             $combined .= "\n\n[Site client](".trim((string) $data['website_url']).')';
@@ -313,6 +325,8 @@ class ContentSeoAnalyzer
             'summary' => $caseStudy->summary,
             'challenge' => $caseStudy->challenge,
             'solution' => $caseStudy->solution,
+            'results' => $caseStudy->results,
+            'key_steps' => $caseStudy->key_steps,
             'website_url' => $caseStudy->website_url,
             'meta_title' => $caseStudy->resolvedMetaTitle(),
             'meta_description' => $caseStudy->resolvedMetaDescription(),

@@ -6,6 +6,7 @@ use App\Models\Concerns\TracksSlugRedirects;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class CaseStudy extends Model
 {
@@ -22,13 +23,19 @@ class CaseStudy extends Model
         'client_name',
         'industry',
         'timeline',
+        'role',
+        'location',
         'category',
         'summary',
         'challenge',
         'solution',
+        'results',
+        'key_steps',
         'deliverables',
+        'tools',
         'metrics',
         'cover_image',
+        'gallery',
         'video_url',
         'website_url',
         'quote_text',
@@ -52,8 +59,11 @@ class CaseStudy extends Model
     protected function casts(): array
     {
         return [
+            'key_steps' => 'array',
             'deliverables' => 'array',
+            'tools' => 'array',
             'metrics' => 'array',
+            'gallery' => 'array',
             'is_featured' => 'boolean',
             'is_hero_featured' => 'boolean',
             'show_on_home' => 'boolean',
@@ -79,6 +89,34 @@ class CaseStudy extends Model
                     ->update(['is_featured' => false]);
             }
         });
+    }
+
+    public function renderMarkdown(?string $markdown): string
+    {
+        $text = trim((string) $markdown);
+        if ($text === '') {
+            return '';
+        }
+
+        return Str::markdown($text, [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
+    }
+
+    public function challengeHtml(): string
+    {
+        return $this->renderMarkdown($this->challenge);
+    }
+
+    public function solutionHtml(): string
+    {
+        return $this->renderMarkdown($this->solution);
+    }
+
+    public function resultsHtml(): string
+    {
+        return $this->renderMarkdown($this->results);
     }
 
     public function quoteInitials(): string
@@ -155,7 +193,10 @@ class CaseStudy extends Model
                 'name' => $this->client_name,
                 'description' => $this->industry,
             ],
-            'keywords' => ! empty($this->deliverables) ? implode(', ', (array) $this->deliverables) : null,
+            'keywords' => ($keywords = array_values(array_unique(array_filter(array_merge(
+                (array) ($this->deliverables ?? []),
+                (array) ($this->tools ?? []),
+            ))))) !== [] ? implode(', ', $keywords) : null,
         ]);
     }
 
