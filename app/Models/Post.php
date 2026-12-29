@@ -6,11 +6,13 @@ use App\Models\Concerns\TracksSlugRedirects;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Post extends Model
 {
     use TracksSlugRedirects;
+    use SoftDeletes;
 
     public static function seoPathPrefix(): string
     {
@@ -103,7 +105,7 @@ class Post extends Model
             'allow_unsafe_links' => false,
         ]);
 
-        return $this->injectHeadingIds($html);
+        return $this->wrapTables($this->injectHeadingIds($html));
     }
 
     /**
@@ -165,7 +167,7 @@ class Post extends Model
             'html_input' => 'strip',
             'allow_unsafe_links' => false,
         ]);
-        $html = $this->injectHeadingIds($previewRawHtml);
+        $html = $this->wrapTables($this->injectHeadingIds($previewRawHtml));
 
         $freeHeadingIds = [];
         if (preg_match_all('/<h[23]\s+id="([^"]+)"/i', $html, $matches)) {
@@ -224,6 +226,11 @@ class Post extends Model
 
             return "<{$tag} id=\"{$id}\" class=\"scroll-mt-28\">{$m[2]}</{$tag}>";
         }, $html) ?? $html;
+    }
+
+    protected function wrapTables(string $html): string
+    {
+        return preg_replace('/(<table\b[^>]*>.*?<\/table>)/is', '<div class="article-table-wrap">$1</div>', $html) ?? $html;
     }
 
     public function coverImageUrl(): ?string

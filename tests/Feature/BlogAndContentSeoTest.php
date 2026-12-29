@@ -185,4 +185,32 @@ MD;
             ->assertOk()
             ->assertSee('/storage/blog/covers/sample-cover.jpeg', false);
     }
+
+    public function test_post_markdown_renders_responsive_table_wrapper_blockquote_links_and_checklist(): void
+    {
+        $post = Post::create([
+            'slug' => 'markdown-editorial-formatting-test',
+            'title' => 'Tester le rendu éditorial Markdown',
+            'content_markdown' => <<<'MD'
+> **À retenir :** Un encadré simple aide à respirer.
+
+| Critère | Excel | ERP léger |
+| --- | --- | --- |
+| Accès équipe | Dispersé | Centralisé |
+
+- [ ] Vérifier les justificatifs récents
+
+Contactez-moi via [la page contact](/contact).
+MD,
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        $html = $post->renderedHtml();
+
+        $this->assertStringContainsString('<div class="article-table-wrap"><table>', $html);
+        $this->assertStringContainsString('<blockquote>', $html);
+        $this->assertStringContainsString('<a href="/contact">la page contact</a>', $html);
+        $this->assertStringContainsString('<input disabled="" type="checkbox">', $html);
+    }
 }
