@@ -74,26 +74,41 @@ class SeoController extends Controller
         $description = (string) SiteSetting::get('default_meta_description', '');
 
         $manifest = [
+            'id' => '/',
             'name' => $siteName,
             'short_name' => $siteName,
             'description' => $description,
             'start_url' => '/',
             'display' => 'standalone',
+            'dir' => 'ltr',
             'background_color' => '#f5f5e9',
             'theme_color' => '#0d1118',
             'lang' => 'fr',
+            'categories' => ['business', 'productivity'],
             'icons' => [
                 [
                     'src' => $seo->baseUrl().'/images/brand/icon-192.png',
                     'sizes' => '192x192',
                     'type' => 'image/png',
-                    'purpose' => 'any maskable',
+                    'purpose' => 'any',
+                ],
+                [
+                    'src' => $seo->baseUrl().'/images/brand/icon-192.png',
+                    'sizes' => '192x192',
+                    'type' => 'image/png',
+                    'purpose' => 'maskable',
                 ],
                 [
                     'src' => $seo->baseUrl().'/images/brand/icon-512.png',
                     'sizes' => '512x512',
                     'type' => 'image/png',
-                    'purpose' => 'any maskable',
+                    'purpose' => 'any',
+                ],
+                [
+                    'src' => $seo->baseUrl().'/images/brand/icon-512.png',
+                    'sizes' => '512x512',
+                    'type' => 'image/png',
+                    'purpose' => 'maskable',
                 ],
             ],
         ];
@@ -106,5 +121,17 @@ class SeoController extends Controller
                 'Cache-Control' => 'public, max-age=86400',
             ]
         );
+    }
+
+    public function indexNowKey(string $key): Response
+    {
+        $configured = trim((string) SiteSetting::get('seo_indexnow_key', ''));
+
+        abort_unless($configured !== '' && hash_equals($configured, $key), 404);
+
+        return response($configured, 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
     }
 }

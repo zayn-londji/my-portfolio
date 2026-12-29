@@ -12,6 +12,9 @@ Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
 Route::get('/site.webmanifest', [SeoController::class, 'manifest'])->name('seo.manifest');
+Route::get('/indexnow-{key}.txt', [SeoController::class, 'indexNowKey'])
+    ->where('key', '[A-Za-z0-9\-]{8,128}')
+    ->name('seo.indexnow');
 
 Route::get('/', [SiteController::class, 'home'])->name('home');
 

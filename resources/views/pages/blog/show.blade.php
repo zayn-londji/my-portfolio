@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', $post->meta_title ?: ($post->title.' — Zayn LONDJI'))
-@section('meta_description', $post->meta_description ?: $post->excerpt)
+@section('title', $post->resolvedMetaTitle())
+@section('meta_description', $post->resolvedMetaDescription())
 @section('canonical_url', $post->canonical_url ?: route('blog.show', $post))
 @section('og_type', 'article')
 @if ($post->ogImageUrl())
@@ -15,6 +15,8 @@
 @endif
 
 @push('meta_head')
+    @php $seoMeta = app(\App\Services\SeoService::class); @endphp
+    <meta property="article:author" content="{{ $seoMeta->baseUrl() }}/a-propos">
     @if ($post->published_at)
         <meta property="article:published_time" content="{{ $post->published_at->toIso8601String() }}">
     @endif

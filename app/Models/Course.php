@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\TracksSlugRedirects;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +10,12 @@ use Illuminate\Support\Str;
 
 class Course extends Model
 {
+    use TracksSlugRedirects;
+
+    public static function seoPathPrefix(): string
+    {
+        return '/formations';
+    }
     protected $fillable = [
         'slug',
         'title',
@@ -114,16 +121,27 @@ class Course extends Model
 
     public function resolvedMetaTitle(): string
     {
-        return filled($this->meta_title)
-            ? (string) $this->meta_title
-            : $this->title.' — Formation | Zayn LONDJI';
+        if (filled($this->meta_title)) {
+            return (string) $this->meta_title;
+        }
+
+        return app(\App\Services\SeoService::class)->fitTitle(
+            (string) $this->title,
+            ' — Formation | Zayn LONDJI',
+            ' | Zayn LONDJI'
+        );
     }
 
     public function resolvedMetaDescription(): string
     {
-        return filled($this->meta_description)
-            ? (string) $this->meta_description
-            : (string) ($this->subtitle ?: Str::limit(strip_tags((string) $this->description), 160));
+        if (filled($this->meta_description)) {
+            return (string) $this->meta_description;
+        }
+
+        return app(\App\Services\SeoService::class)->fitDescription(
+            (string) $this->subtitle,
+            (string) $this->description
+        );
     }
 
     public function ogImageUrl(): ?string
@@ -184,7 +202,7 @@ class Course extends Model
             '@type' => 'Course',
             'name' => $this->title,
             'description' => $this->resolvedMetaDescription(),
-            'image' => $this->ogImageUrl(),
+            'image' => $this->ogImageUrl() ?: $seo->defaultOgImageUrl(),
             'url' => $url,
             'inLanguage' => 'fr-FR',
             'educationalLevel' => $this->level,

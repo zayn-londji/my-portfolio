@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\SiteSetting;
+use App\Services\CacheMaintenanceService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -455,6 +456,13 @@ class SiteSettings extends Page implements HasSchemas
                 ->label('Enregistrer les paramètres')
                 ->icon(Heroicon::OutlinedCheck)
                 ->action('save'),
+
+            Action::make('clearAllCache')
+                ->label('Purger le cache')
+                ->icon(Heroicon::OutlinedTrash)
+                ->color('warning')
+                ->requiresConfirmation()
+                ->action('clearAllCache'),
         ];
     }
 
@@ -467,6 +475,17 @@ class SiteSettings extends Page implements HasSchemas
         Notification::make()
             ->title('Paramètres du site enregistrés')
             ->body('Les modifications sont immédiatement actives sur le site.')
+            ->success()
+            ->send();
+    }
+
+    public function clearAllCache(): void
+    {
+        app(CacheMaintenanceService::class)->clearAll();
+
+        Notification::make()
+            ->title('Tous les caches ont été purgés')
+            ->body('Les modifications de réglages, tracking et templates sont immédiatement visibles.')
             ->success()
             ->send();
     }

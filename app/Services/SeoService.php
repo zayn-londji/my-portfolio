@@ -9,6 +9,7 @@ use App\Models\Redirect;
 use App\Models\SiteSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -83,6 +84,211 @@ class SeoService
         }
 
         return $this->baseUrl().$path;
+    }
+
+    public function fitTitle(string $base, string $longSuffix = ' — Zayn LONDJI', string $shortSuffix = ' | Zayn LONDJI', int $max = 60): string
+    {
+        $clean = trim(preg_replace('/\s+/u', ' ', strip_tags($base)) ?? '');
+        if ($clean === '') {
+            return 'Zayn LONDJI';
+        }
+
+        if (mb_strlen($clean.$longSuffix) <= $max) {
+            return $clean.$longSuffix;
+        }
+
+        if (mb_strlen($clean.$shortSuffix) <= $max) {
+            return $clean.$shortSuffix;
+        }
+
+        if (mb_strlen($clean) <= $max) {
+            return $clean;
+        }
+
+        return rtrim(Str::limit($clean, $max, ''), " .,;:-–—");
+    }
+
+    public function fitDescription(string $primary, string $fallback = '', int $min = 115, int $max = 158): string
+    {
+        $clean = static fn (string $text): string => trim(preg_replace('/\s+/u', ' ', strip_tags($text)) ?? '');
+        // Strip basic markdown markers when falling back to article bodies.
+        $cleanFallback = $clean(preg_replace('/[#*_`>\[\]()]+/u', ' ', $fallback) ?? '');
+        $first = $clean($primary);
+
+        $candidate = $first;
+        if (mb_strlen($candidate) < $min && $cleanFallback !== '') {
+            if ($candidate === '') {
+                $candidate = $cleanFallback;
+            } elseif (! str_contains(mb_strtolower($cleanFallback), mb_strtolower($candidate))) {
+                $candidate = rtrim($candidate, '. ').'. '.$cleanFallback;
+            } else {
+                $candidate = $cleanFallback;
+            }
+        }
+
+        if (mb_strlen($candidate) <= $max) {
+            return $candidate;
+        }
+
+        $truncated = mb_substr($candidate, 0, $max);
+        $lastSpace = mb_strrpos($truncated, ' ');
+        if ($lastSpace !== false && $lastSpace >= (int) ($max * 0.65)) {
+            $truncated = mb_substr($truncated, 0, $lastSpace);
+        }
+
+        return rtrim($truncated, " .,;:-–—").'…';
+    }
+
+    public function isRouteIndexable(?string $routeName): bool
+    {
+        $map = [
+            'home' => 'seo_index_home',
+            'services' => 'seo_index_services',
+            'case-studies.index' => 'seo_index_case_studies',
+            'case-studies.show' => 'seo_index_case_study_items',
+            'courses.index' => 'seo_index_courses',
+            'courses.show' => 'seo_index_course_items',
+            'blog.index' => 'seo_index_blog',
+            'blog.show' => 'seo_index_posts',
+            'about' => 'seo_index_about',
+            'contact' => 'seo_index_contact',
+        ];
+
+        $settingKey = $routeName !== null ? ($map[$routeName] ?? null) : null;
+        if ($settingKey === null) {
+            return true;
+        }
+
+        return SiteSetting::bool($settingKey, true);
+    }
+
+    public function robotsDirectiveFor(Request $request, ?string $explicit = null): string
+    {
+        $explicitTrimmed = trim((string) ($explicit ?? ''));
+        if ($explicitTrimmed !== '') {
+            return $explicitTrimmed;
+        }
+
+        if (! $this->isRouteIndexable($request->route()?->getName())) {
+            return 'noindex, follow';
+        }
+
+        if (SiteSetting::bool('seo_noindex_filtered_queries', true)) {
+            $filterKeys = ['categorie', 'category', 'recherche', 'search', 'q', 'tag', 'page', 'sort', 'niveau', 'level'];
+            foreach ($filterKeys as $key) {
+                $val = $request->query($key);
+                if (is_string($val) && trim($val) !== '') {
+                    return 'noindex, follow';
+                }
+                if (is_numeric($val)) {
+                    return 'noindex, follow';
+                }
+            }
+        }
+
+        return (string) SiteSetting::get('seo_robots_default', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    }
+
+    public function logicalParentPath(string $normalizedPath): ?string
+    {
+        $path = Redirect::normalizePath($normalizedPath);
+
+        if (str_starts_with($path, '/blog/') && $path !== '/blog') {
+            return '/blog';
+        }
+        if (str_starts_with($path, '/etudes-de-cas/') && $path !== '/etudes-de-cas') {
+            return '/etudes-de-cas';
+        }
+        if (str_starts_with($path, '/formations/') && $path !== '/formations') {
+            return '/formations';
+        }
+        if (str_starts_with($path, '/services/') && $path !== '/services') {
+            return '/services';
+        }
+
+        if (SiteSetting::bool('seo_404_fallback_home', false) && $path !== '/') {
+            return '/';
+        }
+
+        return null;
+    }
+
+    public function hasUnpublishedMatchingSlug(string $normalizedPath): bool
+    {
+        $path = Redirect::normalizePath($normalizedPath);
+
+        if (str_starts_with($path, '/blog/') && Schema::hasTable('posts')) {
+            $slug = Str::after($path, '/blog/');
+
+            return $slug !== '' && ! str_contains($slug, '/') && Post::query()->where('slug', $slug)->exists();
+        }
+
+        if (str_starts_with($path, '/etudes-de-cas/') && Schema::hasTable('case_studies')) {
+            $slug = Str::after($path, '/etudes-de-cas/');
+
+            return $slug !== '' && ! str_contains($slug, '/') && CaseStudy::query()->where('slug', $slug)->exists();
+        }
+
+        if (str_starts_with($path, '/formations/') && Schema::hasTable('courses')) {
+            $slug = Str::after($path, '/formations/');
+
+            return $slug !== '' && ! str_contains($slug, '/') && Course::query()->where('slug', $slug)->exists();
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<int, string>  $urls
+     * @return array{ok: bool, status: int, message: string, submitted: int}
+     */
+    public function submitIndexNow(array $urls = []): array
+    {
+        $key = trim((string) SiteSetting::get('seo_indexnow_key', ''));
+        if ($key === '') {
+            return [
+                'ok' => false,
+                'status' => 0,
+                'message' => 'Générez ou renseignez d’abord une clé IndexNow.',
+                'submitted' => 0,
+            ];
+        }
+
+        $urlList = $urls !== []
+            ? array_values(array_unique(array_filter($urls)))
+            : array_values(array_unique(array_column($this->sitemapEntries(), 'loc')));
+
+        if ($urlList === []) {
+            return [
+                'ok' => false,
+                'status' => 0,
+                'message' => 'Aucune URL indexable à soumettre.',
+                'submitted' => 0,
+            ];
+        }
+
+        $baseUrl = $this->baseUrl();
+        $host = (string) parse_url($baseUrl, PHP_URL_HOST);
+
+        $response = Http::timeout(8)
+            ->acceptJson()
+            ->post('https://api.indexnow.org/indexnow', [
+                'host' => $host,
+                'key' => $key,
+                'keyLocation' => "{$baseUrl}/indexnow-{$key}.txt",
+                'urlList' => array_slice($urlList, 0, 10000),
+            ]);
+
+        $ok = in_array($response->status(), [200, 202], true);
+
+        return [
+            'ok' => $ok,
+            'status' => $response->status(),
+            'message' => $ok
+                ? count($urlList).' URL(s) soumise(s) à IndexNow (Bing, Yandex, DuckDuckGo…).'
+                : 'Réponse HTTP '.$response->status().' reçue d’IndexNow.',
+            'submitted' => $ok ? count($urlList) : 0,
+        ];
     }
 
     public function defaultOgImageUrl(): string
@@ -318,20 +524,24 @@ class SeoService
         $formatDate = static fn (mixed $date): ?string => $date ? Carbon::parse($date)->toAtomString() : null;
 
         $staticPages = [
-            ['loc' => $baseUrl.'/', 'lastmod' => $formatDate(max([$latestCaseUpdate, $latestCourseUpdate, $latestPostUpdate])), 'changefreq' => 'weekly', 'priority' => '1.0'],
-            ['loc' => $baseUrl.'/services', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.9'],
-            ['loc' => $baseUrl.'/etudes-de-cas', 'lastmod' => $formatDate($latestCaseUpdate), 'changefreq' => 'weekly', 'priority' => '0.9'],
-            ['loc' => $baseUrl.'/formations', 'lastmod' => $formatDate($latestCourseUpdate), 'changefreq' => 'weekly', 'priority' => '0.8'],
-            ['loc' => $baseUrl.'/blog', 'lastmod' => $formatDate($latestPostUpdate), 'changefreq' => 'weekly', 'priority' => '0.8'],
-            ['loc' => $baseUrl.'/a-propos', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.7'],
-            ['loc' => $baseUrl.'/contact', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.7'],
+            ['key' => 'seo_index_home', 'loc' => $baseUrl.'/', 'lastmod' => $formatDate(max([$latestCaseUpdate, $latestCourseUpdate, $latestPostUpdate])), 'changefreq' => 'weekly', 'priority' => '1.0'],
+            ['key' => 'seo_index_services', 'loc' => $baseUrl.'/services', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.9'],
+            ['key' => 'seo_index_case_studies', 'loc' => $baseUrl.'/etudes-de-cas', 'lastmod' => $formatDate($latestCaseUpdate), 'changefreq' => 'weekly', 'priority' => '0.9'],
+            ['key' => 'seo_index_courses', 'loc' => $baseUrl.'/formations', 'lastmod' => $formatDate($latestCourseUpdate), 'changefreq' => 'weekly', 'priority' => '0.8'],
+            ['key' => 'seo_index_blog', 'loc' => $baseUrl.'/blog', 'lastmod' => $formatDate($latestPostUpdate), 'changefreq' => 'weekly', 'priority' => '0.8'],
+            ['key' => 'seo_index_about', 'loc' => $baseUrl.'/a-propos', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.7'],
+            ['key' => 'seo_index_contact', 'loc' => $baseUrl.'/contact', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.7'],
         ];
 
         foreach ($staticPages as $page) {
+            if (! SiteSetting::bool($page['key'], true)) {
+                continue;
+            }
+            unset($page['key']);
             $entries[] = $page;
         }
 
-        if (Schema::hasTable('case_studies')) {
+        if (Schema::hasTable('case_studies') && SiteSetting::bool('seo_index_case_study_items', true)) {
             CaseStudy::published()
                 ->where(fn ($q) => $q->where('robots_noindex', false)->orWhereNull('robots_noindex'))
                 ->orderBy('sort_order')
@@ -348,7 +558,7 @@ class SeoService
                 });
         }
 
-        if (Schema::hasTable('courses')) {
+        if (Schema::hasTable('courses') && SiteSetting::bool('seo_index_course_items', true)) {
             Course::published()
                 ->where(fn ($q) => $q->where('robots_noindex', false)->orWhereNull('robots_noindex'))
                 ->orderByDesc('id')
@@ -365,7 +575,7 @@ class SeoService
                 });
         }
 
-        if (Schema::hasTable('posts')) {
+        if (Schema::hasTable('posts') && SiteSetting::bool('seo_index_posts', true)) {
             Post::published()
                 ->where(fn ($q) => $q->where('robots_noindex', false)->orWhereNull('robots_noindex'))
                 ->orderByDesc('published_at')

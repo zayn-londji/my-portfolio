@@ -2,11 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\TracksSlugRedirects;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class CaseStudy extends Model
 {
+    use TracksSlugRedirects;
+
+    public static function seoPathPrefix(): string
+    {
+        return '/etudes-de-cas';
+    }
     protected $fillable = [
         'slug',
         'title',
@@ -94,16 +101,27 @@ class CaseStudy extends Model
 
     public function resolvedMetaTitle(): string
     {
-        return filled($this->meta_title)
-            ? (string) $this->meta_title
-            : $this->client_name.' — Étude de cas | Zayn LONDJI';
+        if (filled($this->meta_title)) {
+            return (string) $this->meta_title;
+        }
+
+        return app(\App\Services\SeoService::class)->fitTitle(
+            (string) $this->client_name,
+            ' — Étude de cas | Zayn LONDJI',
+            ' | Zayn LONDJI'
+        );
     }
 
     public function resolvedMetaDescription(): string
     {
-        return filled($this->meta_description)
-            ? (string) $this->meta_description
-            : (string) $this->summary;
+        if (filled($this->meta_description)) {
+            return (string) $this->meta_description;
+        }
+
+        return app(\App\Services\SeoService::class)->fitDescription(
+            (string) $this->summary,
+            (string) ($this->challenge ?: $this->solution)
+        );
     }
 
     public function ogImageUrl(): ?string

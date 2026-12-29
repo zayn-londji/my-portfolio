@@ -4,11 +4,13 @@ namespace App\Filament\Pages;
 
 use App\Models\Redirect;
 use App\Models\SiteSetting;
+use App\Services\CacheMaintenanceService;
 use App\Services\SeoService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -81,6 +83,24 @@ class SeoManager extends Page implements HasSchemas
             'seo_allow_ai_crawlers' => filter_var($settings['seo_allow_ai_crawlers'], FILTER_VALIDATE_BOOLEAN),
             'seo_enable_llms_txt' => filter_var($settings['seo_enable_llms_txt'], FILTER_VALIDATE_BOOLEAN),
             'seo_robots_extra' => $settings['seo_robots_extra'],
+
+            'seo_index_home' => filter_var($settings['seo_index_home'], FILTER_VALIDATE_BOOLEAN),
+            'seo_index_services' => filter_var($settings['seo_index_services'], FILTER_VALIDATE_BOOLEAN),
+            'seo_index_case_studies' => filter_var($settings['seo_index_case_studies'], FILTER_VALIDATE_BOOLEAN),
+            'seo_index_courses' => filter_var($settings['seo_index_courses'], FILTER_VALIDATE_BOOLEAN),
+            'seo_index_blog' => filter_var($settings['seo_index_blog'], FILTER_VALIDATE_BOOLEAN),
+            'seo_index_about' => filter_var($settings['seo_index_about'], FILTER_VALIDATE_BOOLEAN),
+            'seo_index_contact' => filter_var($settings['seo_index_contact'], FILTER_VALIDATE_BOOLEAN),
+            'seo_index_posts' => filter_var($settings['seo_index_posts'], FILTER_VALIDATE_BOOLEAN),
+            'seo_index_case_study_items' => filter_var($settings['seo_index_case_study_items'], FILTER_VALIDATE_BOOLEAN),
+            'seo_index_course_items' => filter_var($settings['seo_index_course_items'], FILTER_VALIDATE_BOOLEAN),
+            'seo_noindex_filtered_queries' => filter_var($settings['seo_noindex_filtered_queries'], FILTER_VALIDATE_BOOLEAN),
+            'seo_auto_redirect_slug_change' => filter_var($settings['seo_auto_redirect_slug_change'], FILTER_VALIDATE_BOOLEAN),
+            'seo_auto_redirect_parent' => filter_var($settings['seo_auto_redirect_parent'], FILTER_VALIDATE_BOOLEAN),
+            'seo_auto_redirect_parent_code' => (string) ($settings['seo_auto_redirect_parent_code'] ?: '301'),
+            'seo_404_fallback_home' => filter_var($settings['seo_404_fallback_home'], FILTER_VALIDATE_BOOLEAN),
+            'seo_enable_404_monitor' => filter_var($settings['seo_enable_404_monitor'], FILTER_VALIDATE_BOOLEAN),
+            'seo_indexnow_key' => $settings['seo_indexnow_key'],
         ]);
     }
 
@@ -384,7 +404,67 @@ class SeoManager extends Page implements HasSchemas
                             ]),
 
                         /* =====================================================
-                         * TAB 4 : DONNÉES STRUCTURÉES (SCHEMA.ORG)
+                         * TAB 4 : CONTRÔLE D'INDEXATION & 301 (RANK MATH STYLE)
+                         * ===================================================== */
+                        Tab::make('Indexation & 301')
+                            ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
+                            ->schema([
+                                Section::make('Indexation des pages principales')
+                                    ->description('Désactiver une page la passe automatiquement en « noindex, follow » et la retire du sitemap XML.')
+                                    ->columns(3)
+                                    ->schema([
+                                        Toggle::make('seo_index_home')->label('Accueil (/)'),
+                                        Toggle::make('seo_index_services')->label('Services (/services)'),
+                                        Toggle::make('seo_index_case_studies')->label('Archive études de cas'),
+                                        Toggle::make('seo_index_courses')->label('Catalogue formations'),
+                                        Toggle::make('seo_index_blog')->label('Archive blog (/blog)'),
+                                        Toggle::make('seo_index_about')->label('À propos (/a-propos)'),
+                                        Toggle::make('seo_index_contact')->label('Contact (/contact)'),
+                                    ]),
+
+                                Section::make('Indexation par type de contenu & filtres')
+                                    ->columns(2)
+                                    ->schema([
+                                        Toggle::make('seo_index_posts')->label('Articles de blog (/blog/*)'),
+                                        Toggle::make('seo_index_case_study_items')->label('Fiches études de cas (/etudes-de-cas/*)'),
+                                        Toggle::make('seo_index_course_items')->label('Fiches formations (/formations/*)'),
+                                        Toggle::make('seo_noindex_filtered_queries')
+                                            ->label('Mettre en « noindex, follow » les URLs filtrées / paginées')
+                                            ->helperText('Évite le contenu dupliqué sur ?categorie=, ?recherche=, ?page=, ?tag=, etc.'),
+                                    ]),
+
+                                Section::make('Redirections automatiques 301 & Moniteur 404')
+                                    ->columns(2)
+                                    ->schema([
+                                        Toggle::make('seo_auto_redirect_slug_change')
+                                            ->label('301 automatique si le slug d’un article, d’une étude ou d’une formation change')
+                                            ->helperText('Évite toute erreur 404 et aplatit les chaînes de redirections.'),
+
+                                        Toggle::make('seo_enable_404_monitor')
+                                            ->label('Activer le Moniteur 404')
+                                            ->helperText('Journalise les URLs introuvables dans SEO → Moniteur 404.'),
+
+                                        Toggle::make('seo_auto_redirect_parent')
+                                            ->label('Rediriger automatiquement une URL 404 vers son parent logique')
+                                            ->helperText('Ex. /blog/ancien-article → /blog, /etudes-de-cas/ancien-projet → /etudes-de-cas.'),
+
+                                        Select::make('seo_auto_redirect_parent_code')
+                                            ->label('Code HTTP pour la redirection vers le parent')
+                                            ->options([
+                                                '301' => '301 Permanente (recommandé)',
+                                                '302' => '302 Temporaire',
+                                            ])
+                                            ->required(),
+
+                                        Toggle::make('seo_404_fallback_home')
+                                            ->label('Rediriger aussi les autres 404 racine vers l’accueil (/)')
+                                            ->helperText('Désactivé par défaut (préférable pour éviter les « soft 404 » dans Google Search Console).')
+                                            ->columnSpanFull(),
+                                    ]),
+                            ]),
+
+                        /* =====================================================
+                         * TAB 5 : DONNÉES STRUCTURÉES (SCHEMA.ORG)
                          * ===================================================== */
                         Tab::make('Schema.org (JSON-LD)')
                             ->icon(Heroicon::OutlinedCodeBracket)
@@ -455,6 +535,18 @@ class SeoManager extends Page implements HasSchemas
                                                     )),
                                             ]),
                                     ]),
+
+                                Section::make('IndexNow (indexation instantanée Bing, Yandex, DuckDuckGo)')
+                                    ->description('Expose automatiquement /indexnow-{cle}.txt et notifie les moteurs à la demande.')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('seo_indexnow_key')
+                                            ->label('Clé IndexNow')
+                                            ->placeholder('ex. 9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c')
+                                            ->helperText('8 à 128 caractères alphanumériques ou tirets. Utilisez le bouton « Générer clé IndexNow » ou saisissez la vôtre.')
+                                            ->regex('/^[A-Za-z0-9\-]{8,128}$/')
+                                            ->columnSpanFull(),
+                                    ]),
                             ]),
                     ]),
             ]);
@@ -486,11 +578,30 @@ class SeoManager extends Page implements HasSchemas
                 ->color('gray')
                 ->url(route('seo.llms'), shouldOpenInNewTab: true),
 
+            Action::make('indexNowPing')
+                ->label('Ping IndexNow')
+                ->icon(Heroicon::OutlinedPaperAirplane)
+                ->color('gray')
+                ->action('pingIndexNow'),
+
+            Action::make('generateIndexNowKey')
+                ->label('Générer clé IndexNow')
+                ->icon(Heroicon::OutlinedKey)
+                ->color('gray')
+                ->action('generateIndexNowKey'),
+
             Action::make('clearSeoCache')
                 ->label('Vider le cache SEO')
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->color('warning')
                 ->action('clearSeoCache'),
+
+            Action::make('clearAllCache')
+                ->label('Tout purger')
+                ->icon(Heroicon::OutlinedTrash)
+                ->color('danger')
+                ->requiresConfirmation()
+                ->action('clearAllCache'),
         ];
     }
 
@@ -513,15 +624,48 @@ class SeoManager extends Page implements HasSchemas
             ->send();
     }
 
+    public function generateIndexNowKey(): void
+    {
+        $key = Str::lower(Str::random(32));
+        SiteSetting::setMany(['seo_indexnow_key' => $key], 'seo');
+        $this->data['seo_indexnow_key'] = $key;
+
+        Notification::make()
+            ->title('Clé IndexNow générée')
+            ->body("Fichier actif : /indexnow-{$key}.txt")
+            ->success()
+            ->send();
+    }
+
+    public function pingIndexNow(): void
+    {
+        $result = app(SeoService::class)->submitIndexNow();
+
+        Notification::make()
+            ->title($result['ok'] ? 'IndexNow notifié' : 'Envoi IndexNow impossible')
+            ->body($result['message'])
+            ->{$result['ok'] ? 'success' : 'warning'}()
+            ->send();
+    }
+
     public function clearSeoCache(): void
     {
-        Cache::forget(SiteSetting::CACHE_KEY);
-        Cache::forget(Redirect::CACHE_KEY);
-        Cache::forget('zayn_seo_sitemap_xml');
+        app(CacheMaintenanceService::class)->clearSeoCache();
 
         Notification::make()
             ->title('Cache SEO vidé')
             ->body('Le sitemap XML, les redirections et les paramètres seront régénérés à la prochaine requête.')
+            ->success()
+            ->send();
+    }
+
+    public function clearAllCache(): void
+    {
+        app(CacheMaintenanceService::class)->clearAll();
+
+        Notification::make()
+            ->title('Tous les caches ont été purgés')
+            ->body('Cache applicatif, SEO, vues Blade, config et routes ont été effacés.')
             ->success()
             ->send();
     }

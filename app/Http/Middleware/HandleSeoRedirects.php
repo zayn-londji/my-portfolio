@@ -3,6 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Models\Redirect;
+use App\Models\SeoNotFoundLog;
+use App\Models\SiteSetting;
+use App\Services\SeoService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,50 +29,71 @@ class HandleSeoRedirects
             return $next($request);
         }
 
-        $map = Redirect::activeMap();
-        if ($map === []) {
-            return $next($request);
-        }
-
         $currentPath = Redirect::normalizePath('/'.ltrim($request->path(), '/'));
+        $map = Redirect::activeMap();
         $rule = $map[$currentPath] ?? null;
 
-        if ($rule === null) {
-            return $next($request);
+        if ($rule !== null) {
+            try {
+                DB::table('redirects')
+                    ->where('id', $rule['id'])
+                    ->update([
+                        'hits' => DB::raw('hits + 1'),
+                        'last_hit_at' => now(),
+                    ]);
+            } catch (Throwable) {
+                // Never break the redirect response if hit counter update fails.
+            }
+
+            if ($rule['status_code'] === 410) {
+                abort(410);
+            }
+
+            $target = trim((string) ($rule['to_url'] ?? ''));
+            if (Redirect::isSafeDestination($target) && ! Redirect::wouldCreateLoop($currentPath, $target, $map)) {
+                $normalizedTarget = Redirect::normalizePath($target);
+                $isExternal = preg_match('/^https?:\/\//i', $target) === 1
+                    && ! str_starts_with(mb_strtolower($target), mb_strtolower(rtrim($request->getSchemeAndHttpHost(), '/')));
+
+                if ($isExternal || $normalizedTarget !== $currentPath) {
+                    $statusCode = in_array($rule['status_code'], [301, 302, 307, 308], true)
+                        ? $rule['status_code']
+                        : 301;
+
+                    return redirect()->to($target, $statusCode);
+                }
+            }
         }
 
-        try {
-            DB::table('redirects')
-                ->where('id', $rule['id'])
-                ->update([
-                    'hits' => DB::raw('hits + 1'),
-                    'last_hit_at' => now(),
-                ]);
-        } catch (Throwable) {
-            // Never break the redirect response if hit counter update fails.
+        $response = $next($request);
+
+        if ($response->getStatusCode() === 404 && ! $this->isIgnoredAssetPath($currentPath)) {
+            $seo = app(SeoService::class);
+            $hasUnpublished = $seo->hasUnpublishedMatchingSlug($currentPath);
+            $parent = (SiteSetting::bool('seo_auto_redirect_parent', true) && ! $hasUnpublished)
+                ? $seo->logicalParentPath($currentPath)
+                : null;
+
+            if (SiteSetting::bool('seo_enable_404_monitor', true)) {
+                SeoNotFoundLog::recordHit($currentPath, $request, $parent);
+            }
+
+            if ($parent !== null && $parent !== $currentPath) {
+                $configuredCode = (int) SiteSetting::get('seo_auto_redirect_parent_code', 301);
+                $statusCode = in_array($configuredCode, [301, 302], true) ? $configuredCode : 301;
+
+                return redirect()->to($parent, $statusCode);
+            }
         }
 
-        if ($rule['status_code'] === 410) {
-            abort(410);
-        }
+        return $response;
+    }
 
-        $target = trim((string) ($rule['to_url'] ?? ''));
-        if (! Redirect::isSafeDestination($target) || Redirect::wouldCreateLoop($currentPath, $target, $map)) {
-            return $next($request);
-        }
-
-        $normalizedTarget = Redirect::normalizePath($target);
-        $isExternal = preg_match('/^https?:\/\//i', $target) === 1
-            && ! str_starts_with(mb_strtolower($target), mb_strtolower(rtrim($request->getSchemeAndHttpHost(), '/')));
-
-        if (! $isExternal && $normalizedTarget === $currentPath) {
-            return $next($request);
-        }
-
-        $statusCode = in_array($rule['status_code'], [301, 302, 307, 308], true)
-            ? $rule['status_code']
-            : 301;
-
-        return redirect()->to($target, $statusCode);
+    private function isIgnoredAssetPath(string $path): bool
+    {
+        return preg_match('/\.(?:css|js|map|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|pdf|xml|txt|json|webmanifest|mp4|webm)$/i', $path) === 1
+            || str_starts_with($path, '/build/')
+            || str_starts_with($path, '/storage/')
+            || str_starts_with($path, '/.well-known/');
     }
 }

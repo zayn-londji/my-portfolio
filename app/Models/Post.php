@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\TracksSlugRedirects;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,12 @@ use Illuminate\Support\Str;
 
 class Post extends Model
 {
+    use TracksSlugRedirects;
+
+    public static function seoPathPrefix(): string
+    {
+        return '/blog';
+    }
     protected $fillable = [
         'slug',
         'title',
@@ -168,6 +175,31 @@ class Post extends Model
         return app(\App\Services\SeoService::class)->resolveImageUrl($this->cover_image);
     }
 
+    public function resolvedMetaTitle(): string
+    {
+        if (filled($this->meta_title)) {
+            return (string) $this->meta_title;
+        }
+
+        return app(\App\Services\SeoService::class)->fitTitle(
+            (string) $this->title,
+            ' — Zayn LONDJI',
+            ' | Zayn LONDJI'
+        );
+    }
+
+    public function resolvedMetaDescription(): string
+    {
+        if (filled($this->meta_description)) {
+            return (string) $this->meta_description;
+        }
+
+        return app(\App\Services\SeoService::class)->fitDescription(
+            (string) $this->excerpt,
+            (string) $this->content_markdown
+        );
+    }
+
     public function ogImageUrl(): ?string
     {
         return app(\App\Services\SeoService::class)->resolveImageUrl($this->og_image ?: $this->cover_image);
@@ -201,15 +233,19 @@ class Post extends Model
         $data = array_filter([
             '@context' => 'https://schema.org',
             '@type' => $this->schema_type ?: 'BlogPosting',
-            'headline' => $this->meta_title ?: $this->title,
-            'description' => $this->meta_description ?: $this->excerpt,
-            'image' => $this->ogImageUrl(),
+            'headline' => $this->resolvedMetaTitle(),
+            'description' => $this->resolvedMetaDescription(),
+            'image' => $this->ogImageUrl() ?: $seo->defaultOgImageUrl(),
             'datePublished' => $this->published_at?->toIso8601String(),
             'dateModified' => $this->updated_at?->toIso8601String(),
             'inLanguage' => 'fr-FR',
             'articleSection' => $this->category,
             'wordCount' => $wordCount > 0 ? $wordCount : null,
             'keywords' => $keywords,
+            'speakable' => [
+                '@type' => 'SpeakableSpecification',
+                'cssSelector' => ['h1', 'article p:first-of-type'],
+            ],
             'author' => [
                 '@type' => 'Person',
                 'name' => $this->author?->name ?? 'Zayn LONDJI',

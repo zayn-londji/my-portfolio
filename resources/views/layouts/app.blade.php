@@ -12,7 +12,7 @@
     $decodeSection = static fn (string $name): string => html_entity_decode(trim($__env->yieldContent($name)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $metaTitle = $decodeSection('title') ?: ($site['default_meta_title'] ?: 'Zayn LONDJI — Acquisition digitale, web & outils métier');
     $metaDescription = $decodeSection('meta_description') ?: ($site['default_meta_description'] ?: '');
-    $metaRobots = $decodeSection('meta_robots') ?: ($site['seo_robots_default'] ?: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    $metaRobots = $seo->robotsDirectiveFor(request(), $decodeSection('meta_robots') ?: null);
     $canonicalOverride = $decodeSection('canonical_url');
     $canonicalUrl = $seo->canonicalUrl($canonicalOverride !== '' ? $canonicalOverride : null, request());
     $ogType = $decodeSection('og_type') ?: 'website';
@@ -37,6 +37,7 @@
     <meta name="description" content="{{ $metaDescription }}">
     <meta name="robots" content="{{ $metaRobots }}">
     <link rel="canonical" href="{{ $canonicalUrl }}">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ route('seo.sitemap') }}">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#0d1118">
     @if ($googleVerify !== '')
@@ -63,7 +64,6 @@
     {{-- Twitter / X Cards --}}
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $metaTitle }}">
-    <meta name="twitter:description" content="{{ $metaDescription }}">
     <meta name="twitter:image" content="{{ $ogImageUrl }}">
     @if ($twitterHandle !== '')
         <meta name="twitter:site" content="{{ $twitterHandle }}">
