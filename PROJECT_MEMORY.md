@@ -58,7 +58,8 @@
 * `/a-propos` & `/contact` : Parcours dirigeant (CMO DRILCON GROUP, Hello SEM, SEM Hosting, Mixxit Portugal, OGTI, CUGIT) + formulaire Livewire (`ContactForm` → table `inquiries`).
 
 ### Back-Office Filament 5.4 (`/admin`)
-* Ressources présentes : `CaseStudies`, `Courses`, `Posts`, `Inquiries`, `Orders`, `Users`.
+* Ressources présentes : `CaseStudies`, `Courses`, `Posts`, `Inquiries`, `Orders`, `Users`, `Proposals`, `ProposalTemplates`, `ProposalBricks`, `ProposalProofs`.
+* Pages custom : `Centre SEO`, `Cache & Maintenance`, `Conformité légale`, `Réglages du site`, **`Médiathèque`** (`/admin/media-library`, groupe `Contenu`, style WordPress : grille/liste, filtres Images/SVG/Vidéos/Audio/PDF, upload multi-fichiers sécurisé, inspecteur avec copie URL/chemin/Markdown, assets `public/images` & `public/videos` protégés en lecture seule).
 * **Studio Article enrichi en 5 onglets** (`app/Filament/Resources/Posts/Schemas/PostForm.php`) :
   1. *Rédaction* (titre, slug avec régénération, sous-titre, chapô auto-extractible, MarkdownEditor avec drag-and-drop d’images, indicateurs mots/temps/H2/liens en direct, sommaire auto)
   2. *Points clés, FAQ & CTA* (`key_takeaways`, `faq_items`, `related_course_id`, CTA personnalisé)
