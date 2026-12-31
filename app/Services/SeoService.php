@@ -707,6 +707,7 @@ class SeoService
             'Allow: /',
             'Disallow: /admin',
             'Disallow: /mon-espace',
+            'Disallow: /proposition',
             'Disallow: /commander',
             'Disallow: /connexion',
             'Disallow: /inscription',
@@ -723,6 +724,7 @@ class SeoService
             if ($allowAi) {
                 $lines[] = 'Disallow: /admin';
                 $lines[] = 'Disallow: /mon-espace';
+                $lines[] = 'Disallow: /proposition';
                 $lines[] = 'Disallow: /commander';
             }
             $lines[] = '';

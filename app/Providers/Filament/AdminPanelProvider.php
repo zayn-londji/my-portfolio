@@ -50,6 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->navigationGroups([
                 'Ventes & CRM',
+                'Propositions',
                 'Contenu',
                 'CV Studio',
                 'SEO',

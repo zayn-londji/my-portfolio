@@ -93,6 +93,13 @@
   * **Lien de partage privé sécurisé** (`CvPublicShareController`, `/cv/partage/{token}` : désactivé par défaut, `noindex`, mot de passe hashé & expiration optionnels, toggle téléchargement PDF, compteurs vues/téléchargements).
 * **Export PDF natif `mPDF` 100 % PHP (Coolify-ready)** (`mpdf/mpdf:^8.3`, `config/cv.php`, `app/Services/Cv/CvPdfExportService.php`, vues dédiées `resources/views/cv/mpdf/`) : même architecture éprouvée que `drilcon-erp`, zéro Chromium / Gotenberg requis sur Coolify, tableaux fluides, conversion auto WebP→PNG, continuité multi-pages des barres latérales par fond SVG `@page`. Fallback optionnel `print` (`/cv-studio/{uuid}/imprimer?auto=1`), `gotenberg` ou `chromium` toujours supportés. Exports `.json` (`zayn-cv/v1` + import JSON Resume) et `.txt` ATS inclus.
 
+### Module Privé — Studio de Propositions Stratégiques Clients (Phases 1, 2 & 3)
+* **Strictement privé** (`/proposition/{slug}`, header + meta `noindex, nofollow, noarchive` via `NoIndexProposalResponses`, `Disallow: /proposition` dans `SeoService::robotsTxt()`, exclu de `sitemap.xml` et `TrackingService`). Lien **direct sans code d’accès par défaut** (zéro friction WhatsApp), avec option code d’accès et/ou expiration par proposition. Numéro WhatsApp par défaut : `SiteSetting::get('whatsapp_number')`.
+* **Modèles & données** : `proposal_bricks`, `proposal_templates`, `proposals`, `case_study_proposal`, `proposal_responses`, `proposal_events` + seeder idempotent `ProposalStudioSeeder` (7 briques d’offres + 4 templates métiers : BTP, Commerce/Pagnes & Mode, Services/Cabinet, PME Locale).
+* **Back-office Filament 5** (groupe `Propositions`) : `ProposalResource` (formulaire studio en 6 onglets, pré-remplissage 1-clic depuis template, insertion brique + questions auto, capsule vidéo/audio d’intro, options budgétaires FCFA/EUR, toggles PDF/alertes, actions *Prévisualiser*, *PDF*, *Envoyer sur WhatsApp*, *Dupliquer*, *Convertir en dossier CRM*), `ProposalTemplateResource`, `ProposalBrickResource` + widget Dashboard `ActiveProposalsWidget`.
+* **Front Kora mobile-first & Livewire 4** : Hero sombre avec capsule vidéo/audio (`introMedia()` : YouTube/Vimeo/Loom facade légère, MP4, MP3/M4A/OGG/WAV), sélecteur interactif de briques optionnelles (`ProposalBrickSelector`) synchronisé avec le cadrage (`ProposalFeedbackForm`) et le message WhatsApp pré-rempli, **export PDF Kora natif `mPDF`** (`/proposition/{slug}/pdf`), **alertes e-mail anti-spam** (`ProposalActivityAlertMail` à la 1re ouverture & sur réponse cadrage), et **conversion 1-clic idempotente** en `Inquiry` qualifiée.
+* **Tests** : `php artisan test --filter=ProposalStudioTest` (18 tests Feature PHPUnit).
+
 ---
 
 ## 4. Pistes d’Amélioration Prioritaires (Prochain Chat)

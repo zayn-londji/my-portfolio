@@ -5,6 +5,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CvPublicShareController;
 use App\Http\Controllers\CvStudioController;
 use App\Http\Controllers\MemberAreaController;
+use App\Http\Controllers\ProposalPublicController;
 use App\Http\Middleware\EnsureCvStudioAccess;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SiteController;
@@ -113,3 +114,20 @@ Route::prefix('cv/partage')->name('cv.share.')->group(function () {
     Route::get('/{token}/photo', [CvPublicShareController::class, 'photo'])->name('photo');
     Route::get('/{token}/aller', [CvPublicShareController::class, 'go'])->name('go');
 });
+
+// Propositions Stratégiques Clients (strictement privées & noindex, lien direct sans code par défaut)
+Route::prefix('proposition')
+    ->name('proposals.')
+    ->middleware(\App\Http\Middleware\NoIndexProposalResponses::class)
+    ->group(function () {
+        Route::get('/{slug}', [ProposalPublicController::class, 'show'])->name('show');
+        Route::post('/{slug}/deverrouiller', [ProposalPublicController::class, 'unlock'])
+            ->middleware('throttle:10,1')
+            ->name('unlock');
+        Route::get('/{slug}/whatsapp', [ProposalPublicController::class, 'whatsapp'])->name('whatsapp');
+        Route::get('/{slug}/pdf', [ProposalPublicController::class, 'pdf'])
+            ->middleware('throttle:20,1')
+            ->name('pdf');
+        Route::get('/{slug}/etude/{caseStudy}', [ProposalPublicController::class, 'caseStudy'])->name('case-study');
+        Route::get('/{slug}/reserver', [ProposalPublicController::class, 'booking'])->name('booking');
+    });

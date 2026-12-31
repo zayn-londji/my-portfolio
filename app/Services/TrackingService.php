@@ -25,7 +25,7 @@ class TrackingService
             return false;
         }
 
-        if (SiteSetting::bool('tracking_exclude_private_routes', true) && $request !== null && $request->is('connexion', 'inscription', 'deconnexion', 'mon-espace', 'mon-espace/*')) {
+        if (SiteSetting::bool('tracking_exclude_private_routes', true) && $request !== null && $request->is('connexion', 'inscription', 'deconnexion', 'mon-espace', 'mon-espace/*', 'proposition', 'proposition/*', 'cv/partage', 'cv/partage/*')) {
             return false;
         }
 

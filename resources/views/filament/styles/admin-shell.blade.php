@@ -849,4 +849,293 @@
         .zl-compliance-callout, .zl-compliance-actions { align-items: flex-start; flex-direction: column; }
         .zl-compliance-actions > * { width: 100%; }
     }
+    @media (min-width: 1024px) {
+        .fi-tabs {
+            flex-wrap: wrap;
+        }
+    }
+
+    /* ---------- Shared Tracking & Detail Panels (.ztrack-*) ---------- */
+    .ztrack-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 1.1rem;
+    }
+
+    .ztrack-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+        gap: 0.85rem;
+    }
+
+    .ztrack-kpi-card {
+        min-width: 0;
+        padding: 1.05rem 1.15rem;
+        border: 1px solid var(--zadmin-border);
+        border-radius: 1.1rem;
+        background: var(--zadmin-surface);
+        box-shadow: var(--zadmin-shadow-xs);
+    }
+
+    .ztrack-kpi-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--zadmin-muted);
+    }
+
+    .ztrack-kpi-value {
+        margin-top: 0.45rem;
+        font-size: 1.65rem;
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+        color: var(--zadmin-ink);
+    }
+
+    .ztrack-kpi-value--sm {
+        font-size: 0.96rem;
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
+    }
+
+    .ztrack-kpi-value--blue { color: #2563eb; }
+    .ztrack-kpi-value--green { color: #059669; }
+    .dark .ztrack-kpi-value--blue { color: #60a5fa; }
+    .dark .ztrack-kpi-value--green { color: #34d399; }
+
+    .ztrack-kpi-sub {
+        margin-top: 0.3rem;
+        font-size: 0.73rem;
+        color: var(--zadmin-muted);
+    }
+
+    .ztrack-panel {
+        padding: 1.25rem 1.35rem;
+        border: 1px solid var(--zadmin-border);
+        border-radius: 1.15rem;
+        background: var(--zadmin-surface);
+        box-shadow: var(--zadmin-shadow-xs);
+    }
+
+    .ztrack-panel-title {
+        margin: 0 0 0.95rem 0;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--zadmin-muted);
+    }
+
+    .ztrack-meta-title {
+        font-size: 1rem;
+        font-weight: 750;
+        color: var(--zadmin-ink);
+        margin-bottom: 0.35rem;
+    }
+
+    .ztrack-meta-line {
+        font-size: 0.85rem;
+        color: var(--zadmin-muted);
+        line-height: 1.5;
+    }
+
+    .ztrack-meta-line strong {
+        color: var(--zadmin-ink);
+    }
+
+    .ztrack-empty {
+        margin: 0;
+        font-size: 0.82rem;
+        color: var(--zadmin-muted);
+    }
+
+    .ztrack-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .ztrack-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        padding: 0.95rem 1.05rem;
+        border: 1px solid var(--zadmin-border);
+        border-radius: 0.9rem;
+        background: var(--zadmin-surface-soft);
+    }
+
+    .ztrack-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .ztrack-card-name {
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: var(--zadmin-ink);
+    }
+
+    .ztrack-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem;
+        padding: 0.8rem 0.95rem;
+        border: 1px solid var(--zadmin-border);
+        border-radius: 0.85rem;
+        background: var(--zadmin-surface-soft);
+    }
+
+    .ztrack-row-main {
+        min-width: 0;
+        flex: 1 1 260px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    .ztrack-row-title {
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: var(--zadmin-ink);
+        word-break: break-word;
+    }
+
+    .ztrack-row-meta {
+        font-size: 0.73rem;
+        color: var(--zadmin-muted);
+        word-break: break-word;
+    }
+
+    .ztrack-row-time {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--zadmin-muted);
+        white-space: nowrap;
+    }
+
+    .ztrack-answer {
+        padding: 0.6rem 0.8rem;
+        border: 1px solid var(--zadmin-border);
+        border-radius: 0.7rem;
+        background: var(--zadmin-surface);
+        font-size: 0.78rem;
+    }
+
+    .ztrack-answer-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-weight: 600;
+        color: var(--zadmin-ink);
+    }
+
+    .ztrack-answer-note {
+        margin: 0.3rem 0 0;
+        font-size: 0.76rem;
+        color: var(--zadmin-muted);
+    }
+
+    .ztrack-note-box {
+        padding: 0.65rem 0.85rem;
+        border-radius: 0.75rem;
+        border: 1px solid rgba(37, 99, 235, 0.22);
+        background: rgba(37, 99, 235, 0.08);
+        font-size: 0.78rem;
+        color: var(--zadmin-ink);
+        line-height: 1.45;
+    }
+
+    .dark .ztrack-note-box {
+        border-color: rgba(96, 165, 250, 0.28);
+        background: rgba(37, 99, 235, 0.16);
+    }
+
+    .ztrack-url-box {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .ztrack-code {
+        display: inline-block;
+        max-width: 100%;
+        padding: 0.42rem 0.7rem;
+        border-radius: 0.6rem;
+        border: 1px solid var(--zadmin-border);
+        background: var(--zadmin-surface-soft);
+        color: var(--zadmin-ink);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.75rem;
+        word-break: break-all;
+    }
+
+    .ztrack-url-link {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #2563eb;
+        text-decoration: none;
+    }
+
+    .ztrack-url-link:hover {
+        text-decoration: underline;
+    }
+
+    .dark .ztrack-url-link {
+        color: #60a5fa;
+    }
+
+    .ztrack-badge {
+        display: inline-flex;
+        align-items: center;
+        width: fit-content;
+        padding: 0.2rem 0.62rem;
+        border-radius: 9999px;
+        font-size: 0.69rem;
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+        border: 1px solid transparent;
+    }
+
+    .ztrack-badge--blue   { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; border-color: rgba(37, 99, 235, 0.22); }
+    .ztrack-badge--green  { background: rgba(16, 185, 129, 0.14); color: #047857; border-color: rgba(16, 185, 129, 0.26); }
+    .ztrack-badge--amber  { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(245, 158, 11, 0.28); }
+    .ztrack-badge--rose   { background: rgba(244, 63, 94, 0.13); color: #be123c; border-color: rgba(244, 63, 94, 0.25); }
+    .ztrack-badge--indigo { background: rgba(99, 102, 241, 0.14); color: #4338ca; border-color: rgba(99, 102, 241, 0.26); }
+    .ztrack-badge--slate  { background: rgba(100, 116, 139, 0.14); color: #334155; border-color: rgba(100, 116, 139, 0.24); }
+
+    .dark .ztrack-badge--blue   { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(59, 130, 246, 0.30); }
+    .dark .ztrack-badge--green  { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.30); }
+    .dark .ztrack-badge--amber  { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.30); }
+    .dark .ztrack-badge--rose   { background: rgba(244, 63, 94, 0.18); color: #fda4af; border-color: rgba(244, 63, 94, 0.30); }
+    .dark .ztrack-badge--indigo { background: rgba(99, 102, 241, 0.20); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.32); }
+    .dark .ztrack-badge--slate  { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.24); }
+
+    .ztrack-path {
+        margin-left: 0.35rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.72rem;
+        font-weight: 400;
+        color: var(--zadmin-muted);
+        word-break: break-all;
+    }
+
+    @media (max-width: 640px) {
+        .ztrack-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .ztrack-panel { padding: 1rem; }
+        .ztrack-kpi-card { padding: 0.85rem 0.95rem; }
+        .ztrack-kpi-value { font-size: 1.4rem; }
+    }
 </style>
