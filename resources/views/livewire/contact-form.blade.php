@@ -17,6 +17,11 @@
         </div>
 
         <form wire:submit="submit" class="space-y-5">
+            <div class="sr-only" aria-hidden="true">
+                <label for="contact-website">Ne pas remplir ce champ</label>
+                <input id="contact-website" wire:model="website" type="text" tabindex="-1" autocomplete="off">
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                     <label class="block text-xs font-semibold text-[#242424] mb-2">Nom complet *</label>

@@ -49,6 +49,27 @@ class SeoNotFoundLog extends Model
         '/boaform',
         '/autodiscover',
         '/ecp',
+        '/_profiler',
+        '/_debugbar',
+        '/_environment',
+        '/clockwork',
+        '/horizon',
+        '/telescope',
+        '/phpinfo',
+        '/info',
+        '/administrator',
+        '/graphql',
+        '/web.config',
+        '/webroot',
+        '/sites/default',
+        '/files',
+        '/uploads',
+        '/docs/channels',
+        '/docs/client_api_guide',
+        '/docs/javascript_quick_start',
+        '/timeline/v2',
+        '/js/filament',
+        '/css/filament',
     ];
 
     protected $table = 'seo_404_logs';
@@ -79,8 +100,8 @@ class SeoNotFoundLog extends Model
             return true;
         }
 
-        // Static assets, source files, backups, lockfiles & probe extensions
-        if (preg_match('/\.(?:css|js|map|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|pdf|xml|txt|json|webmanifest|mp4|webm|php|phtml|sql|zip|tar|gz|tgz|rar|7z|bak|old|orig|save|swp|lock|ya?ml|toml|sum|env|ini|log|sh|bash|bat|cmd|asp|aspx|jsp|cgi|cfm|html?)$/i', $normalized) === 1) {
+        // Static assets, source files, backups, tilde files, lockfiles & probe extensions
+        if (str_ends_with($normalized, '~') || preg_match('/\.(?:css|js|map|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|pdf|xml|txt|json|webmanifest|mp4|webm|php|phtml|sql|zip|tar|gz|tgz|rar|7z|bak|old|orig|save|swp|lock|ya?ml|toml|sum|env|ini|log|sh|bash|bat|cmd|asp|aspx|jsp|cgi|cfm|html?|conf|config|dist|inc)$/i', $normalized) === 1) {
             return true;
         }
 

@@ -23,9 +23,14 @@ class HandleSeoRedirects
             return $next($request);
         }
 
-        if (
-            $request->is('admin', 'admin/*', 'livewire', 'livewire/*', 'api', 'api/*', 'up')
-        ) {
+        $adminPath = trim((string) config('app.admin_path', ''), '/');
+        $skipPatterns = ['admin', 'admin/*', 'livewire', 'livewire/*', 'api', 'api/*', 'up'];
+        if ($adminPath !== '') {
+            $skipPatterns[] = $adminPath;
+            $skipPatterns[] = $adminPath.'/*';
+        }
+
+        if ($request->is(...$skipPatterns)) {
             return $next($request);
         }
 

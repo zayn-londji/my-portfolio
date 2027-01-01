@@ -46,11 +46,15 @@ Route::prefix('commander')->name('checkout.')->group(function () {
     Route::get('/{type}/{slug}', [CheckoutController::class, 'show'])
         ->whereIn('type', ['course', 'post'])
         ->name('show');
-    Route::post('/paypal/creer', [CheckoutController::class, 'createPayPal'])->name('paypal.create');
+    Route::post('/paypal/creer', [CheckoutController::class, 'createPayPal'])
+        ->middleware('throttle:15,1')
+        ->name('paypal.create');
     Route::get('/paypal/retour', [CheckoutController::class, 'handlePayPalReturn'])->name('paypal.return');
     Route::get('/paypal/annulation', [CheckoutController::class, 'handlePayPalCancel'])->name('paypal.cancel');
 
-    Route::post('/fapshi/creer', [CheckoutController::class, 'createFapshi'])->name('fapshi.create');
+    Route::post('/fapshi/creer', [CheckoutController::class, 'createFapshi'])
+        ->middleware('throttle:15,1')
+        ->name('fapshi.create');
     Route::get('/fapshi/retour', [CheckoutController::class, 'handleFapshiReturn'])->name('fapshi.return');
 });
 

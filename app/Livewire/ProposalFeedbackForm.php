@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Proposal;
 use App\Models\ProposalResponse;
 use App\Services\Proposals\ProposalTrackingService;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -124,6 +125,14 @@ class ProposalFeedbackForm extends Component
 
         if (! $this->isPreview) {
             $request = request();
+            $rateKey = 'proposal-feedback:'.$this->proposal->id.':'.sha1((string) $request->ip());
+            if (RateLimiter::tooManyAttempts($rateKey, 8)) {
+                $this->addError('freeComment', 'Trop de tentatives récentes. Merci de patienter quelques minutes.');
+
+                return;
+            }
+            RateLimiter::hit($rateKey, 600);
+
             $createdResponse = ProposalResponse::create([
                 'proposal_id' => $this->proposal->id,
                 'respondent_name' => trim($this->respondentName) !== '' ? trim($this->respondentName) : $this->proposal->client_name,

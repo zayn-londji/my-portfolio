@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Inquiry;
 use App\Services\Cv\CvShareTrackingService;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
 
 class ContactForm extends Component
@@ -24,6 +25,7 @@ class ContactForm extends Component
     public string $service_pillar = 'Accompagnement complet';
     public string $budget_range = 'À définir ensemble';
     public string $message = '';
+    public string $website = ''; // Honeypot anti-spam
     public bool $submitted = false;
 
     public function mount(): void
@@ -49,7 +51,25 @@ class ContactForm extends Component
 
     public function submit(): void
     {
+        // Silently ignore automated spam filling the hidden honeypot field
+        if (trim($this->website) !== '') {
+            $this->reset(['name', 'email', 'organization', 'message', 'website']);
+            $this->submitted = true;
+
+            return;
+        }
+
+        $rateKey = 'contact-form:'.sha1((string) request()->ip());
+        if (RateLimiter::tooManyAttempts($rateKey, 5)) {
+            $seconds = RateLimiter::availableIn($rateKey);
+            $minutes = max(1, (int) ceil($seconds / 60));
+            $this->addError('message', "Trop de messages envoyés récemment. Merci de réessayer dans {$minutes} min.");
+
+            return;
+        }
+
         $validated = $this->validate();
+        RateLimiter::hit($rateKey, 600);
 
         Inquiry::create($validated);
 
