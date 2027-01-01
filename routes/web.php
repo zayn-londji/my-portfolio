@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CvPublicShareController;
 use App\Http\Controllers\CvStudioController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\MemberAreaController;
 use App\Http\Controllers\ProposalPublicController;
 use App\Http\Middleware\EnsureCvStudioAccess;
@@ -61,10 +62,43 @@ Route::prefix('commander')->name('checkout.')->group(function () {
 // Authentification Membres
 Route::middleware('guest')->group(function () {
     Route::get('/connexion', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/connexion', [AuthController::class, 'login'])->name('login.store');
+    Route::post('/connexion', [AuthController::class, 'login'])
+        ->middleware('throttle:10,1')
+        ->name('login.store');
 
     Route::get('/inscription', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/inscription', [AuthController::class, 'register'])->name('register.store');
+    Route::post('/inscription', [AuthController::class, 'register'])
+        ->middleware('throttle:10,1')
+        ->name('register.store');
+
+    Route::get('/mot-de-passe-oublie', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/mot-de-passe-oublie', [AuthController::class, 'sendResetLink'])
+        ->middleware('throttle:6,1')
+        ->name('password.email');
+
+    Route::get('/reinitialiser-mot-de-passe/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reinitialiser-mot-de-passe', [AuthController::class, 'resetPassword'])
+        ->middleware('throttle:6,1')
+        ->name('password.update');
+});
+
+// Google OAuth (connexion / inscription invité OU liaison de compte membre connecté)
+Route::prefix('auth/google')->name('auth.google.')->group(function () {
+    Route::get('/redirect', [GoogleAuthController::class, 'redirect'])
+        ->middleware('throttle:20,1')
+        ->name('redirect');
+    Route::get('/callback', [GoogleAuthController::class, 'callback'])->name('callback');
+});
+
+// Vérification d’adresse email
+Route::middleware('auth')->group(function () {
+    Route::get('/verifier-email', [AuthController::class, 'showVerificationNotice'])->name('verification.notice');
+    Route::get('/verifier-email/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/verifier-email/renvoyer', [AuthController::class, 'resendVerificationEmail'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
 });
 
 Route::post('/deconnexion', [AuthController::class, 'logout'])
@@ -76,14 +110,18 @@ Route::middleware('auth')->prefix('mon-espace')->name('member.')->group(function
     Route::get('/', [MemberAreaController::class, 'dashboard'])->name('dashboard');
     Route::get('/profil', [MemberAreaController::class, 'profile'])->name('profile');
     Route::put('/profil', [MemberAreaController::class, 'updateProfile'])->name('profile.update');
-    Route::post('/formations/{course}/rejoindre', [MemberAreaController::class, 'enrollFree'])->name('courses.enroll-free');
+    Route::delete('/profil/google', [GoogleAuthController::class, 'unlink'])->name('profile.google.unlink');
     Route::get('/formations/{course}', [MemberAreaController::class, 'learn'])->name('courses.learn');
-    Route::get('/formations/{course}/supports/{resourceIndex}', [MemberAreaController::class, 'downloadCourseResource'])
-        ->whereNumber('resourceIndex')
-        ->name('courses.resources.download');
-    Route::get('/formations/{course}/lecons/{lesson}/supports/{resourceIndex}', [MemberAreaController::class, 'downloadLessonResource'])
-        ->whereNumber('resourceIndex')
-        ->name('courses.lessons.resources.download');
+
+    Route::middleware('verified')->group(function () {
+        Route::post('/formations/{course}/rejoindre', [MemberAreaController::class, 'enrollFree'])->name('courses.enroll-free');
+        Route::get('/formations/{course}/supports/{resourceIndex}', [MemberAreaController::class, 'downloadCourseResource'])
+            ->whereNumber('resourceIndex')
+            ->name('courses.resources.download');
+        Route::get('/formations/{course}/lecons/{lesson}/supports/{resourceIndex}', [MemberAreaController::class, 'downloadLessonResource'])
+            ->whereNumber('resourceIndex')
+            ->name('courses.lessons.resources.download');
+    });
 });
 
 // CV Studio Privé (Admins + Membres explicitement autorisés, strictement noindex)

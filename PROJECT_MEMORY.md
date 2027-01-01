@@ -57,9 +57,20 @@
 * `/blog` & `/blog/{slug}` : Livewire temps réel (`BlogIndex`) avec filtre flottant + pagination, barre de progression, couverture/légende, encadré *En bref*, sommaire auto cliquable (`H2/H3`), FAQ accordéon, formation liée / CTA fin d’article, Paywall sombre EUR/XAF, et JSON-LD automatique (`BlogPosting`/`Article`/`HowTo` + `FAQPage`).
 * `/a-propos` & `/contact` : Parcours dirigeant (CMO DRILCON GROUP, Hello SEM, SEM Hosting, Mixxit Portugal, OGTI, CUGIT) + formulaire Livewire (`ContactForm` → table `inquiries`).
 
-### Back-Office Filament 5.4 (`/admin`)
+### Authentification Membres (Google OAuth + Vérification Email + Reset) & Admin Isolé
+* **Google OAuth (`laravel/socialite`)** : `app/Http/Controllers/GoogleAuthController.php`, routes `/auth/google/redirect` et `/auth/google/callback`, vars `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`). Colonnes `users.google_id`, `avatar_url`, `google_linked_at` + `password` nullable.
+  * Nouveau compte Google = vérifié & sans mot de passe (`password = null`).
+  * Liaison sécurisée anti-pre-hijacking : un compte email **déjà vérifié** conserve son mot de passe (les deux méthodes marchent) ; un compte **non vérifié** voit son mot de passe effacé et ses sessions révoquées lors d’une connexion Google.
+  * Gestion depuis `/mon-espace/profil` (lier/dissocier Google, définir un mot de passe local requis avant dissociation, `current_password` exigé si un mot de passe existe déjà).
+* **Confirmation email (soft-block) & Mot de passe oublié** :
+  * `User` implémente `MustVerifyEmail`, notifications FR (`VerifyMemberEmail`, `ResetMemberPassword`).
+  * Un membre non vérifié accède à `/mon-espace` & `/mon-espace/profil` avec bandeau de rappel (`<x-email-verification-banner />`), mais est redirigé vers `/verifier-email` pour les actions sensibles (inscription formation gratuite, téléchargement supports, commandes connectées, Studio CV, changement de mot de passe).
+  * Comptes existants & seeders marqués vérifiés par défaut. Achats invités (`FulfillOrderService`) créés sans mot de passe (`password = null`).
+* **Back-Office Admin isolé sur URL secrète** : `AdminPanelProvider` utilise `config('app.admin_path')` (`ADMIN_PANEL_PATH` dans `.env`, jamais exposé dans `robots.txt` ni dans le code public). Header `X-Robots-Tag: noindex, nofollow, noarchive` (`AddNoIndexHeader`). `/admin` et `/admin/login` renvoient `404`. Les admins ne peuvent ni se connecter sur `/connexion`, ni utiliser Google OAuth, ni déclencher un reset mot de passe membre.
+
+### Back-Office Filament 5.4 (`/{ADMIN_PANEL_PATH}`)
 * Ressources présentes : `CaseStudies`, `Courses`, `Posts`, `Inquiries`, `Orders`, `Users`, `Proposals`, `ProposalTemplates`, `ProposalBricks`, `ProposalProofs`.
-* Pages custom : `Centre SEO`, `Cache & Maintenance`, `Conformité légale`, `Réglages du site`, **`Médiathèque`** (`/admin/media-library`, groupe `Contenu`, style WordPress : grille/liste, filtres Images/SVG/Vidéos/Audio/PDF, upload multi-fichiers sécurisé, inspecteur avec copie URL/chemin/Markdown, assets `public/images` & `public/videos` protégés en lecture seule).
+* Pages custom : `Centre SEO`, `Cache & Maintenance`, `Conformité légale`, `Réglages du site`, **`Médiathèque`** (`/{ADMIN_PANEL_PATH}/media-library`, groupe `Contenu`, style WordPress : grille/liste, filtres Images/SVG/Vidéos/Audio/PDF, upload multi-fichiers sécurisé, inspecteur avec copie URL/chemin/Markdown, assets `public/images` & `public/videos` protégés en lecture seule).
 * **Studio Article enrichi en 5 onglets** (`app/Filament/Resources/Posts/Schemas/PostForm.php`) :
   1. *Rédaction* (titre, slug avec régénération, sous-titre, chapô auto-extractible, MarkdownEditor avec drag-and-drop d’images, indicateurs mots/temps/H2/liens en direct, sommaire auto)
   2. *Points clés, FAQ & CTA* (`key_takeaways`, `faq_items`, `related_course_id`, CTA personnalisé)
@@ -71,7 +82,7 @@
 * Endpoints : `GET/POST/PUT/PATCH/DELETE /api/v1/posts` (`app/Http/Controllers/Api/PostApiController.php`)
 * Commande token : `php artisan zayn:api-token antigravity` (doc complète dans `API_PUBLISH.md`).
 
-### SEO Technique & Pilotage Filament (`/admin`)
+### SEO Technique & Pilotage Filament (`/{ADMIN_PANEL_PATH}`)
 * **Service central** : `app/Services/SeoService.php` (URLs canoniques, Open Graph, Twitter Cards, dimensions d’images, `@graph` JSON-LD global `WebSite` + `Person` + `ProfessionalService`, `FAQPage`, `BreadcrumbList`, `sitemap.xml` avec images, `robots.txt` dynamique, `/llms.txt`, audit SEO temps réel).
 * **Contrôleur & Routes SEO** : `GET /sitemap.xml`, `GET /robots.txt` (fichier statique `public/robots.txt` supprimé), `GET /llms.txt`, `GET /site.webmanifest`.
 * **Redirections SEO** : table `redirects` + modèle `app/Models/Redirect.php` + middleware `app/Http/Middleware/HandleSeoRedirects.php` (301/302/410 + compteur de hits).

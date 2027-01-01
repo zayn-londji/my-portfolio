@@ -137,26 +137,27 @@ MD;
 
     public function test_filament_admin_pages_expose_seo_score_links_and_internal_linking_tools(): void
     {
+        $adminPath = '/'.config('app.admin_path');
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
         $post = Post::published()->firstOrFail();
 
-        $this->actingAs($admin)->get('/admin/posts')
+        $this->actingAs($admin)->get($adminPath.'/posts')
             ->assertOk()
             ->assertSee('Score SEO')
             ->assertSee('Liens int/ext');
 
-        $this->actingAs($admin)->get('/admin/posts/'.$post->slug.'/edit')
+        $this->actingAs($admin)->get($adminPath.'/posts/'.$post->slug.'/edit')
             ->assertOk()
             ->assertSee('Maillage interne')
             ->assertSee('Propositions de maillage interne')
             ->assertSee('Voir l’article');
 
-        $this->actingAs($admin)->get('/admin/case-studies')
+        $this->actingAs($admin)->get($adminPath.'/case-studies')
             ->assertOk()
             ->assertSee('Score SEO')
             ->assertSee('Liens int/ext');
 
-        $this->actingAs($admin)->get('/admin/courses')
+        $this->actingAs($admin)->get($adminPath.'/courses')
             ->assertOk()
             ->assertSee('Score SEO')
             ->assertSee('Liens int/ext');
@@ -246,9 +247,10 @@ MD,
             ->assertSee('/images/people/avatar-placeholder.svg', false)
             ->assertDontSee('images/people/zayn-londji.webp', false);
 
+        $adminPath = '/'.config('app.admin_path');
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
         $this->actingAs($admin)
-            ->get('/admin/site-settings')
+            ->get($adminPath.'/site-settings')
             ->assertOk()
             ->assertSee('Profil auteur')
             ->assertSee('Petite description');

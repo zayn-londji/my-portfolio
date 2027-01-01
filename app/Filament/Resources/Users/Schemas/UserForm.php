@@ -40,6 +40,11 @@ class UserForm
                             ->label('Pays')
                             ->maxLength(80),
 
+                        DateTimePicker::make('email_verified_at')
+                            ->label('Email vérifié le')
+                            ->nullable()
+                            ->helperText('Rempli automatiquement dès confirmation email ou connexion Google.'),
+
                         TextInput::make('password')
                             ->label('Mot de passe')
                             ->password()
@@ -63,7 +68,7 @@ class UserForm
                             ->required(),
 
                         Toggle::make('is_admin')
-                            ->label('Accès au Back-Office (/admin)')
+                            ->label('Accès au Back-Office Admin')
                             ->helperText('Réservé uniquement aux administrateurs de la plateforme.')
                             ->default(false),
                     ]),

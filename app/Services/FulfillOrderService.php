@@ -6,8 +6,6 @@ use App\Models\Order;
 use App\Models\User;
 use App\Models\UserAccess;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class FulfillOrderService
 {
@@ -26,7 +24,7 @@ class FulfillOrderService
                     ['email' => strtolower(trim($order->customer_email))],
                     [
                         'name' => $order->customer_name ?: 'Membre',
-                        'password' => Hash::make(Str::random(24)),
+                        'password' => null,
                         'role' => 'member',
                         'is_admin' => false,
                     ]

@@ -74,6 +74,7 @@ class SeoTest extends TestCase
         $res->assertSee('Sitemap:');
         $res->assertSee('GPTBot');
         $res->assertSee('Disallow: /admin');
+        $res->assertDontSee(config('app.admin_path'));
 
         SiteSetting::setMany(['seo_allow_ai_crawlers' => '0'], 'seo');
         $resBlocked = $this->get('/robots.txt')->assertOk();
@@ -207,17 +208,18 @@ class SeoTest extends TestCase
 
     public function test_admin_can_access_seo_center_redirects_and_upgraded_forms(): void
     {
+        $adminPath = '/'.config('app.admin_path');
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
 
-        $this->actingAs($admin)->get('/admin/seo-manager')
+        $this->actingAs($admin)->get($adminPath.'/seo-manager')
             ->assertOk()
             ->assertSee('Centre de pilotage SEO')
             ->assertSee('zseo-kpi-grid', false)
             ->assertSee('--zseo-surface', false);
-        $this->actingAs($admin)->get('/admin/redirects')->assertOk();
-        $this->actingAs($admin)->get('/admin/redirects/create')->assertOk();
-        $this->actingAs($admin)->get('/admin/case-studies/create')->assertOk()->assertSee('SEO & Aperçu SERP');
-        $this->actingAs($admin)->get('/admin/courses/create')->assertOk()->assertSee('SEO & Aperçu SERP');
+        $this->actingAs($admin)->get($adminPath.'/redirects')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/redirects/create')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/case-studies/create')->assertOk()->assertSee('SEO & Aperçu SERP');
+        $this->actingAs($admin)->get($adminPath.'/courses/create')->assertOk()->assertSee('SEO & Aperçu SERP');
     }
 
     public function test_static_robots_file_is_removed(): void
@@ -307,10 +309,11 @@ class SeoTest extends TestCase
         $this->assertSame('/', $redirect->to_url);
         $this->get('/ancienne-landing-vide')->assertRedirect('/')->assertStatus(301);
 
+        $adminPath = '/'.config('app.admin_path');
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
-        $this->actingAs($admin)->get('/admin/redirects/create')
+        $this->actingAs($admin)->get($adminPath.'/redirects/create')
             ->assertOk()
             ->assertSee('Choisir une page du site (recherche)');
-        $this->actingAs($admin)->get('/admin/seo-not-found-logs')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/seo-not-found-logs')->assertOk();
     }
 }

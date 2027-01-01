@@ -49,4 +49,10 @@ return [
         'eur_to_xaf_rate' => (int) env('FAPSHI_EUR_TO_XAF_RATE', 655),
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/auth/google/callback'),
+    ],
+
 ];

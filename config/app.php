@@ -17,6 +17,8 @@ return [
 
     'admin_password' => env('ZAYN_ADMIN_PASSWORD'),
 
+    'admin_path' => trim((string) env('ADMIN_PANEL_PATH', 'portail-zayn-admin'), '/') ?: 'portail-zayn-admin',
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

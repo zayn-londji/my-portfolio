@@ -114,6 +114,11 @@ class MemberAreaController extends Controller
 
         if (! $user->hasAccessTo('course', $course->id)) {
             if ($course->isFree()) {
+                if (! $user->is_admin && ! $user->hasVerifiedEmail()) {
+                    return redirect()->route('verification.notice')
+                        ->with('warning', 'Confirmez votre adresse email pour rejoindre cette formation gratuite.');
+                }
+
                 UserAccess::updateOrCreate(
                     [
                         'user_id' => $user->id,
@@ -161,19 +166,31 @@ class MemberAreaController extends Controller
     public function updateProfile(Request $request): RedirectResponse
     {
         $user = $request->user();
+        $wantsPasswordChange = filled($request->input('password'));
 
-        $validated = $request->validate([
+        if ($wantsPasswordChange && ! $user->is_admin && ! $user->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice')
+                ->with('warning', 'Confirmez votre adresse email avant de modifier votre mot de passe.');
+        }
+
+        $rules = [
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:40'],
             'country' => ['nullable', 'string', 'max:80'],
             'password' => ['nullable', 'confirmed', Password::min(8)],
-        ]);
+        ];
+
+        if ($wantsPasswordChange && $user->hasPassword()) {
+            $rules['current_password'] = ['required', 'current_password'];
+        }
+
+        $validated = $request->validate($rules);
 
         $user->name = $validated['name'];
         $user->phone = $validated['phone'] ?? null;
         $user->country = $validated['country'] ?? null;
 
-        if (filled($validated['password'] ?? null)) {
+        if ($wantsPasswordChange) {
             $user->password = Hash::make($validated['password']);
         }
 

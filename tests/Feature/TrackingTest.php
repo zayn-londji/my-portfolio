@@ -177,7 +177,9 @@ class TrackingTest extends TestCase
         ], 'site');
         $service = app(TrackingService::class);
 
+        $adminPath = '/'.config('app.admin_path');
         $this->assertFalse($service->shouldTrack(Request::create('/admin/seo-manager')));
+        $this->assertFalse($service->shouldTrack(Request::create($adminPath.'/seo-manager')));
         $this->assertFalse($service->shouldTrack(Request::create('/livewire/update', 'POST')));
         $this->assertFalse($service->shouldTrack(Request::create('/api/ping')));
         $this->assertFalse($service->shouldTrack(Request::create('/connexion')));
@@ -212,6 +214,7 @@ class TrackingTest extends TestCase
             ->assertOk()
             ->assertSee('clarity.ms/tag/', false);
         $this->assertFalse($service->shouldTrack(Request::create('/admin')));
+        $this->assertFalse($service->shouldTrack(Request::create('/'.config('app.admin_path'))));
         $this->assertFalse($service->shouldTrack(Request::create('/livewire/update', 'POST')));
     }
 
@@ -265,10 +268,11 @@ class TrackingTest extends TestCase
 
     public function test_admin_can_access_site_settings_tracking_configuration(): void
     {
+        $adminPath = '/'.config('app.admin_path');
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
 
         $this->actingAs($admin)
-            ->get('/admin/site-settings')
+            ->get($adminPath.'/site-settings')
             ->assertOk()
             ->assertSee('Tracking, Pixels &amp; Scripts', false)
             ->assertSee('Microsoft Clarity')
@@ -277,7 +281,7 @@ class TrackingTest extends TestCase
             ->assertSee('Meta Domain Verification');
 
         $this->actingAs($admin)
-            ->get('/admin/seo-manager')
+            ->get($adminPath.'/seo-manager')
             ->assertOk()
             ->assertSee('Code Meta Domain Verification');
     }

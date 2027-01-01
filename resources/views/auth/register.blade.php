@@ -18,7 +18,23 @@
                         Rejoignez les formations gratuites en 1 clic et retrouvez tous vos contenus au même endroit.
                     </p>
 
-                    <form method="POST" action="{{ route('register.store') }}" class="mt-7 space-y-4">
+                    @error('google')
+                        <div class="mt-5 rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs text-red-700 font-medium">
+                            {{ $message }}
+                        </div>
+                    @enderror
+
+                    <div class="mt-7">
+                        <x-google-auth-button label="S’inscrire avec Google" />
+                    </div>
+
+                    <div class="my-6 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#737373]">
+                        <span class="h-px flex-1 bg-black/[0.08]"></span>
+                        <span>ou créer un compte par email</span>
+                        <span class="h-px flex-1 bg-black/[0.08]"></span>
+                    </div>
+
+                    <form method="POST" action="{{ route('register.store') }}" class="space-y-4">
                         @csrf
 
                         <div>
@@ -68,6 +84,9 @@
                         <button type="submit" class="mt-2 w-full py-3.5 rounded-full bg-[#0d1118] hover:bg-[#2563eb] text-white text-sm font-semibold transition-colors cursor-pointer">
                             Créer mon compte gratuitement
                         </button>
+                        <p class="text-center text-[11px] text-[#737373]">
+                            Un lien de confirmation sera envoyé à votre adresse email.
+                        </p>
                     </form>
 
                     <p class="mt-6 text-center text-xs text-[#616161]">

@@ -16,6 +16,11 @@ class EnsureCvStudioAccess
             abort(403, 'Accès au Studio CV non activé sur votre compte.');
         }
 
+        if (! $user->is_admin && ! $user->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice')
+                ->with('warning', 'Confirmez votre adresse email pour accéder au Studio CV.');
+        }
+
         $response = $next($request);
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
 

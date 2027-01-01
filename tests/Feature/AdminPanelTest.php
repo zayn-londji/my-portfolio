@@ -20,34 +20,42 @@ class AdminPanelTest extends TestCase
 
     public function test_guest_is_redirected_to_admin_login(): void
     {
-        $this->get('/admin')->assertRedirect('/admin/login');
+        $adminPath = '/'.config('app.admin_path');
+
+        $this->get('/admin')->assertNotFound();
+        $this->get('/admin/login')->assertNotFound();
+        $this->get($adminPath)
+            ->assertRedirect($adminPath.'/login')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
 
     public function test_non_admin_user_cannot_access_admin_panel(): void
     {
+        $adminPath = '/'.config('app.admin_path');
         $member = User::factory()->create(['is_admin' => false, 'role' => 'member']);
 
-        $this->actingAs($member)->get('/admin')->assertForbidden();
+        $this->actingAs($member)->get($adminPath)->assertForbidden();
     }
 
     public function test_admin_can_access_dashboard_and_all_resources(): void
     {
+        $adminPath = '/'.config('app.admin_path');
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
 
-        $this->actingAs($admin)->get('/admin')
+        $this->actingAs($admin)->get($adminPath)
             ->assertOk()
             ->assertSee('zl-brand-logo', false)
             ->assertSee('zl-quick-create', false)
             ->assertSee('fi-body-has-sidebar-collapsible-on-desktop', false);
-        $this->actingAs($admin)->get('/admin/courses')->assertOk();
-        $this->actingAs($admin)->get('/admin/posts')->assertOk();
-        $this->actingAs($admin)->get('/admin/case-studies')->assertOk();
-        $this->actingAs($admin)->get('/admin/case-studies/create')->assertOk();
-        $this->actingAs($admin)->get('/admin/inquiries')->assertOk();
-        $this->actingAs($admin)->get('/admin/orders')->assertOk();
-        $this->actingAs($admin)->get('/admin/users')->assertOk();
-        $this->actingAs($admin)->get('/admin/posts/create')->assertOk();
-        $this->actingAs($admin)->get('/admin/site-settings')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/courses')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/posts')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/case-studies')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/case-studies/create')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/inquiries')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/orders')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/users')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/posts/create')->assertOk();
+        $this->actingAs($admin)->get($adminPath.'/site-settings')->assertOk();
     }
 
     public function test_fulfill_order_service_is_idempotent_and_grants_access(): void

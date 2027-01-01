@@ -169,18 +169,19 @@ class SeoProAndCacheTest extends TestCase
 
     public function test_cache_manager_and_404_monitor_pages_and_cache_clearing(): void
     {
+        $adminPath = '/'.config('app.admin_path');
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
 
-        $this->actingAs($admin)->get('/admin/cache-manager')
+        $this->actingAs($admin)->get($adminPath.'/cache-manager')
             ->assertOk()
             ->assertSee('Cache &amp; Maintenance', false)
             ->assertSee('Purges ciblées');
 
-        $this->actingAs($admin)->get('/admin/seo-not-found-logs')
+        $this->actingAs($admin)->get($adminPath.'/seo-not-found-logs')
             ->assertOk()
             ->assertSee('Moniteur 404');
 
-        $this->actingAs($admin)->get('/admin/seo-manager')
+        $this->actingAs($admin)->get($adminPath.'/seo-manager')
             ->assertOk()
             ->assertSee('Indexation &amp; 301', false)
             ->assertSee('IndexNow');

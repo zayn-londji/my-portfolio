@@ -31,8 +31,11 @@ class DatabaseSeeder extends Seeder
                 'role' => 'admin',
             ]
         );
+        if (! $zayn->hasVerifiedEmail()) {
+            $zayn->markEmailAsVerified();
+        }
 
-        User::updateOrCreate(
+        $demoMember = User::updateOrCreate(
             ['email' => 'membre@zaynlondji.com'],
             [
                 'name' => 'Alex Martin (Membre)',
@@ -42,6 +45,9 @@ class DatabaseSeeder extends Seeder
                 'country' => 'Cameroun',
             ]
         );
+        if (! $demoMember->hasVerifiedEmail()) {
+            $demoMember->markEmailAsVerified();
+        }
 
         $caseStudies = [
             [

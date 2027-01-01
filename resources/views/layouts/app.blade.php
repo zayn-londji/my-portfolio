@@ -141,7 +141,7 @@
                         <span>Mon espace</span>
                     </a>
                     @if (auth()->user()->is_admin)
-                        <a href="/admin" class="inline-flex items-center px-3.5 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold shadow-sm transition-colors">
+                        <a href="{{ url('/'.config('app.admin_path')) }}" class="inline-flex items-center px-3.5 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold shadow-sm transition-colors">
                             Admin
                         </a>
                     @endif
@@ -179,7 +179,7 @@
                 @auth
                     <a href="{{ route('member.dashboard') }}" class="py-2.5 border-b border-[#0d1118]/[0.06] font-semibold text-[#2563eb]">Mon espace membre</a>
                     @if (auth()->user()->is_admin)
-                        <a href="/admin" class="py-2.5 border-b border-[#0d1118]/[0.06] font-semibold text-[#0d1118]">Back-office Admin</a>
+                        <a href="{{ url('/'.config('app.admin_path')) }}" class="py-2.5 border-b border-[#0d1118]/[0.06] font-semibold text-[#0d1118]">Back-office Admin</a>
                     @endif
                 @else
                     <a href="{{ route('login') }}" class="py-2.5 border-b border-[#0d1118]/[0.06] font-semibold text-[#2563eb]">Connexion / Inscription</a>

@@ -50,6 +50,11 @@ class CheckoutController extends Controller
 
     public function createPayPal(Request $request, PayPalService $paypal): RedirectResponse
     {
+        if (Auth::check() && ! Auth::user()->is_admin && ! Auth::user()->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice')
+                ->with('warning', 'Confirmez votre adresse email avant de finaliser votre commande.');
+        }
+
         $data = $request->validate([
             'type' => ['required', 'in:course,post'],
             'slug' => ['required', 'string'],
@@ -226,6 +231,11 @@ class CheckoutController extends Controller
 
     public function createFapshi(Request $request, FapshiService $fapshi): RedirectResponse
     {
+        if (Auth::check() && ! Auth::user()->is_admin && ! Auth::user()->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice')
+                ->with('warning', 'Confirmez votre adresse email avant de finaliser votre commande.');
+        }
+
         $data = $request->validate([
             'type' => ['required', 'in:course,post'],
             'slug' => ['required', 'string'],

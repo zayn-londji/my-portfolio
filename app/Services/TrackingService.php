@@ -21,11 +21,12 @@ class TrackingService
             return false;
         }
 
-        if ($request !== null && $request->is('admin', 'admin/*', 'livewire', 'livewire/*', 'api', 'api/*', 'up')) {
+        $adminPath = config('app.admin_path');
+        if ($request !== null && $request->is('admin', 'admin/*', $adminPath, $adminPath.'/*', 'livewire', 'livewire/*', 'api', 'api/*', 'up')) {
             return false;
         }
 
-        if (SiteSetting::bool('tracking_exclude_private_routes', true) && $request !== null && $request->is('connexion', 'inscription', 'deconnexion', 'mon-espace', 'mon-espace/*', 'proposition', 'proposition/*', 'cv/partage', 'cv/partage/*')) {
+        if (SiteSetting::bool('tracking_exclude_private_routes', true) && $request !== null && $request->is('connexion', 'inscription', 'deconnexion', 'verifier-email', 'verifier-email/*', 'mot-de-passe-oublie', 'reinitialiser-mot-de-passe', 'reinitialiser-mot-de-passe/*', 'auth/*', 'mon-espace', 'mon-espace/*', 'proposition', 'proposition/*', 'cv/partage', 'cv/partage/*')) {
             return false;
         }
 

@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetMemberPassword;
+use App\Notifications\VerifyMemberEmail;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,9 +16,9 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'is_admin', 'cv_studio_enabled', 'cv_studio_max_resumes', 'cv_studio_expires_at', 'role', 'phone', 'country'])]
+#[Fillable(['name', 'email', 'google_id', 'avatar_url', 'google_linked_at', 'password', 'is_admin', 'cv_studio_enabled', 'cv_studio_max_resumes', 'cv_studio_expires_at', 'role', 'phone', 'country'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
@@ -29,12 +32,38 @@ class User extends Authenticatable implements FilamentUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'google_linked_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'cv_studio_enabled' => 'boolean',
             'cv_studio_max_resumes' => 'integer',
             'cv_studio_expires_at' => 'datetime',
         ];
+    }
+
+    public function hasPassword(): bool
+    {
+        return filled($this->getAuthPassword());
+    }
+
+    public function hasGoogleLinked(): bool
+    {
+        return filled($this->google_id);
+    }
+
+    public function canDisconnectGoogle(): bool
+    {
+        return $this->hasGoogleLinked() && $this->hasPassword();
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifyMemberEmail());
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetMemberPassword($token));
     }
 
     public function accesses(): HasMany

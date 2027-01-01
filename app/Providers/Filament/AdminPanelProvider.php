@@ -27,7 +27,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path(config('app.admin_path'))
             ->login()
             ->brandName('Zayn LONDJI · Admin')
             ->brandLogo(fn () => view('filament.brand.logo'))

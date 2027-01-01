@@ -33,7 +33,7 @@
                         Mon profil
                     </a>
                     @if ($user->is_admin)
-                        <a href="/admin" class="px-5 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-xs font-semibold text-white transition-colors">
+                        <a href="{{ url('/'.config('app.admin_path')) }}" class="px-5 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-xs font-semibold text-white transition-colors">
                             Ouvrir le Back-Office
                         </a>
                     @endif
@@ -59,6 +59,8 @@
                 </div>
             @endif
 
+            <x-email-verification-banner />
+
             {{-- 2. MES FORMATIONS --}}
             <div>
                 <div class="flex items-end justify-between gap-4 mb-6">
@@ -68,8 +70,9 @@
                             Mes formations ({{ $myCourses->count() }})
                         </h2>
                     </div>
-                    <a href="{{ route('courses.index') }}" class="text-xs font-semibold text-[#2563eb] hover:underline">
-                        Explorer tout le catalogue →
+                    <a href="{{ route('courses.index') }}" class="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563eb] hover:underline">
+                        <span>Explorer tout le catalogue</span>
+                        <x-icon-arrow direction="right" class="size-3.5" />
                     </a>
                 </div>
 

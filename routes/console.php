@@ -208,7 +208,7 @@ Artisan::command('zayn:import-post {file} {--publish : Publier immédiatement l�
     $this->line("Statut   : {$post->status}");
     $this->line("Mots     : {$wordCount} (~{$readingMinutes} min)");
     $this->line('Tarif    : '.($post->is_premium ? "{$post->formattedPrice()} / {$post->formattedPriceXaf()}" : 'Gratuit'));
-    $this->line("Admin    : /admin/posts/{$post->id}/edit");
+    $this->line('Admin    : /'.config('app.admin_path')."/posts/{$post->id}/edit");
 
     return 0;
 })->purpose('Importe ou met à jour un article Markdown (+ frontmatter JSON) depuis MEGA dans Filament');
@@ -452,7 +452,7 @@ Artisan::command('zayn:import-case-study {path} {--publish : Publier ou mainteni
         $this->line("Slug      : {$caseStudy->slug}");
         $this->line("Client    : {$caseStudy->client_name}");
         $this->line("Score SEO : {$seoReport['score']}% ({$seoReport['grade']})");
-        $this->line("Admin     : /admin/case-studies/{$caseStudy->id}/edit");
+        $this->line('Admin     : /'.config('app.admin_path')."/case-studies/{$caseStudy->id}/edit");
     }
 
     return 0;

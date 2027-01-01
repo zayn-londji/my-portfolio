@@ -53,6 +53,16 @@ class UsersTable
                 ToggleColumn::make('cv_studio_enabled')
                     ->label('Studio CV'),
 
+                IconColumn::make('email_verified_at')
+                    ->label('Vérifié')
+                    ->boolean()
+                    ->state(fn ($record): bool => filled($record->email_verified_at)),
+
+                IconColumn::make('google_id')
+                    ->label('Google')
+                    ->boolean()
+                    ->state(fn ($record): bool => filled($record->google_id)),
+
                 IconColumn::make('is_admin')
                     ->label('Admin')
                     ->boolean(),
@@ -65,6 +75,12 @@ class UsersTable
             ->filters([
                 TernaryFilter::make('is_admin')->label('Administrateur'),
                 TernaryFilter::make('cv_studio_enabled')->label('Accès Studio CV'),
+                TernaryFilter::make('email_verified_at')
+                    ->label('Email vérifié')
+                    ->nullable(),
+                TernaryFilter::make('google_id')
+                    ->label('Lié à Google')
+                    ->nullable(),
             ])
             ->recordActions([
                 EditAction::make(),

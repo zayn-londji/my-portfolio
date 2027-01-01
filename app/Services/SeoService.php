@@ -712,6 +712,10 @@ class SeoService
             'Disallow: /connexion',
             'Disallow: /inscription',
             'Disallow: /deconnexion',
+            'Disallow: /verifier-email',
+            'Disallow: /mot-de-passe-oublie',
+            'Disallow: /reinitialiser-mot-de-passe',
+            'Disallow: /auth',
             'Disallow: /livewire',
             'Disallow: /api',
             '',
@@ -834,7 +838,7 @@ class SeoService
                 'category' => 'Global',
                 'title' => 'Image Open Graph par défaut manquante',
                 'detail' => 'Les partages sur LinkedIn, WhatsApp et X seront moins attractifs.',
-                'edit_url' => url('/admin/seo-manager'),
+                'edit_url' => url('/'.config('app.admin_path').'/seo-manager'),
             ];
         }
 
@@ -864,7 +868,7 @@ class SeoService
             $dLen = mb_strlen($d);
 
             if ($t !== '') {
-                $allTitles[] = ['title' => mb_strtolower($t), 'label' => "Page {$label}", 'url' => url('/admin/seo-manager')];
+                $allTitles[] = ['title' => mb_strtolower($t), 'label' => "Page {$label}", 'url' => url('/'.config('app.admin_path').'/seo-manager')];
             }
 
             if ($tLen < 25 || $tLen > 65) {
@@ -874,7 +878,7 @@ class SeoService
                     'category' => 'Page fixe',
                     'title' => "Meta Title à ajuster : {$label} ({$tLen} car.)",
                     'detail' => 'Visez 45 à 60 caractères pour éviter toute troncature dans Google.',
-                    'edit_url' => url('/admin/seo-manager'),
+                    'edit_url' => url('/'.config('app.admin_path').'/seo-manager'),
                 ];
             }
 
@@ -885,7 +889,7 @@ class SeoService
                     'category' => 'Page fixe',
                     'title' => "Meta Description à affiner : {$label} ({$dLen} car.)",
                     'detail' => 'Visez 120 à 160 caractères pour un meilleur taux de clic.',
-                    'edit_url' => url('/admin/seo-manager'),
+                    'edit_url' => url('/'.config('app.admin_path').'/seo-manager'),
                 ];
             }
         }
@@ -917,7 +921,7 @@ class SeoService
 
                     return;
                 }
-                $editUrl = url('/admin/posts/'.$post->slug.'/edit');
+                $editUrl = url('/'.config('app.admin_path').'/posts/'.$post->slug.'/edit');
                 $effectiveTitle = trim((string) ($post->meta_title ?: $post->title));
                 $effectiveDesc = trim((string) ($post->meta_description ?: $post->excerpt));
                 $allTitles[] = ['title' => mb_strtolower($effectiveTitle), 'label' => "Article : {$post->title}", 'url' => $editUrl];
@@ -968,7 +972,7 @@ class SeoService
 
                     return;
                 }
-                $editUrl = url('/admin/case-studies/'.$caseStudy->slug.'/edit');
+                $editUrl = url('/'.config('app.admin_path').'/case-studies/'.$caseStudy->slug.'/edit');
                 $effectiveTitle = $caseStudy->resolvedMetaTitle();
                 $allTitles[] = ['title' => mb_strtolower($effectiveTitle), 'label' => "Étude : {$caseStudy->client_name}", 'url' => $editUrl];
 
@@ -1001,7 +1005,7 @@ class SeoService
 
                     return;
                 }
-                $editUrl = url('/admin/courses/'.$course->slug.'/edit');
+                $editUrl = url('/'.config('app.admin_path').'/courses/'.$course->slug.'/edit');
                 $allTitles[] = ['title' => mb_strtolower($course->resolvedMetaTitle()), 'label' => "Formation : {$course->title}", 'url' => $editUrl];
 
                 if (blank($course->meta_title)) {

@@ -350,10 +350,12 @@ class ProposalStudioTest extends TestCase
         $this->seed(ProposalStudioSeeder::class);
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
 
-        $this->actingAs($admin)->get('/admin/proposals')->assertOk();
-        $this->actingAs($admin)->get('/admin/proposals/create')->assertOk();
-        $this->actingAs($admin)->get('/admin/proposal-templates')->assertOk();
-        $this->actingAs($admin)->get('/admin/proposal-bricks')->assertOk();
+        $adminBase = '/'.config('app.admin_path');
+
+        $this->actingAs($admin)->get($adminBase.'/proposals')->assertOk();
+        $this->actingAs($admin)->get($adminBase.'/proposals/create')->assertOk();
+        $this->actingAs($admin)->get($adminBase.'/proposal-templates')->assertOk();
+        $this->actingAs($admin)->get($adminBase.'/proposal-bricks')->assertOk();
     }
 
     public function test_first_open_sends_single_email_alert_and_respects_toggle(): void
@@ -534,7 +536,7 @@ class ProposalStudioTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get('/admin')
+            ->get('/'.config('app.admin_path'))
             ->assertOk()
             ->assertSee('ActiveProposalsWidget');
 
@@ -834,7 +836,9 @@ class ProposalStudioTest extends TestCase
         $pdf->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', $pdf->getContent());
 
-        $this->actingAs($admin)->get('/admin/proposal-proofs')->assertOk();
-        $this->actingAs($admin)->get('/admin/proposal-proofs/create')->assertOk();
+        $adminBase = '/'.config('app.admin_path');
+
+        $this->actingAs($admin)->get($adminBase.'/proposal-proofs')->assertOk();
+        $this->actingAs($admin)->get($adminBase.'/proposal-proofs/create')->assertOk();
     }
 }

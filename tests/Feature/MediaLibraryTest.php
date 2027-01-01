@@ -24,12 +24,14 @@ class MediaLibraryTest extends TestCase
 
     public function test_admin_can_access_media_library_and_guest_is_redirected(): void
     {
-        $this->get('/admin/media-library')->assertRedirect();
+        $mediaLibraryUrl = '/'.config('app.admin_path').'/media-library';
+
+        $this->get($mediaLibraryUrl)->assertRedirect();
 
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
 
         $this->actingAs($admin)
-            ->get('/admin/media-library')
+            ->get($mediaLibraryUrl)
             ->assertOk()
             ->assertSee('Médiathèque');
     }
