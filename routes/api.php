@@ -1,8 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\CspReportController;
 use App\Http\Controllers\Api\PostApiController;
 use App\Http\Controllers\CheckoutController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/csp-report', CspReportController::class)
+    ->middleware('throttle:30,1')
+    ->name('csp.report');
 
 // Webhook Fapshi (vérifié serveur-à-serveur via GET /payment-status/{transId})
 Route::post('/webhooks/fapshi', [CheckoutController::class, 'handleFapshiWebhook'])

@@ -4,11 +4,22 @@ namespace Tests\Feature;
 
 use App\Livewire\ContactForm;
 use App\Livewire\ProposalFeedbackForm;
+use App\Mail\AdminSecurityAlertMail;
 use App\Models\Inquiry;
 use App\Models\Proposal;
 use App\Models\SeoNotFoundLog;
+use App\Models\User;
+use App\Services\MediaLibraryService;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -144,5 +155,130 @@ class SecurityHardeningTest extends TestCase
             ->assertSet('submitted', false);
 
         RateLimiter::clear($rateKey);
+    }
+
+    public function test_admin_login_sends_security_alert_email_and_deduplicates_rapid_repeats(): void
+    {
+        Mail::fake();
+
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin', 'email' => 'admin-alert@zaynlondji.test']);
+        $member = User::factory()->create(['is_admin' => false, 'role' => 'member', 'email' => 'member-alert@zaynlondji.test']);
+
+        Cache::forget('admin-login-alert:'.$admin->id.':'.sha1('127.0.0.1'));
+
+        // Non-admin login triggers no alert
+        Event::dispatch(new Login('web', $member, false));
+        Mail::assertNothingSent();
+
+        // Admin login triggers 1 alert email
+        Event::dispatch(new Login('web', $admin, false));
+        Mail::assertSent(AdminSecurityAlertMail::class, 1);
+        Mail::assertSent(AdminSecurityAlertMail::class, function (AdminSecurityAlertMail $mail) use ($admin): bool {
+            return $mail->hasTo($admin->email)
+                && $mail->alertType === 'login'
+                && str_contains($mail->envelope()->subject, 'Connexion détectée');
+        });
+
+        // Rapid repeat from same IP within 60s is deduplicated
+        Event::dispatch(new Login('web', $admin, false));
+        Mail::assertSent(AdminSecurityAlertMail::class, 1);
+    }
+
+    public function test_repeated_failed_admin_logins_trigger_bruteforce_alert_email(): void
+    {
+        Mail::fake();
+
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin', 'email' => 'admin-brute@zaynlondji.test']);
+        $counterKey = 'admin-failed-login:'.$admin->id.':'.sha1('127.0.0.1');
+        Cache::forget($counterKey);
+
+        Event::dispatch(new Failed('web', $admin, ['email' => $admin->email]));
+        Event::dispatch(new Failed('web', $admin, ['email' => $admin->email]));
+        Mail::assertNothingSent();
+
+        Event::dispatch(new Failed('web', $admin, ['email' => $admin->email]));
+        Mail::assertSent(AdminSecurityAlertMail::class, 1);
+        Mail::assertSent(AdminSecurityAlertMail::class, function (AdminSecurityAlertMail $mail) use ($admin): bool {
+            return $mail->hasTo($admin->email)
+                && $mail->alertType === 'failed_attempts'
+                && $mail->failedAttempts === 3
+                && str_contains($mail->envelope()->subject, '3 tentatives échouées');
+        });
+
+        Cache::forget($counterKey);
+    }
+
+    public function test_svg_sanitizer_rejects_xss_vectors_and_strips_editor_junk_on_upload(): void
+    {
+        $service = app(MediaLibraryService::class);
+        Storage::disk('public')->deleteDirectory('media-test-svg');
+
+        $vectors = [
+            'script' => '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+            'foreign' => '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div>xss</div></foreignObject></svg>',
+            'onfocus' => '<svg xmlns="http://www.w3.org/2000/svg" onfocus="alert(1)"><circle r="10"/></svg>',
+            'entity-js' => '<svg xmlns="http://www.w3.org/2000/svg"><a href="&#x6a;avascript:alert(1)"><rect width="10" height="10"/></a></svg>',
+            'doctype-xxe' => '<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg">&xxe;</svg>',
+            'animate' => '<svg xmlns="http://www.w3.org/2000/svg"><animate attributeName="x" values="0;1"/></svg>',
+            'external-use' => '<svg xmlns="http://www.w3.org/2000/svg"><use href="https://evil.test/x.svg#a"/></svg>',
+            'style-js' => '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" style="background:url(javascript:alert(1))"/></svg>',
+        ];
+
+        foreach ($vectors as $name => $payload) {
+            $badFile = UploadedFile::fake()->createWithContent("{$name}.svg", $payload);
+            try {
+                $service->upload($badFile, 'media-test-svg');
+                $this->fail("Expected malicious SVG vector '{$name}' to be rejected.");
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('SVG', $e->getMessage());
+            }
+        }
+
+        // Valid SVG with editor junk gets cleaned and stored safely
+        $messyValidSvg = <<<'SVG'
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="evil.xsl"?>
+<!-- generated by editor -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 24 24">
+    <sodipodi:namedview id="base" pagecolor="#ffffff"/>
+    <circle cx="12" cy="12" r="10" fill="#2563eb"/>
+</svg>
+SVG;
+
+        $goodFile = UploadedFile::fake()->createWithContent('logo-clean.svg', $messyValidSvg);
+        $uploaded = $service->upload($goodFile, 'media-test-svg');
+        $stored = Storage::disk('public')->get($uploaded['path']);
+
+        $this->assertIsString($stored);
+        $this->assertStringContainsString('<svg', $stored);
+        $this->assertStringContainsString('<circle', $stored);
+        $this->assertStringNotContainsString('xml-stylesheet', $stored);
+        $this->assertStringNotContainsString('generated by editor', $stored);
+        $this->assertStringNotContainsString('namedview', $stored);
+
+        Storage::disk('public')->deleteDirectory('media-test-svg');
+    }
+
+    public function test_csp_report_only_header_is_present_and_report_endpoint_logs_cleanly(): void
+    {
+        $response = $this->get('/')->assertOk();
+
+        $csp = (string) $response->headers->get('Content-Security-Policy-Report-Only');
+        $this->assertNotSame('', $csp);
+        $this->assertStringContainsString("worker-src 'self' blob:", $csp);
+        $this->assertStringContainsString("frame-ancestors 'self'", $csp);
+        $this->assertStringContainsString('report-uri /api/csp-report', $csp);
+        $this->assertFalse($response->headers->has('Content-Security-Policy'));
+
+        $this->postJson('/api/csp-report', [
+            'csp-report' => [
+                'document-uri' => 'https://www.zaynlondji.com/',
+                'violated-directive' => 'script-src-elem',
+                'effective-directive' => 'script-src-elem',
+                'blocked-uri' => 'https://example.test/bad.js',
+                'source-file' => 'https://www.zaynlondji.com/',
+                'line-number' => 12,
+            ],
+        ])->assertNoContent();
     }
 }

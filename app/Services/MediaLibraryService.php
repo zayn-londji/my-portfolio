@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Security\SvgSanitizerService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -257,11 +258,10 @@ class MediaLibraryService
             throw new InvalidArgumentException('Format de fichier non autorisé (.'.$ext.').');
         }
 
+        $sanitizedSvg = null;
         if ($ext === 'svg') {
-            $content = (string) @file_get_contents($file->getRealPath());
-            if (preg_match('/(<script\b|javascript:|onload\s*=|onerror\s*=|onclick\s*=|onmouseover\s*=|<foreignObject\b)/i', $content) === 1) {
-                throw new InvalidArgumentException('Ce fichier SVG contient du code potentiellement dangereux et a été refusé.');
-            }
+            $rawContent = (string) @file_get_contents($file->getRealPath());
+            $sanitizedSvg = app(SvgSanitizerService::class)->sanitize($rawContent);
         }
 
         $cleanDir = trim(str_replace('\\', '/', $directory), '/');
@@ -283,9 +283,17 @@ class MediaLibraryService
             $counter++;
         }
 
-        $storedPath = $disk->putFileAs($cleanDir, $file, $filename);
-        if (! is_string($storedPath) || $storedPath === '') {
-            throw new InvalidArgumentException('Impossible d’enregistrer le fichier.');
+        if ($sanitizedSvg !== null) {
+            $storedPath = $cleanDir.'/'.$filename;
+            $saved = $disk->put($storedPath, $sanitizedSvg);
+            if (! $saved) {
+                throw new InvalidArgumentException('Impossible d’enregistrer le fichier SVG assaini.');
+            }
+        } else {
+            $storedPath = $disk->putFileAs($cleanDir, $file, $filename);
+            if (! is_string($storedPath) || $storedPath === '') {
+                throw new InvalidArgumentException('Impossible d’enregistrer le fichier.');
+            }
         }
 
         return $this->findById(self::encodeId('storage', $storedPath)) ?? [
