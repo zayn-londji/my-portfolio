@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\CourseLessonApiController;
 use App\Http\Controllers\Api\CspReportController;
 use App\Http\Controllers\Api\MediaApiController;
 use App\Http\Controllers\Api\PostApiController;
+use App\Http\Controllers\Api\ProposalApiController;
+use App\Http\Controllers\Api\ProposalLibraryApiController;
 use App\Http\Controllers\CheckoutController;
 use Illuminate\Support\Facades\Route;
 
@@ -53,4 +55,16 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:60,1'])->group(functi
     Route::get('/media', [MediaApiController::class, 'index'])->middleware('can:api-media-read');
     Route::post('/media', [MediaApiController::class, 'store'])->middleware(['can:api-media-upload', 'throttle:30,1']);
     Route::delete('/media/{mediaId}', [MediaApiController::class, 'destroy'])->middleware('can:api-media-delete');
+
+    // Propositions clients (Studio de propositions)
+    Route::get('/proposal-templates', [ProposalLibraryApiController::class, 'templates'])->middleware('can:api-content-read');
+    Route::get('/proposal-bricks', [ProposalLibraryApiController::class, 'bricks'])->middleware('can:api-content-read');
+    Route::get('/proposal-proofs', [ProposalLibraryApiController::class, 'proofs'])->middleware('can:api-content-read');
+
+    Route::get('/proposals', [ProposalApiController::class, 'index'])->middleware('can:api-content-read');
+    Route::post('/proposals', [ProposalApiController::class, 'store'])->middleware('can:api-content-write');
+    Route::get('/proposals/{proposal}', [ProposalApiController::class, 'show'])->middleware('can:api-content-read');
+    Route::match(['put', 'patch'], '/proposals/{proposal}', [ProposalApiController::class, 'update'])->middleware('can:api-content-write');
+    Route::post('/proposals/{proposal}/duplicate', [ProposalApiController::class, 'duplicate'])->middleware('can:api-content-write');
+    Route::delete('/proposals/{proposal}', [ProposalApiController::class, 'destroy'])->middleware('can:api-content-delete');
 });

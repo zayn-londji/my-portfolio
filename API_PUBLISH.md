@@ -82,6 +82,19 @@ Tous les endpoints exigent `Authorization: Bearer TON_TOKEN_SANCTUM` et `Accept:
 | `PUT/PATCH` | `/api/v1/courses/{slug}/lessons/{lesson}` | Mettre à jour une leçon |
 | `DELETE` | `/api/v1/courses/{slug}/lessons/{lesson}` | Supprimer une leçon |
 
+### Propositions clients (`/proposition/{slug}` — `noindex`)
+| Méthode | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/proposal-templates` | Lister les modèles métiers (`?include_inactive=1`) |
+| `GET` | `/api/v1/proposal-bricks` | Lister les briques réutilisables (`?category=...`) |
+| `GET` | `/api/v1/proposal-proofs` | Lister les preuves réutilisables (`?category=...`) |
+| `GET` | `/api/v1/proposals` | Lister les propositions (`status`, `is_active`, `search`, `per_page`) |
+| `POST` | `/api/v1/proposals` | Créer une proposition (**brouillon & inactive par défaut** ; `template_slug`/`template_id`, `brick_ids`, `proof_ids`, `case_study_ids`, `access_code` hashé) |
+| `GET` | `/api/v1/proposals/{slug}` | Consulter une proposition (`public_url`, `preview_url`, `pdf_url`, `admin_url`, `whatsapp_send_url`, 10 dernières réponses ; `access_code_hash` jamais exposé) |
+| `PUT/PATCH` | `/api/v1/proposals/{slug}` | Mettre à jour (`append_brick_ids`, `append_proof_ids`, `case_study_ids`, `access_code`, `clear_access_code`) ; activer `is_active: true` ou passer en `ready`/`sent`/`accepted` exige `content:publish` |
+| `POST` | `/api/v1/proposals/{slug}/duplicate` | Dupliquer pour un nouveau client (brouillon & inactive par défaut) |
+| `DELETE` | `/api/v1/proposals/{slug}` | Soft-delete d’une proposition |
+
 ---
 
 ## 3. Connecter le serveur MCP local dans Antigravity
@@ -113,8 +126,9 @@ Puis ajouter le bloc suivant dans `C:\Users\User\.gemini\config\mcp_config.json`
 
 Pour pointer vers la production, remplace simplement `ZAYN_API_URL` par `"https://zaynlondji.com"` et utilise un token généré sur la base de production. **Ne jamais committer un vrai token dans Git.**
 
-### Outils MCP exposés (23)
+### Outils MCP exposés (32)
 - **Médias** : `list_media`, `upload_media`, `delete_media`
 - **Articles** : `list_posts`, `get_post`, `create_post`, `update_post`, `delete_post`
 - **Réalisations** : `list_case_studies`, `get_case_study`, `create_case_study`, `update_case_study`, `delete_case_study`
 - **Formations & Leçons** : `list_courses`, `get_course`, `create_course`, `update_course`, `delete_course`, `list_course_lessons`, `create_course_lesson`, `update_course_lesson`, `delete_course_lesson`, `reorder_course_lessons`
+- **Propositions clients** : `list_proposal_templates`, `list_proposal_bricks`, `list_proposal_proofs`, `list_proposals`, `get_proposal`, `create_proposal`, `update_proposal`, `duplicate_proposal`, `delete_proposal`

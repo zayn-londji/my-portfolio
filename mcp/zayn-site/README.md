@@ -85,7 +85,7 @@ Si ce dossier est publié dans un dépôt GitHub dédié (sans aucun secret), n�
 
 ---
 
-## Outils MCP exposés (23)
+## Outils MCP exposés (32)
 
 ### Médiathèque (3)
 - `list_media` : lister et filtrer les médias (`type`, `source`, `folder`, `search`, `sort`, pagination).
@@ -103,6 +103,10 @@ Si ce dossier est publié dans un dépôt GitHub dédié (sans aucun secret), n�
 ### Formations & Leçons (10)
 - `list_courses`, `get_course`, `create_course` *(brouillon par défaut, leçons inline possibles)*, `update_course`, `delete_course` *(soft-delete)*.
 - `list_course_lessons`, `create_course_lesson`, `update_course_lesson`, `delete_course_lesson`, `reorder_course_lessons`.
+
+### Propositions clients (9)
+- `list_proposal_templates`, `list_proposal_bricks`, `list_proposal_proofs`.
+- `list_proposals`, `get_proposal`, `create_proposal` *(brouillon & inactive par défaut)*, `update_proposal`, `duplicate_proposal`, `delete_proposal` *(soft-delete)*.
 
 ---
 

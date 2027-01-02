@@ -86,7 +86,7 @@ test('ZaynApiClient builds query strings, sends Bearer token, and formats Larave
   }
 });
 
-test('MCP server registers all 23 content management tools with valid schemas', async () => {
+test('MCP server registers all 32 content & proposal tools with valid schemas', async () => {
   const fakeClient = new ZaynApiClient({
     baseUrl: 'http://127.0.0.1:1',
     token: 'fake-token',
@@ -112,24 +112,33 @@ test('MCP server registers all 23 content management tools with valid schemas', 
       'create_course',
       'create_course_lesson',
       'create_post',
+      'create_proposal',
       'delete_case_study',
       'delete_course',
       'delete_course_lesson',
       'delete_media',
       'delete_post',
+      'delete_proposal',
+      'duplicate_proposal',
       'get_case_study',
       'get_course',
       'get_post',
+      'get_proposal',
       'list_case_studies',
       'list_course_lessons',
       'list_courses',
       'list_media',
       'list_posts',
+      'list_proposal_bricks',
+      'list_proposal_proofs',
+      'list_proposal_templates',
+      'list_proposals',
       'reorder_course_lessons',
       'update_case_study',
       'update_course',
       'update_course_lesson',
       'update_post',
+      'update_proposal',
       'upload_media',
     ];
 

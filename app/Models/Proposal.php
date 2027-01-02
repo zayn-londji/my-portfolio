@@ -89,6 +89,10 @@ class Proposal extends Model
         'first_open_notified_at',
     ];
 
+    protected $hidden = [
+        'access_code_hash',
+    ];
+
     protected function casts(): array
     {
         return [

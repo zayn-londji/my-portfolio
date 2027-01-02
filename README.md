@@ -21,7 +21,7 @@ Plateforme web éditoriale, commerciale et métier de **Zayn LONDJI** — étude
 - **Blog éditorial & Dossiers premium** : `/blog`, `/blog/{slug}` — Markdown GFM assaini, encadré *En bref*, sommaire automatique (`H2/H3`), FAQ accordéon (`FAQPage` JSON-LD), paywall double devise **EUR / XAF** (paiement Fapshi / PayPal).
 - **Formations LMS & Espace membre** : `/formations`, `/formations/{slug}`, `/mon-espace` — modules et leçons ordonnées, suivi de progression, supports téléchargeables privés, authentification email vérifiée et Google OAuth.
 - **Back-office Filament 5 isolé** : URL configurable via la variable `ADMIN_PANEL_PATH` (jamais exposée dans `robots.txt` ni dans le code public). Inclut la gestion des contenus, commandes, leads, **Médiathèque** (images, SVG assainis, vidéos, audio, PDF), **Centre SEO**, **Redirections** et maintenance cache.
-- **API REST `/api/v1` & Serveur MCP** : gestion complète des **Médias**, **Articles**, **Réalisations** et **Formations (+ leçons)** avec création en **brouillon par défaut**. Documentation détaillée dans [API_PUBLISH.md](API_PUBLISH.md) et [mcp/zayn-site/README.md](mcp/zayn-site/README.md).
+- **API REST `/api/v1` & Serveur MCP** : gestion complète des **Médias**, **Articles**, **Réalisations**, **Formations (+ leçons)** et **Propositions clients** avec création en **brouillon par défaut**. Documentation détaillée dans [API_PUBLISH.md](API_PUBLISH.md) et [mcp/zayn-site/README.md](mcp/zayn-site/README.md).
 - **Modules privés (`noindex`)** :
   - **Studio de Propositions clients** (`/proposition/{slug}`) : sélecteur d’options, cadrage interactif, capsule vidéo/audio et export PDF natif mPDF.
   - **CV Studio** (`/cv-studio`) : éditeur split-screen, scoring ATS, lettre de motivation assortie, lien de partage sécurisé et exports PDF / Word (`.docx`) / JSON.
@@ -96,7 +96,7 @@ npm install
 npm test
 ```
 
-Voir [mcp/zayn-site/README.md](mcp/zayn-site/README.md) pour la configuration `mcp_config.json` (local et production) et la liste des 23 outils exposés.
+Voir [mcp/zayn-site/README.md](mcp/zayn-site/README.md) pour la configuration `mcp_config.json` (local et production) et la liste des 32 outils exposés.
 
 ---
 

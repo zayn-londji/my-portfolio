@@ -585,4 +585,280 @@ export function registerTools(server, client) {
       }),
     ),
   );
+
+  // =========================================================================
+  // PROPOSALS (PROPOSITIONS CLIENTS)
+  // =========================================================================
+  const proposalStatuses = z.enum([
+    'draft',
+    'ready',
+    'sent',
+    'viewed',
+    'responded',
+    'accepted',
+    'archived',
+  ]);
+
+  const proposalBrickSchema = z.object({
+    source_brick_id: z.number().int().positive().optional(),
+    title: z.string().min(1),
+    badge_label: z.string().optional(),
+    typical_duration: z.string().optional(),
+    why_it_matters: z.string().min(1),
+    deliverables: z.array(z.string()).optional(),
+    client_impact: z.string().optional(),
+    is_optional: z.boolean().optional(),
+    selected_by_default: z.boolean().optional(),
+    price_xaf: z.number().min(0).optional(),
+    price_eur: z.number().min(0).optional(),
+  });
+
+  const proposalPhaseSchema = z.object({
+    phase: z.string().min(1),
+    title: z.string().min(1),
+    duration: z.string().optional(),
+    description: z.string().optional(),
+    linked_brick: z.string().optional(),
+  });
+
+  const proposalProofSchema = z.object({
+    source_proof_id: z.number().int().positive().optional(),
+    title: z.string().min(1),
+    category: z.string().optional(),
+    result_label: z.string().optional(),
+    context: z.string().optional(),
+    image: z.string().optional(),
+    video_url: z.string().url().optional(),
+    video_path: z.string().optional(),
+    media_aspect: z.string().optional(),
+    external_url: z.string().url().optional(),
+    caption: z.string().optional(),
+  });
+
+  const proposalQuestionSchema = z.object({
+    id: z.string().optional(),
+    question: z.string().min(1),
+    type: z.enum(['yes_no_unsure', 'text']).optional(),
+    helper_text: z.string().optional(),
+    required: z.boolean().optional(),
+  });
+
+  const proposalBudgetOptionSchema = z.object({
+    name: z.string().min(1),
+    tagline: z.string().optional(),
+    price_xaf: z.number().min(0).optional(),
+    price_eur: z.number().min(0).optional(),
+    is_recommended: z.boolean().optional(),
+    features: z.array(z.string()).optional(),
+  });
+
+  server.tool(
+    'list_proposal_templates',
+    'Liste les modèles métiers du Studio de Propositions (BTP, Commerce, Services, PME…).',
+    {
+      include_inactive: z.boolean().optional(),
+    },
+    wrap((query) => client.request('GET', '/api/v1/proposal-templates', { query })),
+  );
+
+  server.tool(
+    'list_proposal_bricks',
+    'Liste les briques d’offres réutilisables (filtrables par category).',
+    {
+      category: z.string().optional(),
+      include_inactive: z.boolean().optional(),
+    },
+    wrap((query) => client.request('GET', '/api/v1/proposal-bricks', { query })),
+  );
+
+  server.tool(
+    'list_proposal_proofs',
+    'Liste les preuves réutilisables (captures SERP, Ads, flyers, vidéos IA).',
+    {
+      category: z.string().optional(),
+      include_inactive: z.boolean().optional(),
+    },
+    wrap((query) => client.request('GET', '/api/v1/proposal-proofs', { query })),
+  );
+
+  server.tool(
+    'list_proposals',
+    'Liste les propositions clients (filtre par status, is_active, search).',
+    {
+      status: z.enum(['all', 'draft', 'ready', 'sent', 'viewed', 'responded', 'accepted', 'archived']).optional(),
+      is_active: z.boolean().optional(),
+      search: z.string().optional(),
+      per_page: z.number().int().min(1).max(100).optional(),
+      page: z.number().int().min(1).optional(),
+    },
+    wrap((query) => client.request('GET', '/api/v1/proposals', { query })),
+  );
+
+  server.tool(
+    'get_proposal',
+    'Récupère une proposition client par son slug avec public_url, preview_url, pdf_url, admin_url, whatsapp_send_url et les 10 dernières réponses.',
+    {
+      slug: z.string().min(1),
+    },
+    wrap(({ slug }) => client.request('GET', `/api/v1/proposals/${encodeURIComponent(slug)}`)),
+  );
+
+  server.tool(
+    'create_proposal',
+    'Crée une proposition stratégique client (BROUILLON et INACTIVE par défaut : status="draft", is_active=false). Peut être pré-remplie depuis template_id / template_slug et enrichie avec brick_ids, proof_ids et case_study_ids. Retourne public_url, preview_url, pdf_url, admin_url et whatsapp_send_url.',
+    {
+      client_name: z.string().min(1),
+      title: z.string().optional().describe('Requis si template_id et template_slug sont absents.'),
+      template_id: z.number().int().positive().optional(),
+      template_slug: z.string().optional(),
+      company_name: z.string().optional(),
+      sector: z.string().optional(),
+      client_whatsapp: z.string().optional(),
+      client_email: z.string().email().optional(),
+      slug: z.string().optional(),
+      hero_subtitle: z.string().optional(),
+      intro_message: z.string().optional(),
+      intro_media_url: z.string().url().optional(),
+      intro_media_path: z.string().optional(),
+      intro_media_label: z.string().optional(),
+      key_highlights: z.array(z.string()).optional(),
+      understood_context: z.string().optional(),
+      understood_goals: z.array(z.string()).optional(),
+      show_reframing: z.boolean().optional(),
+      reframing_title: z.string().optional(),
+      reframing_before_title: z.string().optional(),
+      reframing_before_points: z.array(z.string()).optional(),
+      reframing_after_title: z.string().optional(),
+      reframing_after_points: z.array(z.string()).optional(),
+      reframing_takeaway: z.string().optional(),
+      reframing_image: z.string().optional(),
+      bricks: z.array(proposalBrickSchema).optional(),
+      brick_ids: z.array(z.number().int().positive()).optional(),
+      allow_brick_selection: z.boolean().optional(),
+      show_roadmap: z.boolean().optional(),
+      roadmap_title: z.string().optional(),
+      roadmap_phases: z.array(proposalPhaseSchema).optional(),
+      case_study_ids: z.array(z.number().int().positive()).optional(),
+      custom_proofs: z.array(proposalProofSchema).optional(),
+      proof_ids: z.array(z.number().int().positive()).optional(),
+      show_questions: z.boolean().optional(),
+      questions_title: z.string().optional(),
+      questions_intro: z.string().optional(),
+      questions: z.array(proposalQuestionSchema).optional(),
+      show_budget: z.boolean().optional(),
+      budget_title: z.string().optional(),
+      budget_disclaimer: z.string().optional(),
+      currency: z.enum(['XAF', 'EUR', 'BOTH']).optional(),
+      budget_options: z.array(proposalBudgetOptionSchema).optional(),
+      whatsapp_number_override: z.string().optional(),
+      whatsapp_cta_label: z.string().optional(),
+      whatsapp_prefill_message: z.string().optional(),
+      booking_url_override: z.string().url().optional(),
+      status: proposalStatuses.optional(),
+      is_active: z.boolean().optional(),
+      allow_pdf_download: z.boolean().optional(),
+      notify_on_open: z.boolean().optional(),
+      notify_on_response: z.boolean().optional(),
+      access_code: z.string().optional(),
+      expires_at: z.string().optional(),
+    },
+    wrap((body) => client.request('POST', '/api/v1/proposals', { body })),
+  );
+
+  server.tool(
+    'update_proposal',
+    'Met à jour partiellement une proposition client (append_brick_ids et append_proof_ids permettent d’ajouter sans écraser l’existant). Activer is_active=true ou passer en ready/sent/accepted exige la permission content:publish.',
+    {
+      slug: z.string().min(1),
+      new_slug: z.string().optional(),
+      client_name: z.string().optional(),
+      company_name: z.string().nullable().optional(),
+      sector: z.string().nullable().optional(),
+      client_whatsapp: z.string().nullable().optional(),
+      client_email: z.string().email().nullable().optional(),
+      title: z.string().optional(),
+      hero_subtitle: z.string().nullable().optional(),
+      intro_message: z.string().nullable().optional(),
+      intro_media_url: z.string().url().nullable().optional(),
+      intro_media_path: z.string().nullable().optional(),
+      intro_media_label: z.string().nullable().optional(),
+      key_highlights: z.array(z.string()).optional(),
+      understood_context: z.string().nullable().optional(),
+      understood_goals: z.array(z.string()).optional(),
+      show_reframing: z.boolean().optional(),
+      reframing_title: z.string().nullable().optional(),
+      reframing_before_title: z.string().nullable().optional(),
+      reframing_before_points: z.array(z.string()).optional(),
+      reframing_after_title: z.string().nullable().optional(),
+      reframing_after_points: z.array(z.string()).optional(),
+      reframing_takeaway: z.string().nullable().optional(),
+      reframing_image: z.string().nullable().optional(),
+      bricks: z.array(proposalBrickSchema).optional(),
+      append_brick_ids: z.array(z.number().int().positive()).optional(),
+      allow_brick_selection: z.boolean().optional(),
+      show_roadmap: z.boolean().optional(),
+      roadmap_title: z.string().nullable().optional(),
+      roadmap_phases: z.array(proposalPhaseSchema).optional(),
+      case_study_ids: z.array(z.number().int().positive()).optional(),
+      custom_proofs: z.array(proposalProofSchema).optional(),
+      append_proof_ids: z.array(z.number().int().positive()).optional(),
+      show_questions: z.boolean().optional(),
+      questions_title: z.string().nullable().optional(),
+      questions_intro: z.string().nullable().optional(),
+      questions: z.array(proposalQuestionSchema).optional(),
+      show_budget: z.boolean().optional(),
+      budget_title: z.string().nullable().optional(),
+      budget_disclaimer: z.string().nullable().optional(),
+      currency: z.enum(['XAF', 'EUR', 'BOTH']).optional(),
+      budget_options: z.array(proposalBudgetOptionSchema).optional(),
+      whatsapp_number_override: z.string().nullable().optional(),
+      whatsapp_cta_label: z.string().nullable().optional(),
+      whatsapp_prefill_message: z.string().nullable().optional(),
+      booking_url_override: z.string().url().nullable().optional(),
+      status: proposalStatuses.optional(),
+      is_active: z.boolean().optional(),
+      allow_pdf_download: z.boolean().optional(),
+      notify_on_open: z.boolean().optional(),
+      notify_on_response: z.boolean().optional(),
+      access_code: z.string().optional(),
+      clear_access_code: z.boolean().optional(),
+      expires_at: z.string().nullable().optional(),
+    },
+    wrap(({ slug, new_slug, ...fields }) => {
+      const body = { ...fields };
+      if (new_slug !== undefined) {
+        body.slug = new_slug;
+      }
+      return client.request('PATCH', `/api/v1/proposals/${encodeURIComponent(slug)}`, { body });
+    }),
+  );
+
+  server.tool(
+    'duplicate_proposal',
+    'Duplique une proposition existante pour un nouveau client (brouillon et inactive par défaut).',
+    {
+      slug: z.string().min(1),
+      client_name: z.string().optional(),
+      company_name: z.string().optional(),
+      sector: z.string().optional(),
+      client_whatsapp: z.string().optional(),
+      client_email: z.string().email().optional(),
+      title: z.string().optional(),
+      hero_subtitle: z.string().optional(),
+      intro_message: z.string().optional(),
+      is_active: z.boolean().optional(),
+    },
+    wrap(({ slug, ...body }) =>
+      client.request('POST', `/api/v1/proposals/${encodeURIComponent(slug)}/duplicate`, { body }),
+    ),
+  );
+
+  server.tool(
+    'delete_proposal',
+    'Supprime (soft-delete) une proposition client par son slug.',
+    {
+      slug: z.string().min(1),
+    },
+    wrap(({ slug }) => client.request('DELETE', `/api/v1/proposals/${encodeURIComponent(slug)}`)),
+  );
 }
