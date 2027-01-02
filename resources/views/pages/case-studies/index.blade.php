@@ -13,6 +13,10 @@
     @php
         $heroWords = ['Des', 'réalisations', 'conçues', 'pour', 'créer', 'un', 'impact', 'concret.'];
         $featured = $caseStudies->firstWhere('is_featured', true) ?? $caseStudies->first();
+        $gridCaseStudies = $featured
+            ? $caseStudies->reject(fn ($cs) => $cs->id === $featured->id)->values()
+            : $caseStudies;
+        $gridCategories = $gridCaseStudies->pluck('category')->filter()->unique()->values();
     @endphp
 
     {{-- ========================================================
@@ -156,13 +160,14 @@
     {{-- ========================================================
          3. MORPHING FLOATING FILTER + PAGINATION + MOBILE-FIRST GRID
         ======================================================== --}}
+    @if ($gridCaseStudies->isNotEmpty())
     <section id="portfolio-grid" class="py-16 sm:py-24 px-3 sm:px-6 lg:px-8 bg-[#f5f5e9]"
              x-data="{
                 activeCat: '{{ $category ?: 'all' }}',
                 page: 1,
                 perPage: 6,
                 floating: false,
-                studies: {{ Js::from($caseStudies->map(fn ($cs) => ['id' => $cs->id, 'category' => $cs->category])->values()) }},
+                studies: {{ Js::from($gridCaseStudies->map(fn ($cs) => ['id' => $cs->id, 'category' => $cs->category])->values()) }},
                 get filteredIds() {
                     return this.studies
                         .filter(s => this.activeCat === 'all' || s.category === this.activeCat)
@@ -228,9 +233,9 @@
                         <button type="button" @click="selectCat('all')"
                                 :class="activeCat === 'all' ? 'bg-[#0d1118] text-white shadow-sm' : 'bg-white text-[#525252] hover:text-[#242424] border border-black/[0.05]'"
                                 class="min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer">
-                            Toutes ({{ $caseStudies->count() }})
+                            Toutes ({{ $gridCaseStudies->count() }})
                         </button>
-                        @foreach ($categories as $cat)
+                        @foreach ($gridCategories as $cat)
                             <button type="button" @click="selectCat('{{ addslashes($cat) }}')"
                                     :class="activeCat === '{{ addslashes($cat) }}' ? 'bg-[#2563eb] text-white shadow-sm' : 'bg-white text-[#525252] hover:text-[#242424] border border-black/[0.05]'"
                                     class="min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer">
@@ -264,7 +269,7 @@
                                 class="min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0">
                             Toutes
                         </button>
-                        @foreach ($categories as $cat)
+                        @foreach ($gridCategories as $cat)
                             <button type="button" @click="selectCat('{{ addslashes($cat) }}')"
                                     :class="activeCat === '{{ addslashes($cat) }}' ? 'bg-[#2563eb] text-white' : 'text-white/75 hover:text-white hover:bg-white/10'"
                                     class="min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0">
@@ -277,7 +282,7 @@
 
             {{-- Kora Soft-Framed 2-Column Showcase Cards (Generous Gap) --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-10 lg:gap-12">
-                @foreach ($caseStudies as $cs)
+                @foreach ($gridCaseStudies as $cs)
                     <article
                         x-show="isVisible({{ $cs->id }})"
                         x-transition:enter="transition ease-out duration-300"
@@ -366,6 +371,7 @@
             </div>
         </div>
     </section>
+    @endif
 
     {{-- ========================================================
          4. KORA PRE-FOOTER CTA

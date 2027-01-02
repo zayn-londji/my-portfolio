@@ -146,6 +146,11 @@ class Course extends Model
         );
     }
 
+    public function coverImageUrl(): ?string
+    {
+        return app(\App\Services\SeoService::class)->resolveImageUrl($this->cover_image);
+    }
+
     public function ogImageUrl(): ?string
     {
         return app(\App\Services\SeoService::class)->resolveImageUrl($this->og_image ?: $this->cover_image);

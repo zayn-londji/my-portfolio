@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Proposals\Schemas;
 
+use App\Filament\Support\MediaPickerAction;
 use App\Models\Proposal;
 use App\Models\ProposalBrick;
 use App\Models\ProposalProof;
@@ -271,7 +272,8 @@ class ProposalForm
                                             ->image()
                                             ->disk('public')
                                             ->directory('proposals/reframing')
-                                            ->maxSize(8192),
+                                            ->maxSize(8192)
+                                            ->hintAction(MediaPickerAction::forFileUpload('reframing_image')),
                                     ]),
 
                                 Section::make('Briques d’offres combinables (snapshot client éditable)')
@@ -530,7 +532,8 @@ class ProposalForm
                                                     ->image()
                                                     ->disk('public')
                                                     ->directory('proposals/proofs')
-                                                    ->maxSize(10240),
+                                                    ->maxSize(10240)
+                                                    ->hintAction(MediaPickerAction::forFileUpload('image', actionName: 'pickMedia_proof_image')),
                                                 Grid::make(2)
                                                     ->schema([
                                                         TextInput::make('video_url')

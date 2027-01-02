@@ -3,8 +3,12 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\MediaLibrary;
+use App\Filament\Resources\Courses\Pages\CreateCourse;
+use App\Filament\Resources\Posts\Pages\CreatePost;
+use App\Models\Course;
 use App\Models\User;
 use App\Services\MediaLibraryService;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -16,9 +20,15 @@ class MediaLibraryTest extends TestCase
 {
     use DatabaseTransactions;
 
+    private ?string $mirroredTestAsset = null;
+
     protected function tearDown(): void
     {
         Storage::disk('public')->deleteDirectory('media-test');
+        if ($this->mirroredTestAsset !== null) {
+            Storage::disk('public')->delete($this->mirroredTestAsset);
+            $this->mirroredTestAsset = null;
+        }
         parent::tearDown();
     }
 
@@ -140,5 +150,115 @@ class MediaLibraryTest extends TestCase
         $this->assertNull(MediaLibraryService::decodeId($traversalId));
         $this->assertNull($service->findById($traversalId));
         $this->assertFalse($service->deleteById($traversalId));
+    }
+
+    public function test_picker_items_filtering_and_idempotent_public_disk_mirror(): void
+    {
+        Storage::disk('public')->put('media-test/guide.pdf', '%PDF-1.4 test');
+        $fakePng = UploadedFile::fake()->image('picker-filter.png', 120, 120);
+        Storage::disk('public')->putFileAs('media-test', $fakePng, 'picker-filter.png');
+
+        $service = app(MediaLibraryService::class);
+
+        $imagesOnly = $service->listPickerItems(includeSvg: false);
+        $this->assertNotEmpty($imagesOnly['items']);
+        foreach ($imagesOnly['items'] as $item) {
+            $this->assertSame('image', $item['type']);
+        }
+        $this->assertNotContains('guide.pdf', array_column($imagesOnly['items'], 'name'));
+
+        $imagesAndSvg = $service->listPickerItems(includeSvg: true);
+        $types = array_unique(array_column($imagesAndSvg['items'], 'type'));
+        $this->assertContains('image', $types);
+        $this->assertContains('svg', $types);
+        $this->assertNotContains('guide.pdf', array_column($imagesAndSvg['items'], 'name'));
+
+        // Storage item returns its existing relative path directly without copying
+        $storageId = MediaLibraryService::encodeId('storage', 'media-test/picker-filter.png');
+        $this->assertSame('media-test/picker-filter.png', $service->ensureOnPublicDisk($storageId));
+
+        // Public static asset is mirrored idempotently into _assets-mirror/ and hidden from listings
+        $publicAsset = collect($imagesOnly['items'])->firstWhere('source', 'public_assets');
+        $this->assertNotNull($publicAsset);
+
+        $mirrorFirst = $service->ensureOnPublicDisk($publicAsset['id']);
+        $mirrorSecond = $service->ensureOnPublicDisk($publicAsset['id']);
+        $this->mirroredTestAsset = $mirrorFirst;
+
+        $this->assertNotNull($mirrorFirst);
+        $this->assertSame($mirrorFirst, $mirrorSecond);
+        $this->assertStringStartsWith(MediaLibraryService::MIRROR_DIR.'/', $mirrorFirst);
+        $this->assertTrue(Storage::disk('public')->exists($mirrorFirst));
+
+        $afterMirrorAll = $service->listAll();
+        foreach ($afterMirrorAll['items'] as $item) {
+            $this->assertStringNotContainsString(MediaLibraryService::MIRROR_DIR, $item['path']);
+        }
+        $afterMirrorPicker = $service->listPickerItems(includeSvg: false);
+        foreach ($afterMirrorPicker['items'] as $item) {
+            $this->assertStringNotContainsString(MediaLibraryService::MIRROR_DIR, $item['path']);
+        }
+    }
+
+    public function test_media_picker_actions_work_in_posts_courses_and_case_studies_forms(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+        $adminPath = '/'.config('app.admin_path');
+
+        $demoImage = UploadedFile::fake()->image('picker-demo.png', 320, 180);
+        Storage::disk('public')->putFileAs('media-test', $demoImage, 'picker-demo.png');
+        $demoId = MediaLibraryService::encodeId('storage', 'media-test/picker-demo.png');
+
+        foreach ([
+            $adminPath.'/posts/create',
+            $adminPath.'/courses/create',
+            $adminPath.'/case-studies/create',
+            $adminPath.'/proposal-proofs/create',
+            $adminPath.'/proposals/create',
+            $adminPath.'/site-settings',
+            $adminPath.'/seo-manager',
+        ] as $url) {
+            $this->actingAs($admin)
+                ->get($url)
+                ->assertOk()
+                ->assertSee('Choisir dans la médiathèque');
+        }
+
+        // CourseForm: pickMedia_cover_image sets relative URL and public /formations displays it
+        Livewire::actingAs($admin)
+            ->test(CreateCourse::class)
+            ->callAction(
+                TestAction::make('pickMedia_cover_image')->schemaComponent('cover_image', schema: 'form'),
+                data: ['selected_media_id' => $demoId],
+            )
+            ->assertHasNoActionErrors()
+            ->assertSet('data.cover_image', '/storage/media-test/picker-demo.png');
+
+        Course::create([
+            'slug' => 'formation-picker-test',
+            'title' => 'Formation Picker Test',
+            'description' => 'Vérification couverture choisie depuis la médiathèque.',
+            'cover_image' => '/storage/media-test/picker-demo.png',
+            'is_published' => true,
+            'price_cents' => 0,
+            'price_xaf' => 0,
+        ]);
+
+        $this->get('/formations')
+            ->assertOk()
+            ->assertSee('/storage/media-test/picker-demo.png', false);
+
+        // PostForm: pickMedia_cover_image sets FileUpload state and auto-fills empty cover_image_alt
+        $component = Livewire::actingAs($admin)
+            ->test(CreatePost::class)
+            ->callAction(
+                TestAction::make('pickMedia_cover_image')->schemaComponent('cover_image', schema: 'form'),
+                data: ['selected_media_id' => $demoId],
+            )
+            ->assertHasNoActionErrors();
+
+        $coverState = $component->get('data.cover_image');
+        $this->assertContains('media-test/picker-demo.png', array_values((array) $coverState));
+        $this->assertSame('Picker Demo', $component->get('data.cover_image_alt'));
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Support\MediaPickerAction;
 use App\Models\SiteSetting;
 use App\Services\CacheMaintenanceService;
 use BackedEnum;
@@ -220,6 +221,7 @@ class SiteSettings extends Page implements HasSchemas
                                             ->placeholder('Laissez vide pour afficher l’image placeholder')
                                             ->live(onBlur: true)
                                             ->helperText('Videz ce champ (ou cliquez sur la corbeille) pour afficher l’avatar placeholder.')
+                                            ->hintAction(MediaPickerAction::forPathInput('author_avatar', includeSvg: true, clearField: 'author_avatar_upload'))
                                             ->suffixAction(
                                                 Action::make('clearAvatar')
                                                     ->icon(Heroicon::OutlinedTrash)

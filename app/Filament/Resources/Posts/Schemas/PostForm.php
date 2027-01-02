@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Posts\Schemas;
 
+use App\Filament\Support\MediaPickerAction;
 use App\Services\ContentSeoAnalyzer;
 use App\Services\SeoService;
 use Filament\Actions\Action;
@@ -105,6 +106,7 @@ class PostForm
                                     ->fileAttachmentsDisk('public')
                                     ->fileAttachmentsDirectory('blog/attachments')
                                     ->fileAttachmentsMaxSize(10240)
+                                    ->hintAction(MediaPickerAction::forMarkdownInsert('content_markdown'))
                                     ->toolbarButtons([
                                         ['bold', 'italic', 'strike', 'link'],
                                         ['heading', 'blockquote', 'codeBlock'],
@@ -283,6 +285,7 @@ class PostForm
                                             ->directory('blog/covers')
                                             ->maxSize(10240)
                                             ->visibility('public')
+                                            ->hintAction(MediaPickerAction::forFileUpload('cover_image', autoAltField: 'cover_image_alt'))
                                             ->live(),
 
                                         Grid::make(1)
@@ -614,7 +617,8 @@ class PostForm
                                             ->disk('public')
                                             ->directory('blog/og')
                                             ->maxSize(10240)
-                                            ->visibility('public'),
+                                            ->visibility('public')
+                                            ->hintAction(MediaPickerAction::forFileUpload('og_image')),
 
                                         Toggle::make('robots_noindex')
                                             ->label('Empêcher l’indexation Google (noindex)')

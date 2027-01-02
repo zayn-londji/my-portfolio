@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Support\MediaPickerAction;
 use App\Models\Redirect;
 use App\Models\SiteSetting;
 use App\Services\CacheMaintenanceService;
@@ -396,6 +397,8 @@ class SeoManager extends Page implements HasSchemas
                                         TextInput::make('seo_default_og_image')
                                             ->label('Chemin ou URL de l’image OG par défaut')
                                             ->helperText('Mis à jour automatiquement si vous uploadez une image ci-dessus.')
+                                            ->live(onBlur: true)
+                                            ->hintAction(MediaPickerAction::forPathInput('seo_default_og_image', includeSvg: false, clearField: 'seo_og_image_upload'))
                                             ->columnSpanFull(),
                                     ]),
 

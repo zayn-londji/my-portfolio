@@ -13,6 +13,8 @@ use SplFileInfo;
 
 class MediaLibraryService
 {
+    public const MIRROR_DIR = '_assets-mirror';
+
     /** @var array<string, list<string>> */
     public const TYPE_EXTENSIONS = [
         'image' => ['webp', 'png', 'jpg', 'jpeg', 'gif', 'avif'],
@@ -186,6 +188,81 @@ class MediaLibraryService
             'stats' => $stats,
             'folders' => $folders,
         ];
+    }
+
+    /**
+     * @return array{items: list<array<string, mixed>>, folders: array<string, string>}
+     */
+    public function listPickerItems(bool $includeSvg = false): array
+    {
+        $allowedTypes = $includeSvg ? ['image', 'svg'] : ['image'];
+        $all = $this->listAll(type: 'all', sort: 'newest');
+
+        $pickerItems = [];
+        $folders = [];
+
+        foreach ($all['items'] as $item) {
+            if (! in_array($item['type'], $allowedTypes, true)) {
+                continue;
+            }
+
+            $alt = Str::headline(pathinfo((string) $item['name'], PATHINFO_FILENAME));
+            $folders[$item['folder']] = $item['folder'];
+            $pickerItems[] = [
+                'id' => $item['id'],
+                'name' => $item['name'],
+                'folder' => $item['folder'],
+                'source' => $item['source'],
+                'source_label' => $item['source_label'],
+                'type' => $item['type'],
+                'extension' => $item['extension'],
+                'url' => $item['url'],
+                'relative_url' => $item['relative_url'],
+                'path' => $item['path'],
+                'size_human' => $item['size_human'],
+                'modified_label' => $item['modified_label'],
+                'markdown' => '!['.$alt.']('.$item['url'].')',
+            ];
+        }
+
+        ksort($folders);
+
+        return [
+            'items' => $pickerItems,
+            'folders' => $folders,
+        ];
+    }
+
+    /**
+     * Ensures a media item exists on the public storage disk (mirroring static public assets idempotently).
+     */
+    public function ensureOnPublicDisk(string $id): ?string
+    {
+        $decoded = self::decodeId($id);
+        if ($decoded === null) {
+            return null;
+        }
+
+        $disk = Storage::disk('public');
+
+        if ($decoded['source'] === 'storage') {
+            return $disk->exists($decoded['path']) ? $decoded['path'] : null;
+        }
+
+        $absolute = public_path($decoded['path']);
+        if (! is_file($absolute)) {
+            return null;
+        }
+
+        $mirrorPath = self::MIRROR_DIR.'/'.ltrim($decoded['path'], '/');
+        if (! $disk->exists($mirrorPath)) {
+            $bytes = @file_get_contents($absolute);
+            if (! is_string($bytes) || ! $disk->put($mirrorPath, $bytes)) {
+                return null;
+            }
+        }
+
+        return $mirrorPath;
     }
 
     /**
@@ -381,7 +458,7 @@ class MediaLibraryService
 
         foreach ($disk->allFiles() as $relativePath) {
             $clean = str_replace('\\', '/', ltrim($relativePath, '/'));
-            if (str_contains($clean, '..')) {
+            if (str_contains($clean, '..') || str_starts_with($clean, self::MIRROR_DIR.'/')) {
                 continue;
             }
             $absolute = $disk->path($clean);

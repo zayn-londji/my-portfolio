@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CaseStudies\Schemas;
 
+use App\Filament\Support\MediaPickerAction;
 use App\Services\ContentSeoAnalyzer;
 use App\Services\SeoService;
 use Filament\Forms\Components\DateTimePicker;
@@ -168,7 +169,9 @@ class CaseStudyForm
                                     ->schema([
                                         TextInput::make('cover_image')
                                             ->label('Image de couverture')
-                                            ->helperText('Chemin local (ex. /images/mockups/drilcon-group.webp) ou URL complète.'),
+                                            ->helperText('Chemin local (ex. /images/mockups/drilcon-group.webp) ou URL complète.')
+                                            ->live(onBlur: true)
+                                            ->hintAction(MediaPickerAction::forPathInput('cover_image', includeSvg: true)),
                                         TextInput::make('website_url')->label('Site web')->url(),
                                         TextInput::make('video_url')->label('Vidéo')->url()->columnSpanFull(),
 
@@ -177,7 +180,8 @@ class CaseStudyForm
                                             ->schema([
                                                 TextInput::make('image')
                                                     ->label('Chemin ou URL image')
-                                                    ->required(),
+                                                    ->required()
+                                                    ->hintAction(MediaPickerAction::forPathInput('image', includeSvg: true, actionName: 'pickMedia_gallery_image', autoAltField: 'alt')),
                                                 TextInput::make('caption')
                                                     ->label('Légende (optionnel)'),
                                                 TextInput::make('alt')
@@ -203,6 +207,7 @@ class CaseStudyForm
                                         TextInput::make('quote_avatar')
                                             ->label('Avatar (optionnel)')
                                             ->helperText('Laisser vide pour afficher un badge initiales sobre.')
+                                            ->hintAction(MediaPickerAction::forPathInput('quote_avatar', includeSvg: true))
                                             ->columnSpanFull(),
                                     ]),
 
@@ -325,7 +330,8 @@ class CaseStudyForm
                                             ->disk('public')
                                             ->directory('case-studies/og')
                                             ->visibility('public')
-                                            ->maxSize(10240),
+                                            ->maxSize(10240)
+                                            ->hintAction(MediaPickerAction::forFileUpload('og_image')),
 
                                         Toggle::make('robots_noindex')
                                             ->label('Empêcher l’indexation Google (noindex)')

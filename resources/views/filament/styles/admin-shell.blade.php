@@ -1236,4 +1236,100 @@
         .zmedia-modal-preview { border-right: 0; border-bottom: 1px solid var(--zadmin-border); min-height: 220px; }
         .zmedia-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+
+    /* ---------- Media Library Picker Modal (.zpicker-*) ---------- */
+    .zpicker { display: flex; flex-direction: column; gap: 0.85rem; }
+    .zpicker-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+    .zpicker-input, .zpicker-select {
+        padding: 0.52rem 0.78rem;
+        border-radius: 0.75rem;
+        border: 1px solid var(--zadmin-border-strong);
+        background: var(--zadmin-surface-soft);
+        color: var(--zadmin-ink);
+        font-size: 0.8rem;
+        min-height: 2.4rem;
+        outline: none;
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .zpicker-input:focus, .zpicker-select:focus {
+        border-color: var(--zadmin-accent);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .zpicker-input { flex: 1 1 220px; min-width: 180px; }
+    .zpicker-status-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.76rem; }
+    .zpicker-count { color: var(--zadmin-muted); font-weight: 600; }
+    .zpicker-link { color: var(--zadmin-accent); font-weight: 700; text-decoration: none; }
+    .zpicker-link:hover { text-decoration: underline; }
+    .zpicker-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.75rem;
+        max-height: 48vh;
+        overflow-y: auto;
+        padding: 0.25rem;
+        border-radius: 0.9rem;
+        border: 1px solid var(--zadmin-border);
+        background: var(--zadmin-surface-soft);
+    }
+    .zpicker-card {
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        border-radius: 0.8rem;
+        border: 2px solid transparent;
+        background: var(--zadmin-surface);
+        overflow: hidden;
+        cursor: pointer;
+        text-align: left;
+        box-shadow: var(--zadmin-shadow-xs);
+        transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .zpicker-card:hover { transform: translateY(-1px); border-color: rgba(37, 99, 235, 0.45); box-shadow: var(--zadmin-shadow-sm); }
+    .zpicker-card.is-selected { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+    .zpicker-thumb {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background-color: #ffffff;
+        background-image: linear-gradient(45deg, #f1f5f9 25%, transparent 25%),
+                          linear-gradient(-45deg, #f1f5f9 25%, transparent 25%),
+                          linear-gradient(45deg, transparent 75%, #f1f5f9 75%),
+                          linear-gradient(-45deg, transparent 75%, #f1f5f9 75%);
+        background-size: 14px 14px;
+        background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+    }
+    .dark .zpicker-thumb {
+        background-color: #0f172a;
+        background-image: linear-gradient(45deg, #1e293b 25%, transparent 25%),
+                          linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+                          linear-gradient(45deg, transparent 75%, #1e293b 75%),
+                          linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+    }
+    .zpicker-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .zpicker-source-chip { position: absolute; top: 0.4rem; left: 0.4rem; padding: 0.12rem 0.42rem; border-radius: 9999px; font-size: 0.58rem; font-weight: 700; background: rgba(13, 17, 24, 0.78); color: #ffffff; }
+    .zpicker-source-chip.is-upload { background: rgba(37, 99, 235, 0.92); }
+    .zpicker-type-chip { position: absolute; bottom: 0.4rem; right: 0.4rem; padding: 0.12rem 0.38rem; border-radius: 0.35rem; font-size: 0.56rem; font-weight: 800; background: rgba(13, 17, 24, 0.84); color: #93c5fd; }
+    .zpicker-check { position: absolute; top: 0.4rem; right: 0.4rem; width: 1.45rem; height: 1.45rem; border-radius: 9999px; background: #2563eb; color: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45); }
+    .zpicker-check svg { width: 0.9rem; height: 0.9rem; }
+    .zpicker-card-body { padding: 0.55rem 0.65rem; min-width: 0; }
+    .zpicker-name { font-size: 0.74rem; font-weight: 650; color: var(--zadmin-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zpicker-meta { margin-top: 0.12rem; font-size: 0.65rem; color: var(--zadmin-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zpicker-empty { display: flex; flex-direction: column; align-items: center; gap: 0.65rem; padding: 2rem 1rem; border-radius: 0.9rem; border: 1px dashed var(--zadmin-border-strong); background: var(--zadmin-surface-soft); color: var(--zadmin-muted); font-size: 0.82rem; text-align: center; }
+    .zpicker-selected-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 0.85rem; border-radius: 0.85rem; border: 1px solid rgba(37, 99, 235, 0.3); background: var(--zadmin-accent-soft); }
+    .zpicker-selected-info { display: flex; align-items: center; gap: 0.7rem; min-width: 0; flex: 1 1 260px; }
+    .zpicker-selected-thumb { width: 3rem; height: 2.35rem; border-radius: 0.45rem; overflow: hidden; border: 1px solid var(--zadmin-border); background: #ffffff; flex-shrink: 0; }
+    .zpicker-selected-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .zpicker-selected-text { display: flex; flex-direction: column; min-width: 0; }
+    .zpicker-selected-text strong { font-size: 0.78rem; font-weight: 700; color: var(--zadmin-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zpicker-selected-text span { font-size: 0.67rem; color: var(--zadmin-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zpicker-clear-btn { padding: 0.42rem 0.8rem; border-radius: 9999px; border: 1px solid var(--zadmin-border-strong); background: var(--zadmin-surface); color: var(--zadmin-ink); font-size: 0.74rem; font-weight: 650; cursor: pointer; transition: all 140ms ease; }
+    .zpicker-clear-btn:hover { border-color: #2563eb; color: #2563eb; }
+
+    @media (max-width: 640px) {
+        .zpicker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 42vh; }
+    }
 </style>

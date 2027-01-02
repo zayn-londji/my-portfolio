@@ -192,8 +192,12 @@
                         class="group rounded-[30px] sm:rounded-[36px] bg-[#f7f7ed] border border-black/[0.06] p-3 sm:p-4 shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col gap-3.5"
                     >
                         <a href="{{ route('courses.show', $course) }}" class="relative rounded-[22px] sm:rounded-[26px] overflow-hidden h-[210px] sm:h-[230px] bg-[#0d1118] block">
-                            @php $courseCoverRel = $courseCovers[$index % count($courseCovers)]; $courseImgDims = app(\App\Services\SeoService::class)->imageDimensions($courseCoverRel); @endphp
-                            <img src="{{ asset($courseCoverRel) }}" alt="{{ $course->title }}" @if(!empty($courseImgDims['width'])) width="{{ $courseImgDims['width'] }}" height="{{ $courseImgDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top brightness-[0.8] group-hover:scale-105 transition-transform duration-700">
+                            @php
+                                $fallbackCourseCover = $courseCovers[$index % count($courseCovers)];
+                                $courseCoverUrl = $course->coverImageUrl() ?: asset($fallbackCourseCover);
+                                $courseImgDims = app(\App\Services\SeoService::class)->imageDimensions($course->cover_image ?: $fallbackCourseCover);
+                            @endphp
+                            <img src="{{ $courseCoverUrl }}" alt="{{ $course->title }}" @if(!empty($courseImgDims['width'])) width="{{ $courseImgDims['width'] }}" height="{{ $courseImgDims['height'] }}" @endif loading="lazy" decoding="async" class="w-full h-full object-cover object-top brightness-[0.8] group-hover:scale-105 transition-transform duration-700">
                             <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20"></div>
                             <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
                                 <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white">{{ $course->level }}</span>

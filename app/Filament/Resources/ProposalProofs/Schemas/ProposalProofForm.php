@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProposalProofs\Schemas;
 
+use App\Filament\Support\MediaPickerAction;
 use App\Models\ProposalProof;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -68,7 +69,8 @@ class ProposalProofForm
                             ->image()
                             ->disk('public')
                             ->directory('proposals/proofs')
-                            ->maxSize(10240),
+                            ->maxSize(10240)
+                            ->hintAction(MediaPickerAction::forFileUpload('image')),
 
                         Grid::make(2)
                             ->schema([

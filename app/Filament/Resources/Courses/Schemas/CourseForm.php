@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Courses\Schemas;
 
+use App\Filament\Support\MediaPickerAction;
 use App\Services\ContentSeoAnalyzer;
 use App\Services\SeoService;
 use Filament\Forms\Components\FileUpload;
@@ -112,12 +113,31 @@ class CourseForm
                                     ->schema([
                                         TextInput::make('cover_image')
                                             ->label('Image de couverture (URL ou chemin)')
-                                            ->maxLength(255),
+                                            ->maxLength(255)
+                                            ->live(onBlur: true)
+                                            ->hintAction(MediaPickerAction::forPathInput('cover_image', includeSvg: true)),
 
                                         TextInput::make('promo_video_url')
                                             ->label('Vidéo de présentation (URL embed)')
                                             ->url()
                                             ->maxLength(255),
+
+                                        Placeholder::make('cover_image_preview')
+                                            ->label('Aperçu de la couverture')
+                                            ->visible(fn (Get $get): bool => filled($get('cover_image')))
+                                            ->content(function (Get $get): HtmlString {
+                                                $url = app(SeoService::class)->resolveImageUrl((string) $get('cover_image'));
+                                                if (! $url) {
+                                                    return new HtmlString('');
+                                                }
+
+                                                return new HtmlString(
+                                                    '<div style="max-width:340px;border-radius:14px;overflow:hidden;border:1px solid rgba(13,17,24,0.1);background:#0d1118;">'
+                                                    .'<img src="'.e($url).'" alt="Aperçu couverture formation" style="display:block;width:100%;max-height:190px;object-fit:cover;">'
+                                                    .'</div>'
+                                                );
+                                            })
+                                            ->columnSpanFull(),
 
                                         TagsInput::make('highlights')
                                             ->label('Points forts (bénéfices clés)')
@@ -274,7 +294,8 @@ class CourseForm
                                             ->disk('public')
                                             ->directory('courses/og')
                                             ->visibility('public')
-                                            ->maxSize(10240),
+                                            ->maxSize(10240)
+                                            ->hintAction(MediaPickerAction::forFileUpload('og_image')),
 
                                         Toggle::make('robots_noindex')
                                             ->label('Empêcher l’indexation Google (noindex)')

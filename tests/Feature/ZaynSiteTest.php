@@ -512,4 +512,22 @@ MD;
             ->assertSee('Article test partage et RSS')
             ->assertDontSee('Brouillon exclu du RSS');
     }
+
+    public function test_featured_case_study_is_not_duplicated_in_case_studies_grid(): void
+    {
+        $featured = CaseStudy::published()->where('is_featured', true)->first()
+            ?? CaseStudy::published()->orderBy('sort_order')->firstOrFail();
+
+        $featuredUrl = route('case-studies.show', $featured);
+
+        $html = $this->get('/etudes-de-cas')
+            ->assertOk()
+            ->getContent();
+
+        $parts = explode('id="portfolio-grid"', $html, 2);
+        $this->assertCount(2, $parts);
+
+        $this->assertStringContainsString($featuredUrl, $parts[0]);
+        $this->assertStringNotContainsString($featuredUrl, $parts[1]);
+    }
 }
