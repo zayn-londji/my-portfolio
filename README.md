@@ -1,58 +1,105 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# zaynlondji.com
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Plateforme web éditoriale, commerciale et métier de **Zayn LONDJI** — études de cas, présentation des services, blog avec dossiers premium (EUR / XAF), catalogue et espace formations LMS, back-office Filament isolé, API REST Sanctum v1 et serveur MCP local.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack technique
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Backend** : PHP 8.4 · Laravel 13 · Livewire 4.4 · Filament 5.4
+- **Auth & API** : Laravel Sanctum 4.5 (scopes granulaires) · Laravel Socialite (Google OAuth)
+- **Front-end** : Tailwind CSS v4 · Alpine.js · Vite
+- **Base de données** : MySQL
+- **Documents** : `mpdf/mpdf` (export PDF 100 % PHP, compatible Coolify sans Chromium) · `phpoffice/phpword` (`.docx`)
+- **Connecteur IA / MCP** : Node.js 22+ · `@modelcontextprotocol/sdk` (`mcp/zayn-site`)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Modules principaux
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Vitrine & Études de cas** : `/`, `/etudes-de-cas`, `/etudes-de-cas/{slug}`, `/services`, `/a-propos`, `/contact` (formulaire Livewire avec honeypot et rate-limiting).
+- **Blog éditorial & Dossiers premium** : `/blog`, `/blog/{slug}` — Markdown GFM assaini, encadré *En bref*, sommaire automatique (`H2/H3`), FAQ accordéon (`FAQPage` JSON-LD), paywall double devise **EUR / XAF** (paiement Fapshi / PayPal).
+- **Formations LMS & Espace membre** : `/formations`, `/formations/{slug}`, `/mon-espace` — modules et leçons ordonnées, suivi de progression, supports téléchargeables privés, authentification email vérifiée et Google OAuth.
+- **Back-office Filament 5 isolé** : URL configurable via la variable `ADMIN_PANEL_PATH` (jamais exposée dans `robots.txt` ni dans le code public). Inclut la gestion des contenus, commandes, leads, **Médiathèque** (images, SVG assainis, vidéos, audio, PDF), **Centre SEO**, **Redirections** et maintenance cache.
+- **API REST `/api/v1` & Serveur MCP** : gestion complète des **Médias**, **Articles**, **Réalisations** et **Formations (+ leçons)** avec création en **brouillon par défaut**. Documentation détaillée dans [API_PUBLISH.md](API_PUBLISH.md) et [mcp/zayn-site/README.md](mcp/zayn-site/README.md).
+- **Modules privés (`noindex`)** :
+  - **Studio de Propositions clients** (`/proposition/{slug}`) : sélecteur d’options, cadrage interactif, capsule vidéo/audio et export PDF natif mPDF.
+  - **CV Studio** (`/cv-studio`) : éditeur split-screen, scoring ATS, lettre de motivation assortie, lien de partage sécurisé et exports PDF / Word (`.docx`) / JSON.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Sécurité & SEO
 
-## Agentic Development
+- **Sécurité** : en-têtes HTTP durcis (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), `Content-Security-Policy-Report-Only`, assainissement SVG strict à l’upload, URL d’administration isolée avec `X-Robots-Tag: noindex`, alertes e-mail sur connexions et échecs admin, filtrage des scans 404 automatisés et tokens Sanctum à privilèges minimaux.
+- **SEO technique** : URLs canoniques, Open Graph / Twitter Cards, `@graph` JSON-LD (`WebSite`, `Person`, `ProfessionalService`, `BlogPosting` / `Article` / `HowTo`, `FAQPage`, `Course`, `CreativeWork`), `sitemap.xml` dynamique avec images, `robots.txt` dynamique, `/llms.txt` et gestion des redirections `301` / `302` / `410`.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
 
+## Installation locale
+
+### Prérequis
+- PHP 8.4 (`exif`, `gd`, `intl`, `zip`)
+- Composer
+- Node.js 22+
+- MySQL (ou SQLite pour les tests)
+
+### Étapes
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Configurer les variables clés dans `.env` (ne jamais committer `.env` ni utiliser de valeurs faibles en production) :
+- `APP_URL`
+- `DB_CONNECTION`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
+- `ZAYN_ADMIN_PASSWORD` (au moins 16 caractères pour le seeder administrateur)
+- `ADMIN_PANEL_PATH` (segment URL privé du back-office)
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (optionnel, Google OAuth)
 
-## Contributing
+Puis lancer la base, les assets et les tests :
+```bash
+php artisan migrate --seed
+npm install
+npm run build
+php artisan test
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+> Sous Windows PowerShell avec Laragon, utiliser `npm.cmd` au lieu de `npm`.
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Commandes Artisan utiles
 
-## Security Vulnerabilities
+```bash
+# Générer un token API Sanctum (brouillons + upload média uniquement — recommandé)
+php artisan zayn:api-token antigravity --draft-only
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# Autres modes disponibles
+php artisan zayn:api-token antigravity --readonly
+php artisan zayn:api-token antigravity --revoke-existing
 
-## License
+# Importer un article ou une étude de cas depuis un fichier Markdown + frontmatter JSON
+php artisan zayn:import-post chemin/vers/article.md
+php artisan zayn:import-case-study chemin/vers/etude-de-cas.md
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## Serveur MCP local (`mcp/zayn-site`)
+
+Le connecteur MCP stdio permet de piloter les médias, articles, réalisations et formations depuis Antigravity ou tout client MCP compatible :
+
+```bash
+cd mcp/zayn-site
+npm install
+npm test
+```
+
+Voir [mcp/zayn-site/README.md](mcp/zayn-site/README.md) pour la configuration `mcp_config.json` (local et production) et la liste des 23 outils exposés.
+
+---
+
+## Déploiement
+
+Le dépôt inclut un `Dockerfile` prêt pour **Coolify** (avec Nginx et génération PDF mPDF intégrée, sans dépendance Chromium / Gotenberg). Pensez à configurer `APP_ENV=production`, `APP_DEBUG=false`, `ADMIN_PANEL_PATH`, la base MySQL et les clés de paiement / mail dans l’environnement de déploiement.

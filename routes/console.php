@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-Artisan::command('zayn:api-token {name=antigravity}', function (string $name) {
+Artisan::command('zayn:api-token {name=antigravity} {--draft-only : Autorise uniquement la lecture, les brouillons et l’upload média (sans publication ni suppression)} {--readonly : Autorise uniquement la lecture} {--revoke-existing : Révoque les anciens tokens portant le même nom}', function (string $name) {
     $user = User::query()
         ->where('email', 'contact@zaynlondji.com')
         ->where('is_admin', true)
@@ -21,12 +21,39 @@ Artisan::command('zayn:api-token {name=antigravity}', function (string $name) {
         return 1;
     }
 
-    $token = $user->createToken($name, ['posts:publish'])->plainTextToken;
+    if ($this->option('readonly') && $this->option('draft-only')) {
+        $this->error('Utilisez soit --readonly, soit --draft-only, pas les deux en même temps.');
+
+        return 1;
+    }
+
+    $abilities = match (true) {
+        (bool) $this->option('readonly') => ['content:read'],
+        (bool) $this->option('draft-only') => ['content:read', 'content:write', 'media:upload'],
+        default => [
+            'posts:publish',
+            'content:read',
+            'content:write',
+            'content:publish',
+            'content:delete',
+            'media:upload',
+        ],
+    };
+
+    if ($this->option('revoke-existing')) {
+        $revoked = $user->tokens()->where('name', $name)->delete();
+        if ($revoked > 0) {
+            $this->warn("{$revoked} ancien(s) token(s) [{$name}] révoqué(s).");
+        }
+    }
+
+    $token = $user->createToken($name, $abilities)->plainTextToken;
     $this->info("Token Sanctum créé pour [{$name}] :");
+    $this->line('Permissions : '.implode(', ', $abilities));
     $this->line($token);
 
     return 0;
-})->purpose('Génère un Bearer token API pour publier des articles en 1 clic depuis Antigravity ou Codex');
+})->purpose('Génère un Bearer token API (full, --draft-only ou --readonly) pour piloter le contenu depuis Antigravity / MCP');
 
 Artisan::command('zayn:import-post {file} {--publish : Publier immédiatement l’article au lieu de le laisser en brouillon}', function (string $file) {
     if (! is_file($file)) {

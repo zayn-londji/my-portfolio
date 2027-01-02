@@ -251,7 +251,7 @@ class MediaLibraryService
     /**
      * @return array<string, mixed>
      */
-    public function upload(UploadedFile $file, string $directory = 'media'): array
+    public function upload(UploadedFile $file, string $directory = 'media', bool $convertToWebp = false): array
     {
         $ext = strtolower($file->getClientOriginalExtension());
         if (self::detectType($ext) === null) {
@@ -262,6 +262,16 @@ class MediaLibraryService
         if ($ext === 'svg') {
             $rawContent = (string) @file_get_contents($file->getRealPath());
             $sanitizedSvg = app(SvgSanitizerService::class)->sanitize($rawContent);
+        }
+
+        $webpBytes = null;
+        if ($convertToWebp && in_array($ext, ['png', 'jpg', 'jpeg'], true) && function_exists('imagewebp')) {
+            $webpBytes = $this->encodeImageToWebp((string) $file->getRealPath(), $ext);
+            if ($webpBytes !== null && $webpBytes !== '') {
+                $ext = 'webp';
+            } else {
+                $webpBytes = null;
+            }
         }
 
         $cleanDir = trim(str_replace('\\', '/', $directory), '/');
@@ -289,6 +299,12 @@ class MediaLibraryService
             if (! $saved) {
                 throw new InvalidArgumentException('Impossible d’enregistrer le fichier SVG assaini.');
             }
+        } elseif ($webpBytes !== null) {
+            $storedPath = $cleanDir.'/'.$filename;
+            $saved = $disk->put($storedPath, $webpBytes);
+            if (! $saved) {
+                throw new InvalidArgumentException('Impossible d’enregistrer l’image WebP convertie.');
+            }
         } else {
             $storedPath = $disk->putFileAs($cleanDir, $file, $filename);
             if (! is_string($storedPath) || $storedPath === '') {
@@ -302,6 +318,42 @@ class MediaLibraryService
             'name' => $filename,
             'url' => $disk->url($storedPath),
         ];
+    }
+
+    private function encodeImageToWebp(string $realPath, string $sourceExt): ?string
+    {
+        if ($realPath === '' || ! is_file($realPath)) {
+            return null;
+        }
+
+        $img = match ($sourceExt) {
+            'png' => function_exists('imagecreatefrompng') ? @imagecreatefrompng($realPath) : false,
+            'jpg', 'jpeg' => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($realPath) : false,
+            default => false,
+        };
+
+        if (! $img instanceof \GdImage) {
+            return null;
+        }
+
+        if ($sourceExt === 'png') {
+            if (! imageistruecolor($img)) {
+                imagepalettetotruecolor($img);
+            }
+            imagealphablending($img, true);
+            imagesavealpha($img, true);
+        }
+
+        ob_start();
+        $ok = @imagewebp($img, null, 84);
+        $bytes = ob_get_clean();
+        unset($img);
+
+        if (! $ok || ! is_string($bytes) || $bytes === '') {
+            return null;
+        }
+
+        return $bytes;
     }
 
     public function deleteById(string $id): bool

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "zayn-site": {
+      "command": "C:\\laragon\\bin\\nodejs\\node-v22\\node.exe",
+      "args": ["C:\\laragon\\www\\zaynlondji\\mcp\\zayn-site\\src\\index.mjs"],
+      "env": {
+        "ZAYN_API_URL": "http://zaynlondji.test",
+        "ZAYN_API_TOKEN": "REMPLACER_PAR_TON_TOKEN_SANCTUM"
+      }
+    }
+  }
+}
