@@ -51,14 +51,18 @@
         $site = \App\Models\SiteSetting::allKeyed();
         $authorDisplayName = $post->author?->name ?? ($site['site_name'] ?: 'Zayn LONDJI');
         $authorBio = \App\Models\SiteSetting::authorBio($site);
+        $shareUrl = $post->canonical_url ?: route('blog.show', $post);
+        $preferredSourceHost = app(\App\Services\SeoService::class)->preferredSourceHost();
     @endphp
 
     {{-- Reading Progress Bar --}}
     <div x-data="{ progress: 0 }"
          x-init="window.addEventListener('scroll', () => { const h = document.documentElement.scrollHeight - window.innerHeight; progress = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0; }, { passive: true })"
-         class="fixed top-0 inset-x-0 h-[3px] z-[60] pointer-events-none bg-transparent">
+         class="fixed top-0 inset-x-0 h-[3px] z-[60] pointer-events-none bg-transparent print:hidden">
         <div class="h-full bg-[#2563eb] transition-[width] duration-75" :style="'width: ' + progress + '%'"></div>
     </div>
+
+    <x-blog-floating-share :post="$post" :url="$shareUrl" :preferred-host="$preferredSourceHost" :has-toc="count($toc) >= 2" />
 
     {{-- ========================================================
          1. DARK ROUNDED ARTICLE HERO
@@ -175,7 +179,7 @@
 
                     {{-- Automatic Clickable Table of Contents (Full or Premium Teaser) --}}
                     @if (count($toc) >= 2)
-                        <nav aria-label="Sommaire de l’article" class="mb-10 rounded-[24px] bg-[#f5f5e9]/70 border border-black/[0.06] p-4 sm:p-6">
+                        <nav id="article-toc" aria-label="Sommaire de l’article" class="scroll-mt-28 mb-10 rounded-[24px] bg-[#f5f5e9]/70 border border-black/[0.06] p-4 sm:p-6">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                                 <p class="text-[11px] uppercase tracking-[0.16em] text-[#737373] font-semibold">
                                     @if ($hasAccess)
@@ -353,6 +357,8 @@
                     @endif
                 </div>
             </div>
+
+            <x-blog-share-card :post="$post" :url="$shareUrl" :preferred-host="$preferredSourceHost" />
         </div>
     </article>
 

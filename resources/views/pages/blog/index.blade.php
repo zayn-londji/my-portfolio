@@ -11,6 +11,7 @@
 @section('content')
     @php
         $heroWords = ['Articles', 'libres', '&', 'dossiers', 'de', 'fond.'];
+        $preferredSourceHost = app(\App\Services\SeoService::class)->preferredSourceHost();
     @endphp
 
     {{-- ========================================================
@@ -36,6 +37,18 @@
                 <p class="hero-word mt-5 sm:mt-6 text-sm sm:text-lg text-white/80 leading-relaxed max-w-2xl" style="animation-delay: 520ms">
                     Stratégie digitale, SEO &amp; SEA, architectures WordPress / Laravel, automatisations IA &amp; MCP : uniquement des retours concrets issus de vrais projets.
                 </p>
+
+                <div class="mt-7 flex flex-wrap items-center gap-2.5">
+                    <a href="https://www.google.com/preferences/source?q={{ rawurlencode($preferredSourceHost) }}" target="_blank" rel="noopener noreferrer" class="group min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors shadow-lg">
+                        <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.25l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.14l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.25z"/></svg>
+                        <span>Ajouter à vos sources préférées Google</span>
+                        <x-icon-arrow direction="up-right" class="size-3.5" />
+                    </a>
+                    <a href="{{ route('seo.rss') }}" target="_blank" rel="noopener noreferrer" class="min-h-[42px] inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white text-xs font-semibold transition-colors">
+                        <svg class="size-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+                        <span>Flux RSS</span>
+                    </a>
+                </div>
             </div>
         </div>
     </section>

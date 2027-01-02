@@ -40,6 +40,7 @@
     <meta name="robots" content="{{ $metaRobots }}">
     <link rel="canonical" href="{{ $canonicalUrl }}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ route('seo.sitemap') }}">
+    <link rel="alternate" type="application/rss+xml" title="Blog — {{ $siteName }}" href="{{ route('seo.rss') }}">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#0d1118">
     @if ($googleVerify !== '')

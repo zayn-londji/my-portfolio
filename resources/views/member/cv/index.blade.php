@@ -36,7 +36,7 @@
                         @endif
                     </div>
                     @if ($user->is_admin)
-                        <a href="/admin/resumes" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors">
+                        <a href="{{ url('/'.config('app.admin_path').'/resumes') }}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors">
                             <span>Vue Back-Office</span>
                             <x-icon-arrow direction="up-right" class="size-3.5" />
                         </a>
@@ -46,7 +46,7 @@
         </div>
     </section>
 
-    <section class="py-12 sm:py-16 px-3 sm:px-6 lg:px-8 bg-[#f5f5e9]" x-data="{ showCreate: false, selectedTemplate: 'timeline-ribbon', showImport: false }">
+    <section class="py-12 sm:py-16 px-3 sm:px-6 lg:px-8 bg-[#f5f5e9]" x-data="{ showCreate: false, selectedTemplate: 'timeline-ribbon' }">
         <div class="max-w-[1440px] mx-auto flex flex-col gap-12">
             @if (session('status'))
                 <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-4 text-sm text-emerald-900 font-medium">
@@ -70,28 +70,11 @@
                     <h2 class="text-2xl font-semibold text-[#0d1118] tracking-[-0.03em]">
                         Mes CV ({{ $resumes->count() }})
                     </h2>
-                    <p class="mt-1 text-xs text-[#616161]">
-                        Moteur d’export actif :
-                        <strong class="text-[#0d1118]">
-                            @if ($activePdfDriver === 'mpdf')
-                                mPDF natif PHP (1-clic serveur, prêt pour Coolify)
-                            @elseif ($activePdfDriver === 'gotenberg')
-                                Gotenberg PDF serveur (haute fidélité)
-                            @elseif ($activePdfDriver === 'chromium')
-                                Chromium headless local (vectoriel)
-                            @else
-                                Impression A4/Letter calibrée navigateur
-                            @endif
-                        </strong>
-                    </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
                     @if ($canCreate)
-                        <button type="button" @click="showImport = !showImport; showCreate = false" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#f7f7ed] border border-black/10 text-xs font-semibold text-[#0d1118] transition-colors cursor-pointer">
-                            Importer un JSON
-                        </button>
-                        <button type="button" @click="showCreate = !showCreate; showImport = false" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-xs font-semibold text-white transition-colors cursor-pointer">
+                        <button type="button" @click="showCreate = !showCreate" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-xs font-semibold text-white transition-colors cursor-pointer">
                             Nouveau CV
                         </button>
                     @else
@@ -139,31 +122,6 @@
                         </label>
                         <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0d1118] hover:bg-[#2563eb] text-white text-xs font-semibold transition-colors cursor-pointer">
                             <span>Créer et ouvrir le Studio</span>
-                            <x-icon-arrow direction="right" class="size-3.5" />
-                        </button>
-                    </div>
-                </form>
-
-                {{-- Formulaire import JSON --}}
-                <form x-show="showImport" x-cloak x-transition method="POST" action="{{ route('cv.import') }}" enctype="multipart/form-data" class="rounded-[28px] bg-white border border-black/[0.08] p-6 sm:p-8 shadow-sm">
-                    @csrf
-                    <div class="flex items-center justify-between gap-4 mb-4">
-                        <h3 class="text-lg font-semibold text-[#0d1118]">Importer un CV JSON (zayn-cv/v1 ou JSON Resume)</h3>
-                        <button type="button" @click="showImport = false" class="text-xs text-[#616161] hover:text-[#0d1118] cursor-pointer">Fermer</button>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div>
-                            <label class="block text-xs font-semibold text-[#0d1118] mb-1.5">Fichier .json (max 2 Mo)</label>
-                            <input type="file" name="json_file" accept=".json,.txt,application/json" class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs bg-[#f7f7ed]">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-[#0d1118] mb-1.5">Ou coller directement le JSON</label>
-                            <textarea name="json_text" rows="3" placeholder='{"schema":"zayn-cv/v1", ...}' class="w-full rounded-xl border border-black/15 px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#2563eb]"></textarea>
-                        </div>
-                    </div>
-                    <div class="mt-4 flex justify-end">
-                        <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0d1118] hover:bg-[#2563eb] text-white text-xs font-semibold transition-colors cursor-pointer">
-                            <span>Importer et ouvrir</span>
                             <x-icon-arrow direction="right" class="size-3.5" />
                         </button>
                     </div>

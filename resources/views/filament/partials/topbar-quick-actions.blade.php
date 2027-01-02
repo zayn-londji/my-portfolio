@@ -41,7 +41,7 @@
         >
             <p class="zl-quick-menu-title">Création rapide</p>
 
-            <a href="{{ url('/admin/posts/create') }}" @click="open = false" class="zl-quick-menu-item" role="menuitem">
+            <a href="{{ \App\Filament\Resources\Posts\PostResource::getUrl('create') }}" @click="open = false" class="zl-quick-menu-item" role="menuitem">
                 <span class="zl-quick-menu-dot is-blue" aria-hidden="true"></span>
                 <span class="zl-quick-menu-text">
                     <strong>Nouvel article</strong>
@@ -49,7 +49,7 @@
                 </span>
             </a>
 
-            <a href="{{ url('/admin/case-studies/create') }}" @click="open = false" class="zl-quick-menu-item" role="menuitem">
+            <a href="{{ \App\Filament\Resources\CaseStudies\CaseStudyResource::getUrl('create') }}" @click="open = false" class="zl-quick-menu-item" role="menuitem">
                 <span class="zl-quick-menu-dot is-emerald" aria-hidden="true"></span>
                 <span class="zl-quick-menu-text">
                     <strong>Nouvelle étude de cas</strong>
@@ -57,7 +57,7 @@
                 </span>
             </a>
 
-            <a href="{{ url('/admin/courses/create') }}" @click="open = false" class="zl-quick-menu-item" role="menuitem">
+            <a href="{{ \App\Filament\Resources\Courses\CourseResource::getUrl('create') }}" @click="open = false" class="zl-quick-menu-item" role="menuitem">
                 <span class="zl-quick-menu-dot is-amber" aria-hidden="true"></span>
                 <span class="zl-quick-menu-text">
                     <strong>Nouvelle formation</strong>
@@ -65,7 +65,7 @@
                 </span>
             </a>
 
-            <a href="{{ url('/admin/redirects/create') }}" @click="open = false" class="zl-quick-menu-item" role="menuitem">
+            <a href="{{ \App\Filament\Resources\Redirects\RedirectResource::getUrl('create') }}" @click="open = false" class="zl-quick-menu-item" role="menuitem">
                 <span class="zl-quick-menu-dot is-slate" aria-hidden="true"></span>
                 <span class="zl-quick-menu-text">
                     <strong>Nouvelle redirection</strong>

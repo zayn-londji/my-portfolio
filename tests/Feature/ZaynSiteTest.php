@@ -466,4 +466,50 @@ MD;
             }
         }
     }
+
+    public function test_blog_renders_floating_share_preferred_sources_and_rss_feed(): void
+    {
+        $published = Post::create([
+            'slug' => 'test-share-rss-published',
+            'title' => 'Article test partage et RSS',
+            'excerpt' => 'Un résumé clair pour vérifier le flux RSS et le partage.',
+            'content_markdown' => "## Introduction\n\nContenu public de test.",
+            'category' => 'SEO & Acquisition',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+            'robots_noindex' => false,
+        ]);
+
+        Post::create([
+            'slug' => 'test-share-rss-draft',
+            'title' => 'Brouillon exclu du RSS',
+            'content_markdown' => 'Ne doit jamais apparaître dans le flux RSS.',
+            'category' => 'SEO & Acquisition',
+            'status' => 'draft',
+            'published_at' => null,
+        ]);
+
+        $rssUrl = route('seo.rss');
+        $preferredUrl = 'https://www.google.com/preferences/source?q=zaynlondji.com';
+
+        $this->get(route('blog.index'))
+            ->assertOk()
+            ->assertSee($preferredUrl, false)
+            ->assertSee($rssUrl, false);
+
+        $this->get(route('blog.show', $published))
+            ->assertOk()
+            ->assertSee('linkedin.com/sharing/share-offsite', false)
+            ->assertSee('api.whatsapp.com/send', false)
+            ->assertSee('x.com/intent/tweet', false)
+            ->assertSee($preferredUrl, false)
+            ->assertSee('window.print()', false)
+            ->assertSee($rssUrl, false);
+
+        $rss = $this->get($rssUrl)->assertOk();
+        $this->assertStringContainsString('application/rss+xml', (string) $rss->headers->get('Content-Type'));
+        $rss->assertSee('<rss version="2.0"', false)
+            ->assertSee('Article test partage et RSS')
+            ->assertDontSee('Brouillon exclu du RSS');
+    }
 }

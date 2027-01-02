@@ -4,18 +4,13 @@ namespace App\Filament\Resources\Resumes\Pages;
 
 use App\Filament\Resources\Resumes\ResumeResource;
 use App\Models\Resume;
-use App\Services\Cv\CvImportExportService;
 use App\Services\Cv\CvSchemaService;
 use Filament\Actions\Action;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Storage;
-use Throwable;
 
 class ListResumes extends ListRecords
 {
@@ -70,55 +65,6 @@ class ListResumes extends ListRecords
                     ]);
 
                     $this->redirect(route('cv.studio', $resume));
-                }),
-
-            Action::make('importJson')
-                ->label('Importer JSON')
-                ->icon(Heroicon::OutlinedArrowUpTray)
-                ->color('gray')
-                ->form([
-                    FileUpload::make('json_file')
-                        ->label('Fichier JSON (zayn-cv/v1 ou JSON Resume)')
-                        ->disk('local')
-                        ->directory('cv-imports')
-                        ->acceptedFileTypes(['application/json', 'text/plain'])
-                        ->maxSize(2048)
-                        ->required(),
-                ])
-                ->action(function (array $data): void {
-                    $path = $data['json_file'] ?? null;
-                    if (! is_string($path) || ! Storage::disk('local')->exists($path)) {
-                        Notification::make()->title('Fichier introuvable')->danger()->send();
-
-                        return;
-                    }
-
-                    try {
-                        $raw = Storage::disk('local')->get($path);
-                        $decoded = json_decode((string) $raw, true, 512, JSON_THROW_ON_ERROR);
-                        if (! is_array($decoded)) {
-                            throw new \InvalidArgumentException('Contenu JSON invalide.');
-                        }
-
-                        $user = auth()->user();
-                        $normalized = app(CvImportExportService::class)->fromJsonPayload($decoded, $user);
-
-                        $resume = Resume::create([
-                            'user_id' => $user->id,
-                            ...$normalized,
-                        ]);
-
-                        Storage::disk('local')->delete($path);
-
-                        $this->redirect(route('cv.studio', $resume));
-                    } catch (Throwable $e) {
-                        Storage::disk('local')->delete($path);
-                        Notification::make()
-                            ->title('Import échoué')
-                            ->body($e->getMessage())
-                            ->danger()
-                            ->send();
-                    }
                 }),
         ];
     }

@@ -46,7 +46,19 @@ class AdminPanelTest extends TestCase
             ->assertOk()
             ->assertSee('zl-brand-logo', false)
             ->assertSee('zl-quick-create', false)
-            ->assertSee('fi-body-has-sidebar-collapsible-on-desktop', false);
+            ->assertSee('fi-body-has-sidebar-collapsible-on-desktop', false)
+            ->assertSee($adminPath.'/posts/create', false)
+            ->assertSee($adminPath.'/case-studies/create', false)
+            ->assertSee($adminPath.'/courses/create', false)
+            ->assertSee($adminPath.'/redirects/create', false)
+            ->assertDontSee('/admin/posts/create', false)
+            ->assertDontSee('/admin/case-studies/create', false)
+            ->assertDontSee('/admin/courses/create', false)
+            ->assertDontSee('/admin/redirects/create', false);
+        $this->actingAs($admin)->get('/mon-espace/cv')
+            ->assertOk()
+            ->assertSee($adminPath.'/resumes', false)
+            ->assertDontSee('href="/admin/resumes"', false);
         $this->actingAs($admin)->get($adminPath.'/courses')->assertOk();
         $this->actingAs($admin)->get($adminPath.'/posts')->assertOk();
         $this->actingAs($admin)->get($adminPath.'/case-studies')->assertOk();

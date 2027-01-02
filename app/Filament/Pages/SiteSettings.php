@@ -425,7 +425,7 @@ class SiteSettings extends Page implements HasSchemas
 
                                         Toggle::make('tracking_exclude_private_routes')
                                             ->label('Exclure les routes privées (/connexion, /inscription, /mon-espace/*)')
-                                            ->helperText('Désactive aussi les scripts personnalisés sur les pages privées (/admin/* est toujours exclu).'),
+                                            ->helperText('Désactive aussi les scripts personnalisés sur les pages privées (le back-office est toujours exclu).'),
                                     ]),
 
                                 Section::make('Outils natifs (collez simplement votre ID)')
@@ -519,7 +519,7 @@ class SiteSettings extends Page implements HasSchemas
                                     ]),
 
                                 Section::make('Scripts personnalisés (autres outils : Matomo, Crisp, Brevo, Pinterest…)')
-                                    ->description('Ces scripts respectent l’interrupteur global, l’exclusion admin, l’exclusion des routes privées et le mode production (/admin/* est toujours exclu).')
+                                    ->description('Ces scripts respectent l’interrupteur global, l’exclusion admin, l’exclusion des routes privées et le mode production (le back-office est toujours exclu).')
                                     ->schema([
                                         Textarea::make('head_scripts')
                                             ->label('Scripts dans <head>')

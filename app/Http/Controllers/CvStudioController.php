@@ -16,11 +16,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 class CvStudioController extends Controller
 {
-    public function index(Request $request, CvSchemaService $schema, CvPdfExportService $pdfService): View
+    public function index(Request $request, CvSchemaService $schema): View
     {
         $user = $request->user();
         $resumes = $user->resumes()->latest('updated_at')->get();
@@ -28,7 +27,6 @@ class CvStudioController extends Controller
         $locales = $schema->locales();
         $remainingSlots = $user->remainingCvSlots();
         $canCreate = $user->canCreateMoreResumes();
-        $activePdfDriver = $pdfService->activeDriver();
 
         return view('member.cv.index', compact(
             'user',
@@ -37,7 +35,6 @@ class CvStudioController extends Controller
             'locales',
             'remainingSlots',
             'canCreate',
-            'activePdfDriver',
         ));
     }
 
@@ -65,47 +62,6 @@ class CvStudioController extends Controller
         ]);
 
         return redirect()->route('cv.studio', $resume);
-    }
-
-    public function import(Request $request, CvImportExportService $importService): RedirectResponse
-    {
-        Gate::authorize('create', Resume::class);
-
-        $request->validate([
-            'json_file' => ['nullable', 'file', 'mimes:json,txt', 'max:2048'],
-            'json_text' => ['nullable', 'string', 'max:500000'],
-        ]);
-
-        $raw = null;
-        if ($request->hasFile('json_file')) {
-            $raw = file_get_contents($request->file('json_file')->getRealPath());
-        } elseif (filled($request->input('json_text'))) {
-            $raw = (string) $request->input('json_text');
-        }
-
-        if (! is_string($raw) || trim($raw) === '') {
-            return back()->with('error', 'Veuillez fournir un fichier JSON ou coller le contenu JSON à importer.');
-        }
-
-        try {
-            $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-            if (! is_array($decoded)) {
-                throw new \InvalidArgumentException('Le contenu JSON doit être un objet.');
-            }
-
-            $user = $request->user();
-            $normalized = $importService->fromJsonPayload($decoded, $user);
-
-            $resume = Resume::create([
-                'user_id' => $user->id,
-                ...$normalized,
-            ]);
-
-            return redirect()->route('cv.studio', $resume)
-                ->with('status', 'CV importé avec succès.');
-        } catch (Throwable $e) {
-            return back()->with('error', 'Import impossible : '.$e->getMessage());
-        }
     }
 
     public function duplicate(Request $request, Resume $resume): RedirectResponse

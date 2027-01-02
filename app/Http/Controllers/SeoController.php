@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Post;
 use App\Models\SiteSetting;
 use App\Services\SeoService;
 use Illuminate\Http\Response;
@@ -132,6 +133,64 @@ class SeoController extends Controller
         return response($configured, 200, [
             'Content-Type' => 'text/plain; charset=UTF-8',
             'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    public function rss(SeoService $seo): Response
+    {
+        $baseUrl = $seo->baseUrl();
+        $siteName = (string) SiteSetting::get('site_name', 'Zayn LONDJI');
+        $channelTitle = $siteName.' — Blog';
+        $channelDescription = (string) SiteSetting::get(
+            'seo_page_blog_description',
+            'Stratégie digitale, SEO & SEA, architectures web et automatisations IA.'
+        );
+        $selfUrl = route('seo.rss');
+        $blogUrl = route('blog.index');
+
+        $posts = Post::published()
+            ->where(fn ($q) => $q->where('robots_noindex', false)->orWhereNull('robots_noindex'))
+            ->latest('published_at')
+            ->limit(30)
+            ->get();
+
+        $esc = static fn (string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+
+        $lastBuildDate = ($posts->first()?->updated_at ?? $posts->first()?->published_at ?? now())->toRfc2822String();
+
+        $out = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+        $out .= '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">'."\n";
+        $out .= "  <channel>\n";
+        $out .= '    <title>'.$esc($channelTitle)."</title>\n";
+        $out .= '    <link>'.$esc($blogUrl)."</link>\n";
+        $out .= '    <description>'.$esc($channelDescription)."</description>\n";
+        $out .= "    <language>fr</language>\n";
+        $out .= '    <lastBuildDate>'.$esc($lastBuildDate)."</lastBuildDate>\n";
+        $out .= '    <atom:link href="'.$esc($selfUrl).'" rel="self" type="application/rss+xml" />'."\n";
+
+        foreach ($posts as $post) {
+            $postUrl = $post->canonical_url ?: route('blog.show', $post);
+            $description = trim((string) ($post->excerpt ?: $post->resolvedMetaDescription()));
+            $pubDate = ($post->published_at ?? $post->created_at ?? now())->toRfc2822String();
+
+            $out .= "    <item>\n";
+            $out .= '      <title>'.$esc((string) $post->title)."</title>\n";
+            $out .= '      <link>'.$esc($postUrl)."</link>\n";
+            $out .= '      <guid isPermaLink="true">'.$esc($postUrl)."</guid>\n";
+            $out .= '      <pubDate>'.$esc($pubDate)."</pubDate>\n";
+            if (filled($post->category)) {
+                $out .= '      <category>'.$esc((string) $post->category)."</category>\n";
+            }
+            $out .= '      <description>'.$esc($description)."</description>\n";
+            $out .= "    </item>\n";
+        }
+
+        $out .= "  </channel>\n";
+        $out .= "</rss>\n";
+
+        return response($out, 200, [
+            'Content-Type' => 'application/rss+xml; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=1800',
         ]);
     }
 }

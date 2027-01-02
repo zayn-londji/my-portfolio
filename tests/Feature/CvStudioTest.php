@@ -190,7 +190,7 @@ class CvStudioTest extends TestCase
         }
     }
 
-    public function test_json_and_txt_export_and_native_and_json_resume_import(): void
+    public function test_json_and_txt_export_and_json_import_is_removed(): void
     {
         $member = User::factory()->create(['is_admin' => false, 'cv_studio_enabled' => true, 'cv_studio_max_resumes' => 5]);
         $resume = $this->makeResume($member, ['title' => 'CV Export Test']);
@@ -204,45 +204,24 @@ class CvStudioTest extends TestCase
         $payload = json_decode($jsonResp->getContent(), true);
         $this->assertSame('zayn-cv/v1', $payload['schema']);
 
-        // Re-import native JSON
-        $this->actingAs($member)
-            ->post(route('cv.import'), ['json_text' => $jsonResp->getContent()])
-            ->assertRedirect();
-
-        // Import standard JSON Resume
-        $jsonResume = json_encode([
-            'basics' => [
-                'name' => 'Claire Martin',
-                'label' => 'Head of Growth',
-                'email' => 'claire@example.com',
-                'summary' => 'Spécialiste acquisition B2B.',
-                'location' => ['city' => 'Paris', 'countryCode' => 'FR'],
-            ],
-            'work' => [[
-                'name' => 'Acme SaaS',
-                'position' => 'Growth Lead',
-                'startDate' => '2022-03-01',
-                'highlights' => ['Doublé le MRR en 14 mois'],
-            ]],
-            'skills' => [[
-                'name' => 'Acquisition',
-                'keywords' => ['SEO', 'Google Ads'],
-            ]],
-        ]);
-
-        $this->actingAs($member)
-            ->post(route('cv.import'), ['json_text' => $jsonResume])
-            ->assertRedirect();
-
-        $imported = Resume::where('user_id', $member->id)->where('title', 'CV — Claire Martin')->firstOrFail();
-        $this->assertSame('Head of Growth', $imported->basics['headline']);
-
         // ATS plain text export
         $this->actingAs($member)
-            ->get(route('cv.export.txt', $imported))
+            ->get(route('cv.export.txt', $resume))
             ->assertOk()
-            ->assertSee('CLAIRE MARTIN')
-            ->assertSee('Acme SaaS');
+            ->assertSee(strtoupper($member->name));
+
+        // Member CV hub hides export engine label and JSON import button
+        $this->actingAs($member)
+            ->get(route('cv.index'))
+            ->assertOk()
+            ->assertDontSee('Moteur d’export actif')
+            ->assertDontSee('Importer un JSON');
+
+        // Removed JSON import route is no longer registered
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('cv.import'));
+        $this->actingAs($member)
+            ->post('/mon-espace/cv/importer', ['json_text' => $jsonResp->getContent()])
+            ->assertStatus(405);
     }
 
     public function test_mpdf_is_default_driver_and_generates_real_pdf_for_all_nine_templates(): void

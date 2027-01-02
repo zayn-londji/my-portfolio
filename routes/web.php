@@ -32,6 +32,7 @@ Route::get('/formations', [SiteController::class, 'courses'])->name('courses.ind
 Route::get('/formations/{course}', [SiteController::class, 'showCourse'])->name('courses.show');
 
 Route::get('/blog', [SiteController::class, 'blog'])->name('blog.index');
+Route::get('/blog/rss.xml', [SeoController::class, 'rss'])->name('seo.rss');
 Route::get('/blog/{post}', [SiteController::class, 'showPost'])->name('blog.show');
 
 Route::get('/a-propos', [SiteController::class, 'about'])->name('about');
@@ -128,7 +129,6 @@ Route::middleware('auth')->prefix('mon-espace')->name('member.')->group(function
 Route::middleware(['auth', EnsureCvStudioAccess::class])->group(function () {
     Route::get('/mon-espace/cv', [CvStudioController::class, 'index'])->name('cv.index');
     Route::post('/mon-espace/cv', [CvStudioController::class, 'store'])->name('cv.store');
-    Route::post('/mon-espace/cv/importer', [CvStudioController::class, 'import'])->name('cv.import');
     Route::post('/mon-espace/cv/{resume}/dupliquer', [CvStudioController::class, 'duplicate'])->name('cv.duplicate');
     Route::delete('/mon-espace/cv/{resume}', [CvStudioController::class, 'destroy'])->name('cv.destroy');
 

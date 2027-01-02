@@ -30,6 +30,16 @@ class SeoService
         return rtrim(url('/'), '/');
     }
 
+    public function preferredSourceHost(): string
+    {
+        $host = strtolower((string) parse_url($this->baseUrl(), PHP_URL_HOST));
+        if ($host === '' || in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with($host, '.test') || str_ends_with($host, '.local')) {
+            return 'zaynlondji.com';
+        }
+
+        return preg_replace('/^www\./', '', $host) ?: 'zaynlondji.com';
+    }
+
     public function absoluteUrl(?string $pathOrUrl): ?string
     {
         $value = trim((string) $pathOrUrl);
